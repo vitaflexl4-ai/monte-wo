@@ -20,7 +20,7 @@ jobs:
         with: {python-version: '3.12'}
       - run: npm ci
       - run: npm run build
-      - run: node --test tests/venture-lock.test.js tests/sony-biography-refinement.test.js tests/quiet-presence.test.js
+      - run: node --test tests/venture-lock.test.js tests/sony-biography-refinement.test.js tests/quiet-presence.test.js tests/sony-simple.test.js
       - run: npx playwright install --with-deps chromium
       - name: Local responsive and navigation checks
         run: |
@@ -30,7 +30,7 @@ jobs:
       - name: Publish to the existing project with exact baseline and binding guards
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          EXPECTED_PRODUCTION_REVISION: 83c3db26b8fe362137fa098e4a5dfa124594f1a6
+          EXPECTED_PRODUCTION_REVISION: fd6e0560f07154a10aef2955ad31bd96c9ea95e0
         run: node scripts/publish-group-domain.mjs
       - name: Verify production hold and preserved personal/product pages
         env:
