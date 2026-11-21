@@ -11,3 +11,6 @@ Biography source other than its title is byte-equivalent after JSON serializatio
 - Mobile hero screenshot reviewed; screenshots in screenshots/.
 
 Release uses the existing baseline-guarded workflow, pinned to production fd6e0560f07154a10aef2955ad31bd96c9ea95e0. Preview and production browser/preservation gates remain in place. No DNS, security or unrelated application changes.
+
+## Published
+Commit c790f821c294f829d4fadd80a9b10f4df3a10cfa deployed successfully. Workflow https://github.com/vitaflexl4-ai/monte-wo/actions/runs/44925730125 passed build, all 12 tests, local responsive/navigation checks, guarded hosted-preview publication and production preservation/browser/SEO checks. See evidence/production-run.json. Production verification used https://vitaflex.pages.dev; no new assertion of universal custom-domain accessibility is made.
