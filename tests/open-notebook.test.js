@@ -22,3 +22,10 @@ test('Open Notebook: empty archive, personal editorial philosophy and all topics
 test('Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests', () => {
   execFileSync('python3', ['tests/test_sony_notebook.py'], {stdio:'pipe'});
 });
+test('Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions', async () => {
+  const {assertSonyBiography} = await import('../scripts/personal-preservation.mjs');
+  const doc = read('public/sony/index.html');
+  assert.equal(assertSonyBiography(doc), true);
+  const paragraph = JSON.parse(read('content/group/founder.json')).chapters.find(c=>c.id==='learning').subsections[0].paragraphs[0];
+  assert.throws(()=>assertSonyBiography(doc.replace(paragraph, '')), /Every approved paragraph/);
+});

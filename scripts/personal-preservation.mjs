@@ -7,9 +7,9 @@ export function assertSonyBiography(html){
  const source=JSON.parse(readFileSync('content/group/founder.json','utf8'));
  const baseline=JSON.parse(readFileSync('tests/fixtures/sony-biography-approved.json','utf8'));
  for(const key of['chapters','closing','postscript'])assert.deepEqual(source[key],baseline[key],'Original biography source: '+key);
- const chapters=[...html.matchAll(/<section class="founder-chapter" id="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)];
+ const chapters=[...html.matchAll(/<section class="founder-chapter" id="([^"]+)"[^>]*>([\s\S]*?)<\/div><\/section>/g)];
  assert.deepEqual(chapters.map(m=>m[1]),source.chapters.map(c=>c.id),'All four story anchors, in original order');
- chapters.forEach((match,i)=>{const paragraphs=[...match[2].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m=>decode(m[1]));assert.deepEqual(paragraphs,source.chapters[i].paragraphs,'Every original paragraph, unchanged: '+match[1]);});
+ chapters.forEach((match,i)=>{const paragraphs=[...match[2].matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m=>decode(m[1]));assert.deepEqual(paragraphs,[...source.chapters[i].paragraphs,...(source.chapters[i].subsections||[]).flatMap(s=>s.paragraphs)],'Every approved paragraph, unchanged: '+match[1]);});
  assert.ok(html.includes(source.closing.replaceAll('&','&amp;').replaceAll("'",'&#x27;')),'Original closing');
  assert.ok(html.includes(source.postscript),'Original postscript');
  return true;

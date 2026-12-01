@@ -2,99 +2,105 @@ TAP version 13
 # Subtest: Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
 ok 1 - Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
   ---
-  duration_ms: 1.588424
+  duration_ms: 2.68433
   type: 'test'
   ...
 # Subtest: Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
 ok 2 - Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
   ---
-  duration_ms: 0.523934
+  duration_ms: 0.542773
   type: 'test'
   ...
 # Subtest: Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
 ok 3 - Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
   ---
-  duration_ms: 88.517141
+  duration_ms: 54.594482
+  type: 'test'
+  ...
+# Subtest: Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+ok 4 - Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+  ---
+  duration_ms: 9.016976
   type: 'test'
   ...
 # Subtest: Quiet presence: public corporate and personal pages omit project names, launch promises and signup
-ok 4 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+ok 5 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
   ---
-  duration_ms: 1.384368
+  duration_ms: 1.401015
   type: 'test'
   ...
 # Subtest: Quiet presence: main homepage link is personal and holding message is patient
-ok 5 - Quiet presence: main homepage link is personal and holding message is patient
+ok 6 - Quiet presence: main homepage link is personal and holding message is patient
   ---
-  duration_ms: 0.239705
+  duration_ms: 0.305453
   type: 'test'
   ...
 # Subtest: Quiet presence: exact family paragraph and conclusion remain intact
-ok 6 - Quiet presence: exact family paragraph and conclusion remain intact
+ok 7 - Quiet presence: exact family paragraph and conclusion remain intact
   ---
-  duration_ms: 0.297317
+  duration_ms: 0.286466
   type: 'test'
   ...
 # Subtest: Quiet presence: book retains three practices, encouragement, navigation and original engine
-ok 7 - Quiet presence: book retains three practices, encouragement, navigation and original engine
+ok 8 - Quiet presence: book retains three practices, encouragement, navigation and original engine
   ---
-  duration_ms: 0.996549
+  duration_ms: 1.07809
   type: 'test'
   ...
 # Subtest: Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
-ok 8 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+ok 9 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
   ---
-  duration_ms: 1.570208
+  duration_ms: 1.642908
   type: 'test'
   ...
 # Subtest: Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
-ok 9 - Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
+ok 10 - Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
   ---
-  duration_ms: 0.715523
+  duration_ms: 0.849643
   type: 'test'
   ...
 # Subtest: Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
-ok 10 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+ok 11 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
   ---
-  duration_ms: 1.089585
+  duration_ms: 1.126093
   type: 'test'
   ...
 # Subtest: Sony simple: original biography wording preserved alongside separately approved education subsection
-ok 11 - Sony simple: original biography wording preserved alongside separately approved education subsection
+ok 12 - Sony simple: original biography wording preserved alongside separately approved education subsection
   ---
-  duration_ms: 0.648543
+  duration_ms: 0.741468
   type: 'test'
   ...
 # Subtest: Sony simple: no AI-detector integration, third-party script or new tracking
-ok 12 - Sony simple: no AI-detector integration, third-party script or new tracking
+ok 13 - Sony simple: no AI-detector integration, third-party script or new tracking
   ---
-  duration_ms: 0.889411
+  duration_ms: 0.858562
   type: 'test'
   ...
 # Subtest: Launch hold: homepage and every venture route contain no venture identity, details, signup or email
-ok 13 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+ok 14 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
   ---
-  duration_ms: 1.381212
+  duration_ms: 1.39902
   type: 'test'
   ...
 # Subtest: Launch hold: all other public files including Sony, book, products and infrastructure remain exact
-ok 14 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+ok 15 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
   ---
-  duration_ms: 14.715672
+  duration_ms: 15.422774
   type: 'test'
   ...
 # Subtest: Quiet homepage: no promotional hero, slogans or discovery prompt
-ok 15 - Quiet homepage: no promotional hero, slogans or discovery prompt
+ok 16 - Quiet homepage: no promotional hero, slogans or discovery prompt
   ---
-  duration_ms: 0.258762
+  duration_ms: 0.369479
   type: 'test'
   ...
-1..15
-# tests 15
+1..16
+# tests 16
 # suites 0
-# pass 15
+# pass 16
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 376.616629
+# duration_ms 388.038235
