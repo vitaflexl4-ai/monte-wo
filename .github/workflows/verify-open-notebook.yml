@@ -1,0 +1,40 @@
+name: Verify published Sony and Open Notebook
+on:
+  push:
+    branches: [arena/beb13e2a-monte-wo]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: contains(github.event.head_commit.message, '[notebook-verify]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERIFY_ORIGIN: https://vitaflex.pages.dev
+      TEST_ORIGIN: https://vitaflex.pages.dev
+      NODE_OPTIONS: --import ./scripts/report-release-errors.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Verify HTTP preservation and private API boundary
+        run: node scripts/verify-venture-lock.mjs
+      - name: Verify holding routes and personal return navigation
+        run: LOCK_SCREENSHOTS=evidence/lock-production node tests/venture-lock-browser.mjs
+      - name: Audit existing public routes
+        run: SEO_AUDIT_OUTPUT=evidence/production-audit.json node scripts/audit-public-seo.mjs
+      - name: Verify Three Daily Wins
+        run: SONY_SCREENSHOTS=evidence/book-production node tests/sony-experiences-browser.mjs
+      - name: Verify Sony profile
+        run: PROFILE_SCREENSHOT_DIR=evidence/profile-production node tests/sony-profile-browser.mjs
+      - name: Verify Open Notebook
+        run: NOTEBOOK_SCREENSHOTS=evidence/notebook-production node tests/open-notebook-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notebook-production-verification
+          path: evidence/
