@@ -69,6 +69,9 @@ founder_file=P/'sony/index.html'
 founder_file.parent.mkdir(parents=True,exist_ok=True)
 founder_file.write_text(render_founder(page))
 routes.append('/sony/')
+# Personal publication: no corporate navigation, invented entries or automatic publishing.
+from sony_notebook import build_notebook
+build_notebook()
 from sony_experiences import build_experiences
 routes.extend(build_experiences(page))
 

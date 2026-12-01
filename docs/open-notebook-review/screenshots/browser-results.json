@@ -1,0 +1,62 @@
+{
+  "layouts": [
+    {
+      "width": 320,
+      "height": 740,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 600,
+      "height": 900,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "archive": "pass",
+      "articleTemplate": "pass",
+      "accessibility": "pass"
+    }
+  ],
+  "noJavaScript": "pass",
+  "consoleAndHttpErrors": []
+}
