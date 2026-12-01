@@ -1,6 +1,7 @@
 """Sony-only editorial profile. Owner-approved biography is rendered verbatim from its content source."""
 from pathlib import Path
 import html, json
+from identity_seo import profile_graph, PROFILE_TITLE, PROFILE_DESCRIPTION
 ROOT=Path(__file__).resolve().parent.parent
 E=lambda value: html.escape(str(value),quote=True)
 
@@ -34,11 +35,8 @@ def render_founder(page):
 <section class="closing-section profile-frame" aria-labelledby="closing-title"><p class="eyebrow">THE JOURNEY CONTINUES</p><h2 id="closing-title">There is still much to learn,<br>much to understand,<br><em>and much to give.</em></h2><p class="founder-signature">Sony Alexis</p><a class="back-to-top" href="#top">Back to the beginning <span aria-hidden="true">↑</span></a></section></article>'''
     footer='<footer class="personal-footer profile-frame"><span>© SONY ALEXIS</span><a href="/#ventures">Back to Ventures <span aria-hidden="true">↗</span></a></footer>'
     url='https://vitaflexbusinessgroup.com/sony/'
-    structured_data={'@context':'https://schema.org','@graph':[
-      {'@type':'Person','@id':url+'#person','name':profile['name'],'alternateName':profile['alternateName'],'url':url,'description':profile['description'],'affiliation':{'@id':'https://vitaflexbusinessgroup.com/#organization'},'mainEntityOfPage':{'@id':url+'#profile'},'knowsAbout':['Business administration','Leadership','Entrepreneurship','Fitness','Technology','Artificial intelligence','Continuous learning']},
-      {'@type':'ProfilePage','@id':url+'#profile','url':url,'name':profile['seoTitle'],'description':profile['description'],'inLanguage':'en','mainEntity':{'@id':url+'#person'}},
-      {'@type':'Organization','@id':'https://vitaflexbusinessgroup.com/#organization','name':'VitaFlex Business Group','url':'https://vitaflexbusinessgroup.com/'}]}
-    head=page(profile['seoTitle'],profile['description'],'','/sony/',structured_data=structured_data,exact_title=True).split('</head>')[0]
+    structured_data=profile_graph(profile,social)
+    head=page(PROFILE_TITLE,PROFILE_DESCRIPTION,'','/sony/',structured_data=structured_data,exact_title=True).split('</head>')[0]
     head=head.replace('<link rel="stylesheet" href="/group.css">','<link rel="preload" href="/assets/inter-400.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/sony/profile.css"><link rel="stylesheet" href="/sony/notebook.css"><script type="module" src="/sony/profile.js"></script>')
     head=head.replace('content="https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"','content="https://vitaflexbusinessgroup.com'+E(social['src'])+'"').replace('content="VitaFlex Business Group — gold VF emblem"','content="'+E(social['alt'])+'"').replace('property="og:image:width" content="1024"','property="og:image:width" content="1200"').replace('property="og:image:height" content="1024"','property="og:image:height" content="630"').replace('name="twitter:card" content="summary"','name="twitter:card" content="summary_large_image"').replace('property="og:site_name" content="VitaFlex Business Group"','property="og:site_name" content="Sony Alexis"')
     return head+'</head><body class="sony-profile"><a class="personal-skip" href="#main">Skip to content</a>'+header+'<main id="main" tabindex="-1">'+body+'</main>'+footer+'</body></html>'

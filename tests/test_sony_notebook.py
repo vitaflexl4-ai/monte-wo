@@ -58,6 +58,23 @@ class NotebookTests(unittest.TestCase):
         a = fixture(); del a['sections'][2]['scripture']
         with self.assertRaises(ValueError): validate([a])
 
+    def test_article_dates_and_schema_are_honest(self):
+        a = fixture()
+        for value in ['2024-12-31', '2999-01-01', '2025-02-30']:
+            a['dateModified'] = value
+            with self.assertRaises(ValueError): validate([a])
+        a['dateModified'] = '2025-01-02'
+        validate([a])
+        from identity_seo import notebook_graph
+        graph = notebook_graph('/sony/open-notebook/test-one/', a['title'], a['summary'], a)
+        node = next(n for n in graph['@graph'] if n['@type'] == 'BlogPosting')
+        self.assertEqual(node['datePublished'], '2025-01-01')
+        self.assertEqual(node['dateModified'], '2025-01-02')
+        self.assertEqual(node['citation'][0]['url'], 'https://example.org/research')
+        del a['dateModified']
+        node = next(n for n in notebook_graph('/sony/open-notebook/test-one/', a['title'], a['summary'], a)['@graph'] if n['@type'] == 'BlogPosting')
+        self.assertNotIn('dateModified', node)
+
     def test_builds_real_routes_in_temp_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp)/'manifest.json'

@@ -4,6 +4,7 @@ from datetime import date
 import html
 import json
 import re
+from identity_seo import notebook_graph, SOCIAL_IMAGE
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = '/sony/open-notebook/'
@@ -33,6 +34,10 @@ def validate(entries):
         when = date.fromisoformat(article['date'])
         if when.isoformat() != article['date'] or when > date.today() or article['date'][:7] in months:
             raise ValueError('Use an actual publication date; one article per month, no future dates')
+        if article.get('dateModified'):
+            modified = date.fromisoformat(article['dateModified'])
+            if modified.isoformat() != article['dateModified'] or modified < when or modified > date.today():
+                raise ValueError('Modification date must be actual, on/after publication and not in the future')
         for field in ('title', 'summary'):
             if not isinstance(article.get(field), str) or not article[field].strip():
                 raise ValueError(f'Article requires {field}')
@@ -60,8 +65,13 @@ def validate(entries):
     return sorted(published, key=lambda a: a['date'], reverse=True)
 
 
-def shell(title, description, path, content):
-    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{E(title)} | Sony Alexis</title><meta name="description" content="{E(description)}"><link rel="canonical" href="{ORIGIN}{path}"><meta property="og:type" content="{'website' if path == BASE else 'article'}"><meta property="og:site_name" content="Sony Alexis — The Open Notebook"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(description)}"><meta property="og:url" content="{ORIGIN}{path}"><meta name="theme-color" content="#0b0c0b"><link rel="icon" href="/assets/group/favicon.png"><link rel="stylesheet" href="/sony/profile.css"><link rel="stylesheet" href="/sony/notebook.css"></head><body class="notebook-page"><a class="personal-skip" href="#main">Skip to content</a><header class="notebook-header profile-frame"><a class="personal-brand" href="/sony/">Sony Alexis</a><nav aria-label="Publication navigation"><a href="{BASE}"{' aria-current="page"' if path == BASE else ''}>Notebook &amp; archive</a><a href="/sony/">Meet Sony</a></nav></header><main id="main" class="profile-frame notebook-main" tabindex="-1">{content}</main><footer class="personal-footer profile-frame"><span>© SONY ALEXIS / THE OPEN NOTEBOOK</span><a href="/sony/">Back to Sony Alexis</a></footer></body></html>'''
+def shell(title, description, path, content, article=None):
+    graph=json.dumps(notebook_graph(path,title,description,article),ensure_ascii=False).replace("<", "\\u003c")
+    extra=f'<script type="application/ld+json">{graph}</script><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:image" content="{SOCIAL_IMAGE}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Sony Alexis in a black suit against a black-and-gold background"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{E(title)}"><meta name="twitter:description" content="{E(description)}"><meta name="twitter:image" content="{SOCIAL_IMAGE}"><meta name="twitter:image:alt" content="Sony Alexis in a black suit against a black-and-gold background">'
+    if article:
+        extra += f'<meta property="article:published_time" content="{article["date"]}">'
+        if article.get("dateModified"): extra += f'<meta property="article:modified_time" content="{article["dateModified"]}">'
+    return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{E(title)} | Sony Alexis</title><meta name="description" content="{E(description)}"><link rel="canonical" href="{ORIGIN}{path}"><meta property="og:type" content="{'website' if path == BASE else 'article'}"><meta property="og:site_name" content="Sony Alexis — The Open Notebook"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(description)}"><meta property="og:url" content="{ORIGIN}{path}">{extra}<meta name="theme-color" content="#0b0c0b"><link rel="icon" href="/assets/group/favicon.png"><link rel="stylesheet" href="/sony/profile.css"><link rel="stylesheet" href="/sony/notebook.css"></head><body class="notebook-page"><a class="personal-skip" href="#main">Skip to content</a><header class="notebook-header profile-frame"><a class="personal-brand" href="/sony/">Sony Alexis</a><nav aria-label="Publication navigation"><a href="{BASE}"{' aria-current="page"' if path == BASE else ''}>Notebook &amp; archive</a><a href="/sony/">Meet Sony</a></nav></header><main id="main" class="profile-frame notebook-main" tabindex="-1">{content}</main><footer class="personal-footer profile-frame"><span>© SONY ALEXIS / THE OPEN NOTEBOOK</span><a href="/sony/">Back to Sony Alexis</a></footer></body></html>'''
 
 
 def long_date(value):
@@ -90,7 +100,8 @@ def render_article(article, articles):
         if 0 <= position < len(articles):
             a = articles[position]
             neighbors += f'<a href="{BASE}{E(a["slug"])}/"><span>{label}</span>{E(a["title"])}</a>'
-    return shell(article['title'], article['summary'], BASE+article['slug']+'/', f'''<article class="notebook-article"><header><a class="notebook-link" href="{BASE}">← THE OPEN NOTEBOOK</a><p class="eyebrow">SONY ALEXIS / MONTHLY REFLECTION</p><h1>{E(article['title'])}</h1><p class="notebook-byline">By Sony Alexis · <time datetime="{article['date']}">{long_date(article['date'])}</time></p><p class="notebook-subtitle">{E(article['summary'])}</p></header><div class="notebook-prose">{sections}{sources}</div></article><nav class="notebook-pagination" aria-label="Article navigation">{neighbors}<a href="{BASE}#archive">All monthly reflections</a></nav>''')
+    modified = f'<p class="notebook-byline">Updated <time datetime="{article["dateModified"]}">{long_date(article["dateModified"])}</time></p>' if article.get('dateModified') else ''
+    return shell(article['title'], article['summary'], BASE+article['slug']+'/', f'''<article class="notebook-article"><header><a class="notebook-link" href="{BASE}">← THE OPEN NOTEBOOK</a><p class="eyebrow">SONY ALEXIS / MONTHLY REFLECTION</p><h1>{E(article['title'])}</h1><p class="notebook-byline">By Sony Alexis · <time datetime="{article['date']}">{long_date(article['date'])}</time></p>{modified}<p class="notebook-subtitle">{E(article['summary'])}</p></header><div class="notebook-prose">{sections}{sources}</div></article><nav class="notebook-pagination" aria-label="Article navigation">{neighbors}<a href="{BASE}#archive">All monthly reflections</a></nav>''', article=article)
 
 
 def build_notebook(output=None, manifest=None):
@@ -107,6 +118,7 @@ def build_notebook(output=None, manifest=None):
         folder = destination/article['slug']
         folder.mkdir(exist_ok=True)
         (folder/'index.html').write_text(render_article(article, articles))
+    return [BASE] + [BASE+a['slug']+'/' for a in articles]
 
 
 if __name__ == '__main__':

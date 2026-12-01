@@ -22,6 +22,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Verify HTTP preservation and private API boundary
         run: node --import ./scripts/report-release-errors.mjs scripts/verify-venture-lock.mjs
+      - name: Verify identity SEO and indexability policy
+        run: node --import ./scripts/report-release-errors.mjs scripts/verify-identity-seo.mjs
       - name: Verify holding routes and personal return navigation
         run: LOCK_SCREENSHOTS=evidence/lock-production node --import ./scripts/report-release-errors.mjs tests/venture-lock-browser.mjs
       - name: Audit existing public routes

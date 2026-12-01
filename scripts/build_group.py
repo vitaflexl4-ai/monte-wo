@@ -44,18 +44,9 @@ doc=doc.replace('</head>',f'<link rel="canonical" href="{origin}/monte-wo/"></he
 product.write_text(doc)
 body=locked_gallery()
 # Stable IDs agree with the existing profile graph; no inferred legal or employment claims.
-site_schema={
- '@context':'https://schema.org',
- '@graph':[
-  {'@type':'Organization','@id':origin+'/#organization',
-   'name':'VitaFlex Business Group','url':origin+'/',
-   'logo':origin+'/assets/group/vitaflex-business-group.png'},
-  {'@type':'WebSite','@id':origin+'/#website',
-   'name':'VitaFlex Business Group','url':origin+'/',
-   'publisher':{'@id':origin+'/#organization'}}
- ]
-}
-(P/'index.html').write_text(resources(page('VitaFlex Business Group','VitaFlex Business Group.',body,structured_data=site_schema)))
+from identity_seo import homepage_graph, BUSINESS_DESCRIPTION
+site_schema=homepage_graph()
+(P/'index.html').write_text(resources(page('VitaFlex Business Group',BUSINESS_DESCRIPTION,body,structured_data=site_schema,exact_title=True)))
 routes=['/','/monte-wo/']
 for v in sorted(ventures,key=lambda v:['monte-wo','vitaflex-training','vitaflex-intelligence-corp','bible-verse-memory-app'].index(v['slug'])):
  path=f'/ventures/{v["slug"]}/';routes.append(path)
@@ -71,7 +62,7 @@ founder_file.write_text(render_founder(page))
 routes.append('/sony/')
 # Personal publication: no corporate navigation, invented entries or automatic publishing.
 from sony_notebook import build_notebook
-build_notebook()
+routes.extend(build_notebook())
 from sony_experiences import build_experiences
 routes.extend(build_experiences(page))
 
@@ -98,9 +89,10 @@ if sitemap.exists():
  tree=ET.parse(sitemap); root=tree.getroot()
  for node in list(root):
   loc=node.find('{'+ns+'}loc')
-  if loc is not None and any(x in loc.text for x in ['/sony/blog/','/sony/daily-devotion/','/sony/bible-study/','/business-contact/','/ventures/lifeline/']):root.remove(node)
+  if loc is not None and any(x in loc.text for x in ['/ventures/monte-wo/','/ventures/vitaflex-training/','/ventures/vitaflex-intelligence-corp/','/ventures/bible-verse-memory-app/','/sony/blog/','/sony/daily-devotion/','/sony/bible-study/','/business-contact/','/ventures/lifeline/']):root.remove(node)
  existing={node.text for node in root.findall('{'+ns+'}url/{'+ns+'}loc')}
  for path in routes:
+  if path.startswith('/ventures/'):continue  # Approved: keep live, noindex until substantive.
   url=origin+path
   if url not in existing:
    ET.SubElement(ET.SubElement(root,'{'+ns+'}url'),'{'+ns+'}loc').text=url
