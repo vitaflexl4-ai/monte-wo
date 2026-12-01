@@ -1,0 +1,37 @@
+name: Read-only identity SEO audit
+on:
+  push:
+    branches: [arena/beb13e2a-monte-wo]
+permissions:
+  contents: read
+jobs:
+  audit:
+    if: contains(github.event.head_commit.message, '[seo-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python3 scripts/audit-identity-static.py
+      - run: node scripts/audit-identity-live.mjs
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Mobile Lighthouse laboratory observations (not field Core Web Vitals)
+        run: |
+          export CHROME_PATH=$(node --input-type=module -e "import {chromium} from '@playwright/test'; console.log(chromium.executablePath())")
+          for route in home sony notebook; do
+            case "$route" in home) path=/;; sony) path=/sony/;; notebook) path=/sony/open-notebook/;; esac
+            npx --yes --package=lighthouse@12.8.2 lighthouse "https://vitaflex.pages.dev$path" --chrome-flags="--headless" --only-categories=performance --output=json --output-path="docs/identity-seo-audit/evidence/lighthouse-$route.json" --quiet
+          done
+          node --input-type=module - <<'JS'
+          import {readFileSync} from 'node:fs';
+          for(const name of ['home','sony','notebook']){const j=JSON.parse(readFileSync('docs/identity-seo-audit/evidence/lighthouse-'+name+'.json'));console.log('::notice title=Mobile lab observation::'+JSON.stringify({page:name,url:j.finalDisplayedUrl||j.finalUrl,requestedUrl:j.requestedUrl,runtimeError:j.runtimeError,performanceLabScore:j.categories.performance.score,metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','cumulative-layout-shift','total-blocking-time','speed-index'].map(k=>[k,j.audits[k]?.displayValue]))}));}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: identity-seo-read-only-audit
+          path: docs/identity-seo-audit/evidence/

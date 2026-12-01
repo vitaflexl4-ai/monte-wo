@@ -1,0 +1,5006 @@
+{
+  "scope": "All generated HTML; word counts and static link findings are diagnostic, not ranking scores. Runtime routes require separate verification.",
+  "summary": {
+    "htmlFiles": 63,
+    "sitemapUrls": 56,
+    "duplicateSitemapUrls": 0,
+    "duplicateTitles": [
+      [
+        "/exercises/",
+        "/website/cockpit.html"
+      ]
+    ],
+    "duplicateDescriptions": [
+      [
+        "/account/callback/",
+        "/intelligence/"
+      ],
+      [
+        "/exercises/",
+        "/website/cockpit.html"
+      ],
+      [
+        "/strength/admin/",
+        "/strength-ranks/"
+      ]
+    ],
+    "duplicateVisibleText": [
+      [
+        "/ventures/bible-verse-memory-app/",
+        "/ventures/monte-wo/",
+        "/ventures/vitaflex-intelligence-corp/",
+        "/ventures/vitaflex-training/"
+      ]
+    ],
+    "titleCountIssues": [],
+    "descriptionCountIssues": [
+      "/account/callback/",
+      "/intelligence/"
+    ],
+    "canonicalCountIssues": [
+      "/404.html",
+      "/account/callback/",
+      "/intelligence/",
+      "/strength/admin/",
+      "/website/cockpit.html",
+      "/website/home.html"
+    ],
+    "h1CountIssues": [],
+    "jsonLdParseErrors": [],
+    "missingImageAlt": [],
+    "missingImageDimensions": [
+      {
+        "route": "/exercises/",
+        "src": null
+      },
+      {
+        "route": "/website/cockpit.html",
+        "src": null
+      }
+    ],
+    "sub100WordPages": [
+      "/account/callback/",
+      "/",
+      "/intelligence/",
+      "/ventures/bible-verse-memory-app/",
+      "/ventures/monte-wo/",
+      "/ventures/vitaflex-intelligence-corp/",
+      "/ventures/vitaflex-training/"
+    ],
+    "notInSitemap": [
+      "/404.html",
+      "/account/callback/",
+      "/intelligence/",
+      "/sony/open-notebook/",
+      "/strength/admin/",
+      "/website/cockpit.html",
+      "/website/home.html"
+    ],
+    "indexableWithoutStaticInbound": [],
+    "unresolvedStaticLinks": [
+      {
+        "from": "/intelligence/",
+        "target": "#/overview",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/room",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/incidents",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/agents",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/analysis",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/titan",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/briefings",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/automation",
+        "kind": "fragment"
+      },
+      {
+        "from": "/intelligence/",
+        "target": "#/audit",
+        "kind": "fragment"
+      }
+    ],
+    "externalLinks": [
+      "https://calcilo.com/us/body-fat-calculator/",
+      "https://expo.dev/accounts/vitaflex/projects/monte-wo/builds/7a8a3e7f-c088-45e9-8111-218fb60c5b52",
+      "https://link.springer.com/article/10.1186/s12970-017-0177-8",
+      "https://mifflinstjeor.com/mifflin-st-jeor-equation/",
+      "https://openpowerlifting.gitlab.io/opl-csv/",
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC3761544/",
+      "https://pubmed.ncbi.nlm.nih.gov/2305711/",
+      "https://pubmed.ncbi.nlm.nih.gov/42191904/",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/back-squat/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/bench-press/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/dumbbell-curl/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/lat-pulldown/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/overhead-press/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/push-up/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/romanian-deadlift/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-2/r2/exercises/triceps-pushdown/loop.mp4",
+      "https://raw.githubusercontent.com/vitaflexl4-ai/monte-wo/c9f7151e47d58afce20bc9251bc301ac405ed2ab/assets/workout-library/monte-wo-pack-3/r2/exercises/lateral-raise/loop.mp4",
+      "https://rippedbody.com/how-calculate-body-fat-percentage/",
+      "https://www.cloudflare.com/privacypolicy/",
+      "https://www.powerlifting.sport/rules/codes/info/technical-rules"
+    ]
+  },
+  "pages": [
+    {
+      "route": "/404.html",
+      "file": "public/404.html",
+      "bytes": 5548,
+      "sha256": "1db9d7a71c9e7a4804c738d0a6e0f6f3da7428d947f96b85b05c2a45dbcca0fd",
+      "title": "Page not found | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "This MONTE WO page could not be found. Return home or explore the free tools."
+      ],
+      "canonicals": [],
+      "robots": [
+        "noindex, nofollow"
+      ],
+      "h1Count": 1,
+      "h1": "This path stops here.Your climb doesn\u2019t.",
+      "visibleWordCountApprox": 150,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Page not found | MONTE WO"
+        ],
+        "og:description": [
+          "This MONTE WO page could not be found. Return home or explore the free tools."
+        ],
+        "og:url": [],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "3ed60986c9b7a4fcfd0ef9cea0724711c604def0586cfcc1911caeda3de0b35d"
+    },
+    {
+      "route": "/about/",
+      "file": "public/about/index.html",
+      "bytes": 8587,
+      "sha256": "b74ba1f131a7b081ce8ab4fa3c3aecb5143c4fbef3233e0aaff8968ced904e13",
+      "title": "About Monte Wo | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "About Monte Wo \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/about/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "A little stronger.Every day.",
+      "visibleWordCountApprox": 432,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "About Monte Wo | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "About Monte Wo \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/about/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "f5e09ed862b18e638590f460bf68d6e8c27ed17d6965de36488b8daaff772d21"
+    },
+    {
+      "route": "/account/callback/",
+      "file": "public/account/callback/index.html",
+      "bytes": 1563,
+      "sha256": "df2764928e34ea67221b942e5a8caddedc3d052f89769f873bfc3c1d0aee4770",
+      "title": "Return to MONTE WO",
+      "titleCount": 1,
+      "descriptions": [],
+      "canonicals": [],
+      "robots": [
+        "noindex, nofollow"
+      ],
+      "h1Count": 1,
+      "h1": "Returning to MONTE WO",
+      "visibleWordCountApprox": 32,
+      "images": [],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Return to MONTE WO"
+        ],
+        "og:description": [
+          "Monte Wo Premium Performance Library"
+        ],
+        "og:url": [],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "d617c93b972b6ec87e4480a8e7404806e403a412e4ddd60cbae170928c284228"
+    },
+    {
+      "route": "/app/",
+      "file": "public/app/index.html",
+      "bytes": 26506,
+      "sha256": "b155d80b33e143b229fdcca3364cd6443d74147e157b6501aa97fafeddb58092",
+      "title": "The MONTE WO App \u2014 Android Preview Build",
+      "titleCount": 1,
+      "descriptions": [
+        "Explore the MONTE WO app and access the Android preview build for early testing. This is not an official public release. Strength standards remain draft, not official."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/app/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Your work.Your own climb.",
+      "visibleWordCountApprox": 890,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "The MONTE WO App \u2014 Android Preview Build"
+        ],
+        "og:description": [
+          "Explore the MONTE WO app and access the Android preview build for early testing. This is not an official public release. Strength standards remain draft, not official."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/app/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "95dfe4a759cba572081f8e0bd623ac493ee701001f70fe831e69dbba08ef19af"
+    },
+    {
+      "route": "/contact/",
+      "file": "public/contact/index.html",
+      "bytes": 7839,
+      "sha256": "f3cf507de4c4d0484161707f2ed81508cb70f02aa878f798334b700d6e1ceca6",
+      "title": "Contact | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Contact \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/contact/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Questions?Let\u2019s connect.",
+      "visibleWordCountApprox": 306,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Contact | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Contact \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/contact/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "b98e35cb6eff5b1f2e611ce25819c0454c0fa40f3866794a17e76c34df04bb8b"
+    },
+    {
+      "route": "/delete-account/",
+      "file": "public/delete-account/index.html",
+      "bytes": 10015,
+      "sha256": "c8108e19a17ca2c83322e67be9808e0c31c064d45afdfca9c3e1a704248573a9",
+      "title": "Delete Account & Data | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Delete Account & Data \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/delete-account/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Your choice.Your data.",
+      "visibleWordCountApprox": 553,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Delete Account & Data | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Delete Account & Data \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/delete-account/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "39df416daf702c5257c5c5e4af2cea98e1d54d99a8a3cacc280ca6a4af52e9e1"
+    },
+    {
+      "route": "/downloads/",
+      "file": "public/downloads/index.html",
+      "bytes": 8788,
+      "sha256": "f6d2aa8e5d66177a494b0b9f06751ccae844d3fc1f26e99cf400ff018da806ad",
+      "title": "Official App Downloads & Release Status | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "Official MONTE WO Android and iOS release status. No APK or store listing is published yet. Use the working website tools today."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/downloads/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Built for the work.Released when it\u2019s ready.",
+      "visibleWordCountApprox": 455,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Official App Downloads & Release Status | MONTE WO"
+        ],
+        "og:description": [
+          "Official MONTE WO Android and iOS release status. No APK or store listing is published yet. Use the working website tools today."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/downloads/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "bb48e92eedf9e66f2a05b3581a09f522423d6b23ed51812f99dd93e28d0b3538"
+    },
+    {
+      "route": "/exercises/back-squat/",
+      "file": "public/exercises/back-squat/index.html",
+      "bytes": 9147,
+      "sha256": "774fe0007fb6a3d60201379a5b674ca7ec089a6b5975ede021c528c9634e9475",
+      "title": "Back squat | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Back squat. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/back-squat/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Back squat.",
+      "visibleWordCountApprox": 331,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Back squat | Monte Wo"
+        ],
+        "og:description": [
+          "Back squat. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/back-squat/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "73af81c4947d0cf657dd65c2bd1b5c51aacc1c8c41d9c66422f58f44fabc0009"
+    },
+    {
+      "route": "/exercises/bench-press/",
+      "file": "public/exercises/bench-press/index.html",
+      "bytes": 9183,
+      "sha256": "d3ea5f61457011760e75a983ec2aa62ef83dff34d795537ff78d92e019249ccf",
+      "title": "Bench press | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Bench press. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/bench-press/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Bench press.",
+      "visibleWordCountApprox": 334,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Bench press | Monte Wo"
+        ],
+        "og:description": [
+          "Bench press. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/bench-press/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "78918d4442ab949c5290e2c8a4c7901101bce01aff8794ef4ab09083c54af158"
+    },
+    {
+      "route": "/exercises/brisk-walk/",
+      "file": "public/exercises/brisk-walk/index.html",
+      "bytes": 8476,
+      "sha256": "701b754f985eff36c676e9d7fc5e388a500a6853f638e599f9234500c79431d2",
+      "title": "Brisk walk | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Brisk walk. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/brisk-walk/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Brisk walk.",
+      "visibleWordCountApprox": 321,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Brisk walk | Monte Wo"
+        ],
+        "og:description": [
+          "Brisk walk. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/brisk-walk/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "f555e207d979cea0475534572da17e984c2b26581ee9caf93bd70139f9c5d0ec"
+    },
+    {
+      "route": "/exercises/dead-bug/",
+      "file": "public/exercises/dead-bug/index.html",
+      "bytes": 8431,
+      "sha256": "8362b20a6467cc06028143bd2342a67f204a8765eb7671173ebc5ec376866159",
+      "title": "Dead bug | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Dead bug. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/dead-bug/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Dead bug.",
+      "visibleWordCountApprox": 326,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Dead bug | Monte Wo"
+        ],
+        "og:description": [
+          "Dead bug. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/dead-bug/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "cc8fca951eb0963ff7f7fd2d35d36de52fc5172351f705ef823e7925432f4ebf"
+    },
+    {
+      "route": "/exercises/dumbbell-curl/",
+      "file": "public/exercises/dumbbell-curl/index.html",
+      "bytes": 9034,
+      "sha256": "c24c9b96ccdb61afb7c02fc552aac8e0a9f22ac3272bbfcdeea288208c2dc7fa",
+      "title": "Dumbbell curl | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Dumbbell curl. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/dumbbell-curl/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Dumbbell curl.",
+      "visibleWordCountApprox": 304,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Dumbbell curl | Monte Wo"
+        ],
+        "og:description": [
+          "Dumbbell curl. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/dumbbell-curl/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "a82a25cb869bcafc31b1d9ad6afb26ea4f4be4bdb09fc86393e8097ca64c2d3c"
+    },
+    {
+      "route": "/exercises/forearm-plank/",
+      "file": "public/exercises/forearm-plank/index.html",
+      "bytes": 8452,
+      "sha256": "4d18008ded261bb769cd5dfa6df3de57f78f003132bc0a1c6188861f62f6c2eb",
+      "title": "Forearm plank | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Forearm plank. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/forearm-plank/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Forearm plank.",
+      "visibleWordCountApprox": 324,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Forearm plank | Monte Wo"
+        ],
+        "og:description": [
+          "Forearm plank. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/forearm-plank/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "5ebbb40d927cb92ba8f5dc4c7da4e726ff8dc3874b7c972a154491dba29bfba7"
+    },
+    {
+      "route": "/exercises/",
+      "file": "public/exercises/index.html",
+      "bytes": 63896,
+      "sha256": "d2dda3418984235c79457281ede106675004378072d613fedeaba7fa5e31ac0c",
+      "title": "Movement Cockpit \u2014 MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "Explore MONTE WO's interactive muscle map and 62 exercise entries. Preview movements, filter locally, and explore user-provided Haitian food macros."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Find your next move.",
+      "visibleWordCountApprox": 1497,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "44",
+          "height": "24",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "21",
+          "height": "21",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/bati.webp",
+          "alt": "",
+          "width": "21",
+          "height": "21",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/fo.webp",
+          "alt": "",
+          "width": "21",
+          "height": "21",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/avanse.webp",
+          "alt": "",
+          "width": "21",
+          "height": "21",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/met.webp",
+          "alt": "",
+          "width": "21",
+          "height": "21",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/debitan.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/bati.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/solid.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/fo.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/avanse.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/met.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/titan.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/lejand.webp",
+          "alt": "",
+          "width": "30",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/alternating-curl.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/arm-circles.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/back-squat.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/barbell-curl.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/barbell-row.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/bench-press.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/bicycle-crunch.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/bodyweight-squat.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/bulgarian-split-squat.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/butt-kicks.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/crunch.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/deadlift.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/dumbbell-bench-press.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/dumbbell-curl.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/front-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/dumbbell-press-front.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/dumbbell-shrug.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/step-up.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/face-pull.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/glute-bridge.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/goblet-squat.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/good-morning.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/hammer-curl.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/hanging-leg-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/high-knees.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/hip-thrust.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/incline-dumbbell-press.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/jog-in-place.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/jumping-jacks.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/lat-pulldown.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/lateral-lunge.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/lateral-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/leg-extension.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/leg-swings.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/lying-leg-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/mountain-climber.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/overhead-press.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/overhead-triceps-extension.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/dips.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/pull-up.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/push-up.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/reverse-lunge.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/romanian-deadlift.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/seated-cable-row.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/seated-dumbbell-press.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/sit-up.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/skull-crusher.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/calf-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/chest-fly.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/standing-leg-curl.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/side-bend.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/standing-side-leg-raise.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/sumo-squat.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/triceps-pushdown.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/upright-row.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/wide-lat-pulldown.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/workout-preview/wide-grip-pull-up.jpg",
+          "alt": "",
+          "width": "240",
+          "height": "192",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": null,
+          "alt": "",
+          "width": null,
+          "height": null,
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Movement Cockpit \u2014 MONTE WO"
+        ],
+        "og:description": [
+          "Explore the premium muscle map, filter 62 exercise entries, and inspect Haitian food data availability. Example tiers, not earned ranks."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "0341cbd3cbcc6d48776e23244aaeba66c451afad0011c91f595d1a32e5359a85"
+    },
+    {
+      "route": "/exercises/lat-pulldown/",
+      "file": "public/exercises/lat-pulldown/index.html",
+      "bytes": 9133,
+      "sha256": "9af85a20112053064304eba2730f7d51f952b7026d5a86002630b3a6a0db4d4b",
+      "title": "Lat pulldown | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Lat pulldown. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/lat-pulldown/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Lat pulldown.",
+      "visibleWordCountApprox": 323,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Lat pulldown | Monte Wo"
+        ],
+        "og:description": [
+          "Lat pulldown. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/lat-pulldown/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "895cddc58fdde7982cbf5b6434a7907736263de77ed8fc2d7d353058cd14cf89"
+    },
+    {
+      "route": "/exercises/lateral-raise/",
+      "file": "public/exercises/lateral-raise/index.html",
+      "bytes": 9133,
+      "sha256": "38876d6d540ae2d7451610345f7a1639b2485382e49b7ec55db2fd80f3a8f098",
+      "title": "Lateral raise | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Lateral raise. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/lateral-raise/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Lateral raise.",
+      "visibleWordCountApprox": 316,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Lateral raise | Monte Wo"
+        ],
+        "og:description": [
+          "Lateral raise. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/lateral-raise/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "185f575adb67bc180ab2e3b055da8d7879c001900c70100fcfe069d907347b22"
+    },
+    {
+      "route": "/exercises/muscle/arms/",
+      "file": "public/exercises/muscle/arms/index.html",
+      "bytes": 9679,
+      "sha256": "22b153444259426da7a4fafaaf374e3ff07a7ada79986734422b635cbafe6412",
+      "title": "Arms exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Arms exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/arms/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Arms exercises.",
+      "visibleWordCountApprox": 306,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Arms exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Arms exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/arms/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "1f43db44165df6f0f059da9aa5398f57a1ce8ffbb1786b28bff2e57fbe5b6e98"
+    },
+    {
+      "route": "/exercises/muscle/back/",
+      "file": "public/exercises/muscle/back/index.html",
+      "bytes": 9707,
+      "sha256": "f8538677decbadd4200a61e6ef256a679c8ffca0204145dd99d81e02b4eae3b3",
+      "title": "Back exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Back exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/back/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Back exercises.",
+      "visibleWordCountApprox": 311,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Back exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Back exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/back/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "1b39490749894e1fb6a9ab3c62717e7c125f4dfbba9a49de55fbccd52e5e2b1a"
+    },
+    {
+      "route": "/exercises/muscle/cardio/",
+      "file": "public/exercises/muscle/cardio/index.html",
+      "bytes": 9785,
+      "sha256": "f859006921749b5053553468dd5825994bff1e416fac037ab27a180c8aaf364c",
+      "title": "Cardio exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Cardio exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/cardio/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Cardio exercises.",
+      "visibleWordCountApprox": 309,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Cardio exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Cardio exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/cardio/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "47cf6b11d8eabf44e40998775c3e6b689fae28dce885b81ab1caa25cd10971f4"
+    },
+    {
+      "route": "/exercises/muscle/chest/",
+      "file": "public/exercises/muscle/chest/index.html",
+      "bytes": 9679,
+      "sha256": "b971e1d78a5ba1373c7479a6a6bb58d5c570a858d2981f0257c9d2385c11f940",
+      "title": "Chest exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Chest exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/chest/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Chest exercises.",
+      "visibleWordCountApprox": 300,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/bench-press.svg",
+          "alt": "Bench press \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Chest exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Chest exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/chest/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "d18a0ef26a2a561c87fc8873d484695047a29fc4ba87db3bac84fd1c8c4dd0ef"
+    },
+    {
+      "route": "/exercises/muscle/core/",
+      "file": "public/exercises/muscle/core/index.html",
+      "bytes": 9707,
+      "sha256": "3a34d7861b2a0ab338c3ca73bee3fc85457aaf0602226ff18a7cd3521c423665",
+      "title": "Core exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Core exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/core/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Core exercises.",
+      "visibleWordCountApprox": 305,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Core exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Core exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/core/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "cc7dae7b9b37dfeacaef2621ac09fcffdbffa7c960a15b557f94082c21788d2c"
+    },
+    {
+      "route": "/exercises/muscle/legs/",
+      "file": "public/exercises/muscle/legs/index.html",
+      "bytes": 9678,
+      "sha256": "e0aae47361ff32c28fcc1e8540850d450883ae86c3308b2127560c4b7c9db7c7",
+      "title": "Legs exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Legs exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/legs/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Legs exercises.",
+      "visibleWordCountApprox": 306,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/back-squat.svg",
+          "alt": "Back squat \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Legs exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Legs exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/legs/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "647ff125d3ed00deacd0001f2cbfcd53409232e510ff73aac36e74b96d37582a"
+    },
+    {
+      "route": "/exercises/muscle/shoulders/",
+      "file": "public/exercises/muscle/shoulders/index.html",
+      "bytes": 9797,
+      "sha256": "6ec5a0083ebf827230e1182168bf1863ca5813c7d64ed9afc66928d5b2b34b86",
+      "title": "Shoulders exercises | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Shoulders exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/muscle/shoulders/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Shoulders exercises.",
+      "visibleWordCountApprox": 314,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Shoulders exercises | Monte Wo"
+        ],
+        "og:description": [
+          "Shoulders exercises. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/muscle/shoulders/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "ad875b98323e3596c73390544360353270379a5857201fad6f0b72f39afd2f1a"
+    },
+    {
+      "route": "/exercises/one-arm-dumbbell-row/",
+      "file": "public/exercises/one-arm-dumbbell-row/index.html",
+      "bytes": 8524,
+      "sha256": "ecd24b55597053cca851fef57f46377a806ce505205faa42db80c69def248631",
+      "title": "One-arm dumbbell row | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "One-arm dumbbell row. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/one-arm-dumbbell-row/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "One-arm dumbbell row.",
+      "visibleWordCountApprox": 334,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "One-arm dumbbell row | Monte Wo"
+        ],
+        "og:description": [
+          "One-arm dumbbell row. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/one-arm-dumbbell-row/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "56d9854280baf610f57f41cbff1c2e1481b6b22a3cfd0094fdbaa0f3ca5d6c23"
+    },
+    {
+      "route": "/exercises/overhead-press/",
+      "file": "public/exercises/overhead-press/index.html",
+      "bytes": 9157,
+      "sha256": "64813b0bfe1d532315b42b71683eb8c28cf8906487c33bdc28bcdb32f4c80fa7",
+      "title": "Overhead press | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Overhead press. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/overhead-press/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Overhead press.",
+      "visibleWordCountApprox": 325,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Overhead press | Monte Wo"
+        ],
+        "og:description": [
+          "Overhead press. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/overhead-press/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "be2c88ba4f4c0e9031ca150dd166bd061a6ae35d67cd1486055300ae3b8f8120"
+    },
+    {
+      "route": "/exercises/push-up/",
+      "file": "public/exercises/push-up/index.html",
+      "bytes": 8999,
+      "sha256": "08ef53466b26b05789cc05153f347019354b6b62ee87903d7e0b0b161e9c5ff1",
+      "title": "Push-up | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Push-up. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/push-up/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Push-up.",
+      "visibleWordCountApprox": 314,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/bench-press.svg",
+          "alt": "Bench press \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Push-up | Monte Wo"
+        ],
+        "og:description": [
+          "Push-up. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/push-up/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "3662d9ce920022397c7954afc50efc6e701a1a88939b5e28a8a5b2acbfc1a0c6"
+    },
+    {
+      "route": "/exercises/romanian-deadlift/",
+      "file": "public/exercises/romanian-deadlift/index.html",
+      "bytes": 9118,
+      "sha256": "3fec5cc6b99882c15a2212accd13f9342805fc4139935aa813039478e7b3693a",
+      "title": "Romanian deadlift | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Romanian deadlift. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/romanian-deadlift/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Romanian deadlift.",
+      "visibleWordCountApprox": 317,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/back-squat.svg",
+          "alt": "Back squat \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Romanian deadlift | Monte Wo"
+        ],
+        "og:description": [
+          "Romanian deadlift. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/romanian-deadlift/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "3fc509f111369a57451d8d20853590fdd0339b02a7c87a9007f7379be75a78a9"
+    },
+    {
+      "route": "/exercises/standards/",
+      "file": "public/exercises/standards/index.html",
+      "bytes": 12831,
+      "sha256": "07299dc7698a7cc1ec4946e2103efe8e29338d9ed9860b72a120c6f375258dab",
+      "title": "Launch Discipline Guide \u2014 Draft MONTE WO Variations",
+      "titleCount": 1,
+      "descriptions": [
+        "Read the four proposed MONTE WO launch variations, equipment requirements and draft performance checks. These rules are not yet approved for official rank awards."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/standards/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Learn the variation.Understand the standard.",
+      "visibleWordCountApprox": 904,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Launch Discipline Guide \u2014 Draft MONTE WO Variations"
+        ],
+        "og:description": [
+          "Read the four proposed MONTE WO launch variations, equipment requirements and draft performance checks. These rules are not yet approved for official rank awards."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/standards/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "df86b092eab11c3137ad1aa2f35ef13d7c05acb4fc3a25014e8f80ab947f356b"
+    },
+    {
+      "route": "/exercises/stationary-bike/",
+      "file": "public/exercises/stationary-bike/index.html",
+      "bytes": 8509,
+      "sha256": "0ad5f8329dfe4234415555a0f5010e6e2887fdec797bb3b55773b04d74308017",
+      "title": "Stationary bike | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Stationary bike. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/stationary-bike/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Stationary bike.",
+      "visibleWordCountApprox": 325,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Stationary bike | Monte Wo"
+        ],
+        "og:description": [
+          "Stationary bike. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/stationary-bike/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "d536b323cfc6d73d91cb0e0e7e29d7d05abe49fa1e35913ab578e20d49b54f61"
+    },
+    {
+      "route": "/exercises/triceps-pushdown/",
+      "file": "public/exercises/triceps-pushdown/index.html",
+      "bytes": 9148,
+      "sha256": "c394a863d2372125cc5e830d2110c7d4f2519f20098edaca9ae1c92e5bbfb95e",
+      "title": "Triceps pushdown | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Triceps pushdown. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/exercises/triceps-pushdown/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Triceps pushdown.",
+      "visibleWordCountApprox": 326,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Triceps pushdown | Monte Wo"
+        ],
+        "og:description": [
+          "Triceps pushdown. Browse muscle groups, equipment and written movement guides from Monte Wo. More workouts coming in the app."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/exercises/triceps-pushdown/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "0247391021e1789d928ed7e31b8e4c3849f33a7e917a02cc53b14e1cc633188d"
+    },
+    {
+      "route": "/faq/",
+      "file": "public/faq/index.html",
+      "bytes": 9609,
+      "sha256": "8bbb5453fa0635348a8bbd04c79fad48ab52a9de3f2fd2f6cc22286dcee465ae",
+      "title": "Frequently Asked Questions | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Frequently Asked Questions \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/faq/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Good questions.Clear answers.",
+      "visibleWordCountApprox": 572,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Frequently Asked Questions | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Frequently Asked Questions \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/faq/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "89e46dfc7d86484dbb4a527cb8f2e97e9e18c5a8b60b8223fe926f0c1ea41db4"
+    },
+    {
+      "route": "/",
+      "file": "public/index.html",
+      "bytes": 3051,
+      "sha256": "8f3eb428e4e4069d2750785f83e8b1ba4201153c4e969da888b1eb789b8f0ac0",
+      "title": "VitaFlex Business Group | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "In development",
+      "visibleWordCountApprox": 22,
+      "images": [
+        {
+          "src": "/assets/group/vitaflex-monogram.png",
+          "alt": "",
+          "width": "61",
+          "height": "40",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [
+        "Organization",
+        "WebSite"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": "https://vitaflexbusinessgroup.com/#organization",
+              "name": "VitaFlex Business Group",
+              "url": "https://vitaflexbusinessgroup.com/",
+              "logo": "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+            },
+            {
+              "@type": "WebSite",
+              "@id": "https://vitaflexbusinessgroup.com/#website",
+              "name": "VitaFlex Business Group",
+              "url": "https://vitaflexbusinessgroup.com/",
+              "publisher": {
+                "@id": "https://vitaflexbusinessgroup.com/#organization"
+              }
+            }
+          ]
+        }
+      ],
+      "og": {
+        "og:title": [
+          "VitaFlex Business Group"
+        ],
+        "og:description": [
+          "VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "491fecef5baafa84bec731597af4e2ccffed42262e91df65c051893909e63825"
+    },
+    {
+      "route": "/intelligence/",
+      "file": "public/intelligence/index.html",
+      "bytes": 3819,
+      "sha256": "c8a5770b42e6eee9420474c7eca759b09038f04c8e3ceb858889dc7f40e79bff",
+      "title": "MONTE WO \u00b7 Intelligence Command Center",
+      "titleCount": 1,
+      "descriptions": [],
+      "canonicals": [],
+      "robots": [
+        "noindex,nofollow"
+      ],
+      "h1Count": 1,
+      "h1": "Intelligence Command Center",
+      "visibleWordCountApprox": 98,
+      "images": [],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [],
+        "og:description": [],
+        "og:url": [],
+        "og:image": [],
+        "og:site_name": [],
+        "og:type": [],
+        "twitter:card": [],
+        "twitter:image": []
+      },
+      "textHash": "3237d6460048996cbb7b4377c1ef591d0cbf3b6ebb63bf7ea96a62c66d3d3021"
+    },
+    {
+      "route": "/methodology/",
+      "file": "public/methodology/index.html",
+      "bytes": 28252,
+      "sha256": "28eb677af8a20b8a26c4d00da5156053e36a818d6657c349dfbf8f7b8ab9e1af",
+      "title": "MONTE Standard and methodology | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "Read the draft MONTE WO Strength Index methodology: evidence, independent disciplines, transparent standards, and why official rank awards remain unavailable."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/methodology/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Transparent standards.Defensible achievements.",
+      "visibleWordCountApprox": 1743,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "MONTE Standard and methodology | MONTE WO"
+        ],
+        "og:description": [
+          "Read the draft MONTE WO Strength Index methodology: evidence, independent disciplines, transparent standards, and why official rank awards remain unavailable."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/methodology/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "eaaf829b014b6b8fa48029a37df6c799e5a889ba1f179046995cb3b7a3f12b72"
+    },
+    {
+      "route": "/monte-wo/",
+      "file": "public/monte-wo/index.html",
+      "bytes": 37195,
+      "sha256": "65a339c207b7edf9784f8f98b9dfd81911f28433772816cd13cd8c361fc02ee3",
+      "title": "MONTE WO \u2014 Free Strength Tools & Earned Progress",
+      "titleCount": 1,
+      "descriptions": [
+        "Free strength calculators, written exercise guides and the MONTE WO app concept. Four independent disciplines; ranking standards remain draft, not official."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/monte-wo/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Every rep.A step higher.",
+      "visibleWordCountApprox": 1120,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "",
+          "width": "42",
+          "height": "48",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/bench-press.svg",
+          "alt": "Bench press \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/back-squat.svg",
+          "alt": "Back squat \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/posters/deadlift.svg",
+          "alt": "Deadlift \u2014 MONTE WO workout poster",
+          "width": "400",
+          "height": "500",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-logo.webp",
+          "alt": "Monte Wo \u2014 Leve. Klase. Monte Wo. Lift. Rank. Climb high.",
+          "width": "1000",
+          "height": "722",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "MONTE WO \u2014 Free Strength Tools & Earned Progress"
+        ],
+        "og:description": [
+          "Free strength calculators, written exercise guides and the MONTE WO app concept. Four independent disciplines; ranking standards remain draft, not official."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/monte-wo/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "59d23b658b98ef57b7e998938570bf9b687bbf6a9b33627b0616960530d1ffc1"
+    },
+    {
+      "route": "/privacy/",
+      "file": "public/privacy/index.html",
+      "bytes": 15562,
+      "sha256": "5ad88f6a2e5100afb503ecd176960cb1d7106b5d29f44176f9e1146709369afa",
+      "title": "Privacy Policy | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Privacy Policy \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/privacy/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Your data.A clear picture.",
+      "visibleWordCountApprox": 1311,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Privacy Policy | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Privacy Policy \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/privacy/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "6860bb3dffc67eaa29def155ba8de4b2bda013e9202d84edabfe6451ebc0a18d"
+    },
+    {
+      "route": "/sony/",
+      "file": "public/sony/index.html",
+      "bytes": 14753,
+      "sha256": "c6b6d6c15e3698804c36278eab05b6a12f5f105dd702533dd3cf9bfffbf6227f",
+      "title": "Sony Alexis | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Discover Sony Alexis, also known as Sony Holmes \u2014 his background in business administration, fitness, technology, and connection to Haiti."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/sony/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "Sony Alexis",
+      "visibleWordCountApprox": 910,
+      "images": [
+        {
+          "src": "/assets/sony/sony-executive-2026-1184.webp",
+          "alt": "Sony Alexis in a black suit with a champagne-gold pocket square against a black-and-gold background",
+          "width": "1184",
+          "height": "1328",
+          "loading": null,
+          "srcset": "/assets/sony/sony-executive-2026-480.webp 480w, /assets/sony/sony-executive-2026-768.webp 768w, /assets/sony/sony-executive-2026-1184.webp 1184w"
+        },
+        {
+          "src": "/assets/sony/sony-executive-perspective-2026.webp",
+          "alt": "Sony Alexis smiling in a black suit in a warmly lit interior",
+          "width": "765",
+          "height": "505",
+          "loading": "lazy",
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [
+        "Organization",
+        "Person",
+        "ProfilePage"
+      ],
+      "jsonLd": [
+        {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Person",
+              "@id": "https://vitaflexbusinessgroup.com/sony/#person",
+              "name": "Sony Alexis",
+              "alternateName": "Sony Holmes",
+              "url": "https://vitaflexbusinessgroup.com/sony/",
+              "description": "Discover Sony Alexis, also known as Sony Holmes \u2014 his background in business administration, fitness, technology, and connection to Haiti.",
+              "affiliation": {
+                "@id": "https://vitaflexbusinessgroup.com/#organization"
+              },
+              "mainEntityOfPage": {
+                "@id": "https://vitaflexbusinessgroup.com/sony/#profile"
+              },
+              "knowsAbout": [
+                "Business administration",
+                "Leadership",
+                "Entrepreneurship",
+                "Fitness",
+                "Technology",
+                "Artificial intelligence",
+                "Continuous learning"
+              ]
+            },
+            {
+              "@type": "ProfilePage",
+              "@id": "https://vitaflexbusinessgroup.com/sony/#profile",
+              "url": "https://vitaflexbusinessgroup.com/sony/",
+              "name": "Sony Alexis | VitaFlex Business Group",
+              "description": "Discover Sony Alexis, also known as Sony Holmes \u2014 his background in business administration, fitness, technology, and connection to Haiti.",
+              "inLanguage": "en",
+              "mainEntity": {
+                "@id": "https://vitaflexbusinessgroup.com/sony/#person"
+              }
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://vitaflexbusinessgroup.com/#organization",
+              "name": "VitaFlex Business Group",
+              "url": "https://vitaflexbusinessgroup.com/"
+            }
+          ]
+        }
+      ],
+      "og": {
+        "og:title": [
+          "Sony Alexis | VitaFlex Business Group"
+        ],
+        "og:description": [
+          "Discover Sony Alexis, also known as Sony Holmes \u2014 his background in business administration, fitness, technology, and connection to Haiti."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/sony/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/sony/sony-executive-social-2026.jpg"
+        ],
+        "og:site_name": [
+          "Sony Alexis"
+        ],
+        "og:type": [
+          "profile"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/sony/sony-executive-social-2026.jpg"
+        ]
+      },
+      "textHash": "6aa7452d3b461c467277a5aece959acb4e56d5678ccec6a4ae946a9118a43b8f"
+    },
+    {
+      "route": "/sony/open-notebook/",
+      "file": "public/sony/open-notebook/index.html",
+      "bytes": 3430,
+      "sha256": "48a452d20f7e7670ce3dc281ff7b22ac6e820da099cdc3927bc2ef8d34210179",
+      "title": "The Open Notebook | Sony Alexis",
+      "titleCount": 1,
+      "descriptions": [
+        "Monthly reflections on the pursuit of understanding."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/sony/open-notebook/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "THE OPENNOTEBOOK",
+      "visibleWordCountApprox": 198,
+      "images": [],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "The Open Notebook"
+        ],
+        "og:description": [
+          "Monthly reflections on the pursuit of understanding."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/sony/open-notebook/"
+        ],
+        "og:image": [],
+        "og:site_name": [
+          "Sony Alexis \u2014 The Open Notebook"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [],
+        "twitter:image": []
+      },
+      "textHash": "862a91c24b88594d0e7acac3eb3aac10d70a3d5a406704c3a99864e57dcea23c"
+    },
+    {
+      "route": "/sony/three-daily-wins/",
+      "file": "public/sony/three-daily-wins/index.html",
+      "bytes": 21183,
+      "sha256": "84d464e094fe1cc2d9c7763d4ec6316b97111993b808b0bab52f6d775d5d51f8",
+      "title": "The Three Daily Wins | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Three daily commitments to Scripture, physical discipline, and learning. A personal reflection on spiritual, physical, and intellectual development."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/sony/three-daily-wins/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "THE THREE DAILY WINS.",
+      "visibleWordCountApprox": 720,
+      "images": [],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "The Three Daily Wins"
+        ],
+        "og:description": [
+          "Three daily commitments to Scripture, physical discipline, and learning. A personal reflection on spiritual, physical, and intellectual development."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/sony/three-daily-wins/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "4e921df0c9e9768c35203beab1cf5afc09aa3ce8574f5fbb70e98381f80fba60"
+    },
+    {
+      "route": "/strength/admin/",
+      "file": "public/strength/admin/index.html",
+      "bytes": 16979,
+      "sha256": "63d9efcc42cfa408f5687781994104ccf9fa48d7b93ef8d304693c9350003829",
+      "title": "Authorized review and governance | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "MONTE WO Strength Index. Four independent disciplines. Every rank earned. Draft standards, not official rankings."
+      ],
+      "canonicals": [],
+      "robots": [
+        "noindex, nofollow"
+      ],
+      "h1Count": 1,
+      "h1": "Review the evidence.Protect the standard.",
+      "visibleWordCountApprox": 265,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Authorized review and governance | MONTE WO"
+        ],
+        "og:description": [
+          "MONTE WO Strength Index. Four independent disciplines. Every rank earned. Draft standards, not official rankings."
+        ],
+        "og:url": [],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "7c821a384c8ecdaf54a7800954218e27cf6191e141b384f521b892a96bfad4ce"
+    },
+    {
+      "route": "/strength/",
+      "file": "public/strength/index.html",
+      "bytes": 24830,
+      "sha256": "549da0d5f81dbee7a42853d90d62c97fade47c9245ee0ce6e9d29df8b40ae696",
+      "title": "MONTE WO Strength Index \u2014 Four Disciplines, Draft Standards",
+      "titleCount": 1,
+      "descriptions": [
+        "Nine earned rank identities across Squat, Bench Press, Deadlift and Strict Biceps Curl. No ranks from XP or streaks. Methodology is draft, not official."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Four disciplines.Every rank earned.",
+      "visibleWordCountApprox": 775,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/debitan.webp",
+          "alt": "Debitan rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/bati.webp",
+          "alt": "Bati rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/solid.webp",
+          "alt": "Solid rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/fo.webp",
+          "alt": "F\u00f2 rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/avanse.webp",
+          "alt": "Avanse rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/met.webp",
+          "alt": "M\u00e8t rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "Chanpyon rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/titan.webp",
+          "alt": "Titan rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/lejand.webp",
+          "alt": "Lejand rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "MONTE WO Strength Index \u2014 Four Disciplines, Draft Standards"
+        ],
+        "og:description": [
+          "Nine earned rank identities across Squat, Bench Press, Deadlift and Strict Biceps Curl. No ranks from XP or streaks. Methodology is draft, not official."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "f41770fa4cfdcfd699193bc0ef005254e32d4d2618925a98a0d4f2886d4e0988"
+    },
+    {
+      "route": "/strength-lab/converter/",
+      "file": "public/strength-lab/converter/index.html",
+      "bytes": 8426,
+      "sha256": "981cc1d618fcb3db2b64c61bc7744e875e31a6de456f0bd5c968f6b14f106a89",
+      "title": "Kilogram/Pound Converter | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Convert kilograms to pounds or pounds to kilograms with the MONTE WO Strength Lab. Use the exact conversion factor locally, without an account."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/converter/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Kilogram/Pound Converter.",
+      "visibleWordCountApprox": 330,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Kilogram/Pound Converter | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Convert kilograms to pounds or pounds to kilograms with the MONTE WO Strength Lab. Use the exact conversion factor locally, without an account."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/converter/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "45bd8ac58244289ef783753df718842d4707f29957986b5f7e71dfefaa69fa54"
+    },
+    {
+      "route": "/strength-lab/",
+      "file": "public/strength-lab/index.html",
+      "bytes": 9298,
+      "sha256": "a40b03013f6a9eaf1e9ce47497d022c56147c8e099bff0f2cb9f26f21830d616",
+      "title": "Free strength calculators | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Free strength calculators: estimate 1RM, training percentages, smart plates, kg/lb conversion and adjustable warm-up sets. No account or ranking."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Less guesswork.More intention.",
+      "visibleWordCountApprox": 406,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Free strength calculators | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Free strength calculators: estimate 1RM, training percentages, smart plates, kg/lb conversion and adjustable warm-up sets. No account or ranking."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "4b17b942568663aa4df51e7f4bc6ae4cf62071bbbebfab0656727abd22a8f730"
+    },
+    {
+      "route": "/strength-lab/one-rep-max/",
+      "file": "public/strength-lab/one-rep-max/index.html",
+      "bytes": 8777,
+      "sha256": "1b74d566045eee59b5c2196b170449e608720cdc4bbe1ec3dec00c5607b80daa",
+      "title": "One-Rep Max Calculator | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Estimate a one-rep maximum from a recent working set with the Epley formula. A free MONTE WO planning tool, not an instruction to attempt a maximum."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/one-rep-max/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "One-Rep Max Calculator.",
+      "visibleWordCountApprox": 353,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "One-Rep Max Calculator | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Estimate a one-rep maximum from a recent working set with the Epley formula. A free MONTE WO planning tool, not an instruction to attempt a maximum."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/one-rep-max/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "52859052e0b514fa1f1dcd0919012d9812e1cc2f8f8a4d863f8eeb784a35378b"
+    },
+    {
+      "route": "/strength-lab/percentages/",
+      "file": "public/strength-lab/percentages/index.html",
+      "bytes": 9363,
+      "sha256": "7174dcb3b89df0ac68e06fd1e3745b371161b1ac746783b9bf2f3f70e4080cd1",
+      "title": "Training Percentage Calculator | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Calculate training loads from a tested or estimated one-rep maximum with MONTE WO. Choose kilograms or pounds and optional load rounding."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/percentages/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Training Percentage Calculator.",
+      "visibleWordCountApprox": 375,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Training Percentage Calculator | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Calculate training loads from a tested or estimated one-rep maximum with MONTE WO. Choose kilograms or pounds and optional load rounding."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/percentages/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "eead792d54eeeca2363ec1b860621f7e7ef75de1273ca96aadf35d77a7e9f0ce"
+    },
+    {
+      "route": "/strength-lab/plates/",
+      "file": "public/strength-lab/plates/index.html",
+      "bytes": 9809,
+      "sha256": "e87d77be913aaf36b38843db318519697e953bb94c3a121432437d987aa5fcf5",
+      "title": "Smart Plate Calculator | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Plan balanced barbell loading with the MONTE WO Smart Plate Calculator. Include your bar, collars and available plate inventory, in kilograms or pounds."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/plates/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Smart Plate Calculator.",
+      "visibleWordCountApprox": 418,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Smart Plate Calculator | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Plan balanced barbell loading with the MONTE WO Smart Plate Calculator. Include your bar, collars and available plate inventory, in kilograms or pounds."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/plates/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "ff106ae93e0374b434da9b2dd8e132cef6d7034da48fb668a8b3dd3c003e063f"
+    },
+    {
+      "route": "/strength-lab/warm-up/",
+      "file": "public/strength-lab/warm-up/index.html",
+      "bytes": 10858,
+      "sha256": "f233d2ce2f25a7e02022396c116c45b76ecc767fd5a9733e46f39d31b2ce2e66",
+      "title": "Warm-Up Set Planner | MONTE WO Strength Lab",
+      "titleCount": 1,
+      "descriptions": [
+        "Plan adjustable warm-up sets toward a working weight or estimated maximum with MONTE WO. Review the planning assumptions and adapt the example to your session."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-lab/warm-up/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Warm-Up Set Planner.",
+      "visibleWordCountApprox": 501,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Warm-Up Set Planner | MONTE WO Strength Lab"
+        ],
+        "og:description": [
+          "Plan adjustable warm-up sets toward a working weight or estimated maximum with MONTE WO. Review the planning assumptions and adapt the example to your session."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-lab/warm-up/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "42957b9a4d70caee5d26cdbe25623416e70b30d62b756006560c7ee07d5d68b2"
+    },
+    {
+      "route": "/strength-ranks/",
+      "file": "public/strength-ranks/index.html",
+      "bytes": 19464,
+      "sha256": "059f84262fc79aae139f83afa491e39ba592de9d6377a6dce9a1d6ca406c4c4a",
+      "title": "Nine earned Discipline Ranks | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "MONTE WO Strength Index. Four independent disciplines. Every rank earned. Draft standards, not official rankings."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/strength-ranks/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Four disciplines.Every rank earned.",
+      "visibleWordCountApprox": 426,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/debitan.webp",
+          "alt": "Debitan rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/bati.webp",
+          "alt": "Bati rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/solid.webp",
+          "alt": "Solid rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/fo.webp",
+          "alt": "F\u00f2 rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/avanse.webp",
+          "alt": "Avanse rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/met.webp",
+          "alt": "M\u00e8t rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/chanpyon.webp",
+          "alt": "Chanpyon rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/titan.webp",
+          "alt": "Titan rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/ranks/lejand.webp",
+          "alt": "Lejand rank emblem",
+          "width": "288",
+          "height": "288",
+          "loading": "lazy",
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Nine earned Discipline Ranks | MONTE WO"
+        ],
+        "og:description": [
+          "MONTE WO Strength Index. Four independent disciplines. Every rank earned. Draft standards, not official rankings."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/strength-ranks/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "24b29a5feac18ceecf0f2e215b176d96d006d29bcaccdff8cd962d99a31041ed"
+    },
+    {
+      "route": "/terms/",
+      "file": "public/terms/index.html",
+      "bytes": 9302,
+      "sha256": "b06d7c84bfe5a745cb4e88f3c4ea80fccc7f914b7f78ff80bd33964aecfaf0c9",
+      "title": "Terms and Conditions | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Terms and Conditions \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/terms/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Train responsibly.Climb with clarity.",
+      "visibleWordCountApprox": 482,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Terms and Conditions | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Terms and Conditions \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/terms/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "61553ec3bb6f0735402c3fb655e5edae0f13ad55d259cdad96a7ec7be971be28"
+    },
+    {
+      "route": "/tools/body-fat/",
+      "file": "public/tools/body-fat/index.html",
+      "bytes": 10666,
+      "sha256": "f189a4d14b532ed27c308e4ec2963b4ae92d14fb30c81772e0795e2963e71761",
+      "title": "Body fat calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Body fat calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/body-fat/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Body fat calculator",
+      "visibleWordCountApprox": 406,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Body fat calculator | Monte Wo"
+        ],
+        "og:description": [
+          "Body fat calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/body-fat/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "cd76aee2a7d605f324a2ef7970ad8915de22dd7d74eecda69a8099c6d6642e11"
+    },
+    {
+      "route": "/tools/",
+      "file": "public/tools/index.html",
+      "bytes": 10399,
+      "sha256": "6a8a1c0d4c61b715ac0ab38331cf258c99f4ae5c7ad2886676fea7ca56547122",
+      "title": "Free Strength & Fitness Calculators | MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "Five strength calculators plus existing educational nutrition tools. Estimate 1RM, training percentages, balanced plates, kg/lb and warm-up loads locally, without an account."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Prepare with purpose.Start with the numbers.",
+      "visibleWordCountApprox": 438,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Free Strength & Fitness Calculators | MONTE WO"
+        ],
+        "og:description": [
+          "Five strength calculators plus existing educational nutrition tools. Estimate 1RM, training percentages, balanced plates, kg/lb and warm-up loads locally, without an account."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "4638979bf477a0552a2c9d817c78ff3303354a97edac1b6df183cc0f7211f3b0"
+    },
+    {
+      "route": "/tools/macros/",
+      "file": "public/tools/macros/index.html",
+      "bytes": 9933,
+      "sha256": "2ae4c41003d78db4c703ae4c661464684dd649e2cb0774180506a506e13d2d8b",
+      "title": "Macro calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Macro calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/macros/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Macro calculator",
+      "visibleWordCountApprox": 376,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Macro calculator | Monte Wo"
+        ],
+        "og:description": [
+          "Macro calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/macros/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "fabc9746a2f49f3fd59f513f5a2805241cb520d0f5ffaaadd9bc913845cb5410"
+    },
+    {
+      "route": "/tools/one-rep-max/",
+      "file": "public/tools/one-rep-max/index.html",
+      "bytes": 8836,
+      "sha256": "1fcd88921df359ebb24bab3454e2a04718271337fb616952d17ef1918b39ca31",
+      "title": "1RM calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "1RM calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/one-rep-max/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "1RM calculator",
+      "visibleWordCountApprox": 295,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "1RM calculator | Monte Wo"
+        ],
+        "og:description": [
+          "1RM calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/one-rep-max/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "3d9dce886bf5e468577e582c4e14852e3a1a16a20cac3d11a43a0fa0baf4b179"
+    },
+    {
+      "route": "/tools/plates/",
+      "file": "public/tools/plates/index.html",
+      "bytes": 9508,
+      "sha256": "d35ab2bfc7bda8f6810be3e25c5388079f436de6aa79b1772d546f1d17da1cf0",
+      "title": "Plate calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Plate calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/plates/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Plate calculator",
+      "visibleWordCountApprox": 344,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Plate calculator | Monte Wo"
+        ],
+        "og:description": [
+          "Plate calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/plates/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "be25d0178366df653952cbb8ddb8d2820450c388f8421ecabba1db03ac57460e"
+    },
+    {
+      "route": "/tools/protein/",
+      "file": "public/tools/protein/index.html",
+      "bytes": 9291,
+      "sha256": "23622c3f18df5f49eb38695fea05a7e4166c4dc460e02500b190868cf41eb184",
+      "title": "Protein calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "Protein calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/protein/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Protein calculator",
+      "visibleWordCountApprox": 306,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Protein calculator | Monte Wo"
+        ],
+        "og:description": [
+          "Protein calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/protein/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "7204af874d889c78a0b0d0182c9b45e6a6789b2f8299b0432298a6559f2ba6a3"
+    },
+    {
+      "route": "/tools/tdee/",
+      "file": "public/tools/tdee/index.html",
+      "bytes": 10158,
+      "sha256": "4ebe6cfd1c5b911ce1e658134a499a7fd8534c131d213a4fca10dbed9e410c74",
+      "title": "TDEE calculator | Monte Wo",
+      "titleCount": 1,
+      "descriptions": [
+        "TDEE calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/tools/tdee/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "TDEE calculator",
+      "visibleWordCountApprox": 362,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "TDEE calculator | Monte Wo"
+        ],
+        "og:description": [
+          "TDEE calculator \u2014 free, private, offline-ready training tools from Monte Wo by VitaFlex."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/tools/tdee/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "7e824aee389d4fb7a3e562386f65ec0ce417ff61d221d6d10f3df313c5f44f17"
+    },
+    {
+      "route": "/ventures/bible-verse-memory-app/",
+      "file": "public/ventures/bible-verse-memory-app/index.html",
+      "bytes": 2616,
+      "sha256": "de96c11e85cdc85a679b18d533a0ac0d8d52c39c8cee5800c7a3d81077ba1682",
+      "title": "In development | 02 | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Portfolio 02. Updates will be shared when ready."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/ventures/bible-verse-memory-app/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "In development",
+      "visibleWordCountApprox": 24,
+      "images": [
+        {
+          "src": "/assets/group/vitaflex-monogram.png",
+          "alt": "",
+          "width": "61",
+          "height": "40",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "In development | 02"
+        ],
+        "og:description": [
+          "Portfolio 02. Updates will be shared when ready."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/ventures/bible-verse-memory-app/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "9047352fa767a7424066261bc1348c04e52f849c9928b14df9ed0e54ab47741d"
+    },
+    {
+      "route": "/ventures/monte-wo/",
+      "file": "public/ventures/monte-wo/index.html",
+      "bytes": 2588,
+      "sha256": "8b1e1363a8ce4df8eb85789886cec9c0a5aed2461d56f49cb9d67eff344347e6",
+      "title": "In development | 01 | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Portfolio 01. Updates will be shared when ready."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/ventures/monte-wo/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "In development",
+      "visibleWordCountApprox": 24,
+      "images": [
+        {
+          "src": "/assets/group/vitaflex-monogram.png",
+          "alt": "",
+          "width": "61",
+          "height": "40",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "In development | 01"
+        ],
+        "og:description": [
+          "Portfolio 01. Updates will be shared when ready."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/ventures/monte-wo/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "9047352fa767a7424066261bc1348c04e52f849c9928b14df9ed0e54ab47741d"
+    },
+    {
+      "route": "/ventures/vitaflex-intelligence-corp/",
+      "file": "public/ventures/vitaflex-intelligence-corp/index.html",
+      "bytes": 2624,
+      "sha256": "7d63469b4f02af45b3c2fafaccceca7e57addadb890cfaee756fd2d51b4d0328",
+      "title": "In development | 03 | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Portfolio 03. Updates will be shared when ready."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/ventures/vitaflex-intelligence-corp/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "In development",
+      "visibleWordCountApprox": 24,
+      "images": [
+        {
+          "src": "/assets/group/vitaflex-monogram.png",
+          "alt": "",
+          "width": "61",
+          "height": "40",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "In development | 03"
+        ],
+        "og:description": [
+          "Portfolio 03. Updates will be shared when ready."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/ventures/vitaflex-intelligence-corp/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "9047352fa767a7424066261bc1348c04e52f849c9928b14df9ed0e54ab47741d"
+    },
+    {
+      "route": "/ventures/vitaflex-training/",
+      "file": "public/ventures/vitaflex-training/index.html",
+      "bytes": 2606,
+      "sha256": "01a6c85e7d77f212a0adac5e45c512a575c0af1b22b7fc78d724b5ead933e5b9",
+      "title": "In development | 04 | VitaFlex Business Group",
+      "titleCount": 1,
+      "descriptions": [
+        "Portfolio 04. Updates will be shared when ready."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/ventures/vitaflex-training/"
+      ],
+      "robots": [
+        "index, follow, max-image-preview:large"
+      ],
+      "h1Count": 1,
+      "h1": "In development",
+      "visibleWordCountApprox": 24,
+      "images": [
+        {
+          "src": "/assets/group/vitaflex-monogram.png",
+          "alt": "",
+          "width": "61",
+          "height": "40",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "In development | 04"
+        ],
+        "og:description": [
+          "Portfolio 04. Updates will be shared when ready."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/ventures/vitaflex-training/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ],
+        "og:site_name": [
+          "VitaFlex Business Group"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/group/vitaflex-business-group.png"
+        ]
+      },
+      "textHash": "9047352fa767a7424066261bc1348c04e52f849c9928b14df9ed0e54ab47741d"
+    },
+    {
+      "route": "/waitlist/",
+      "file": "public/waitlist/index.html",
+      "bytes": 8968,
+      "sha256": "9605b117ff18b20b21f4a1ef590ee864781d0eb1f1a341624a8fe7142fecc5c2",
+      "title": "Join the Waitlist | Monte Wo by VitaFlex",
+      "titleCount": 1,
+      "descriptions": [
+        "Join the Waitlist \u2014 Monte Wo, managed by VitaFlex Business Group."
+      ],
+      "canonicals": [
+        "https://vitaflexbusinessgroup.com/waitlist/"
+      ],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Be first.Climb higher.",
+      "visibleWordCountApprox": 348,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Join the Waitlist | Monte Wo by VitaFlex"
+        ],
+        "og:description": [
+          "Join the Waitlist \u2014 Monte Wo, managed by VitaFlex Business Group."
+        ],
+        "og:url": [
+          "https://vitaflexbusinessgroup.com/waitlist/"
+        ],
+        "og:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "https://vitaflexbusinessgroup.com/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "9624f41e7929431e7d869868b3302e3afcb9245c4e393973e24ab05e16233bf7"
+    },
+    {
+      "route": "/website/cockpit.html",
+      "file": "public/website/cockpit.html",
+      "bytes": 21541,
+      "sha256": "06a127c3541881d1d3fe5b8981c0877c3b1fd8a81508b33f169c46f34a2282f1",
+      "title": "Movement Cockpit \u2014 MONTE WO",
+      "titleCount": 1,
+      "descriptions": [
+        "Explore MONTE WO's interactive muscle map and 62 exercise entries. Preview movements, filter locally, and explore user-provided Haitian food macros."
+      ],
+      "canonicals": [],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Find your next move.",
+      "visibleWordCountApprox": 813,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "44",
+          "height": "24",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": null,
+          "alt": "",
+          "width": null,
+          "height": null,
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [
+          "Movement Cockpit \u2014 MONTE WO"
+        ],
+        "og:description": [
+          "Explore the premium muscle map, filter 62 exercise entries, and inspect Haitian food data availability. Example tiers, not earned ranks."
+        ],
+        "og:url": [],
+        "og:image": [
+          "/assets/monte-wo-social.jpg"
+        ],
+        "og:site_name": [
+          "MONTE WO"
+        ],
+        "og:type": [
+          "website"
+        ],
+        "twitter:card": [
+          "summary_large_image"
+        ],
+        "twitter:image": [
+          "/assets/monte-wo-social.jpg"
+        ]
+      },
+      "textHash": "a232485e56ecc5ae072c46ef513b5befe58f8c8a45d5c6592e26d2382e738874"
+    },
+    {
+      "route": "/website/home.html",
+      "file": "public/website/home.html",
+      "bytes": 15877,
+      "sha256": "ae096cc3367a532a03b8c819c37b5aca93df4218684083ba38e27b6cd9480898",
+      "title": "Monte Wo by Vitaflex \u2014 Leve. Klase. Monte Wo.",
+      "titleCount": 1,
+      "descriptions": [
+        "Every rep. A step higher. Discover Monte Wo by Vitaflex, explore nine strength ranks, and try the offline-ready strength calculator."
+      ],
+      "canonicals": [],
+      "robots": [],
+      "h1Count": 1,
+      "h1": "Every rep.A step higher.",
+      "visibleWordCountApprox": 690,
+      "images": [
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-logo.webp",
+          "alt": "Monte Wo \u2014 Leve. Klase. Monte Wo. Lift. Rank. Climb high.",
+          "width": "1000",
+          "height": "722",
+          "loading": null,
+          "srcset": null
+        },
+        {
+          "src": "/assets/monte-wo-emblem.webp",
+          "alt": "",
+          "width": "60",
+          "height": "30",
+          "loading": null,
+          "srcset": null
+        }
+      ],
+      "structuredTypes": [],
+      "jsonLd": [],
+      "og": {
+        "og:title": [],
+        "og:description": [],
+        "og:url": [],
+        "og:image": [],
+        "og:site_name": [],
+        "og:type": [],
+        "twitter:card": [],
+        "twitter:image": []
+      },
+      "textHash": "eb3a68de2d1bbbfbf6cc0d32e5d8af5e4d8858a324fe352245a077f418bd2b36"
+    }
+  ]
+}
