@@ -12,7 +12,6 @@ jobs:
     env:
       VERIFY_ORIGIN: https://vitaflex.pages.dev
       TEST_ORIGIN: https://vitaflex.pages.dev
-      NODE_OPTIONS: --import ./scripts/report-release-errors.mjs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,17 +21,17 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Verify HTTP preservation and private API boundary
-        run: node scripts/verify-venture-lock.mjs
+        run: node --import ./scripts/report-release-errors.mjs scripts/verify-venture-lock.mjs
       - name: Verify holding routes and personal return navigation
-        run: LOCK_SCREENSHOTS=evidence/lock-production node tests/venture-lock-browser.mjs
+        run: LOCK_SCREENSHOTS=evidence/lock-production node --import ./scripts/report-release-errors.mjs tests/venture-lock-browser.mjs
       - name: Audit existing public routes
-        run: SEO_AUDIT_OUTPUT=evidence/production-audit.json node scripts/audit-public-seo.mjs
+        run: SEO_AUDIT_OUTPUT=evidence/production-audit.json node --import ./scripts/report-release-errors.mjs scripts/audit-public-seo.mjs
       - name: Verify Three Daily Wins
-        run: SONY_SCREENSHOTS=evidence/book-production node tests/sony-experiences-browser.mjs
+        run: SONY_SCREENSHOTS=evidence/book-production node --import ./scripts/report-release-errors.mjs tests/sony-experiences-browser.mjs
       - name: Verify Sony profile
-        run: PROFILE_SCREENSHOT_DIR=evidence/profile-production node tests/sony-profile-browser.mjs
+        run: PROFILE_SCREENSHOT_DIR=evidence/profile-production node --import ./scripts/report-release-errors.mjs tests/sony-profile-browser.mjs
       - name: Verify Open Notebook
-        run: NOTEBOOK_SCREENSHOTS=evidence/notebook-production node tests/open-notebook-browser.mjs
+        run: NOTEBOOK_SCREENSHOTS=evidence/notebook-production node --import ./scripts/report-release-errors.mjs tests/open-notebook-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
