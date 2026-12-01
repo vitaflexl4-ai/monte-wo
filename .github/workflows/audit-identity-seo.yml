@@ -24,11 +24,11 @@ jobs:
           export CHROME_PATH=$(node --input-type=module -e "import {chromium} from '@playwright/test'; console.log(chromium.executablePath())")
           for route in home sony notebook; do
             case "$route" in home) path=/;; sony) path=/sony/;; notebook) path=/sony/open-notebook/;; esac
-            npx --yes --package=lighthouse@12.8.2 lighthouse "https://vitaflex.pages.dev$path" --chrome-flags="--headless" --only-categories=performance --output=json --output-path="docs/identity-seo-audit/evidence/lighthouse-$route.json" --quiet
+            npx --yes --package=lighthouse@12.8.2 lighthouse "https://vitaflex.pages.dev$path" --chrome-flags="--headless --no-sandbox" --only-categories=performance --output=json --output-path="docs/identity-seo-audit/evidence/lighthouse-$route.json" --quiet > /tmp/lighthouse-$route.log 2>&1 || { echo "::warning title=Lighthouse unavailable::$route"; head -c 3000 /tmp/lighthouse-$route.log; }
           done
           node --input-type=module - <<'JS'
-          import {readFileSync} from 'node:fs';
-          for(const name of ['home','sony','notebook']){const j=JSON.parse(readFileSync('docs/identity-seo-audit/evidence/lighthouse-'+name+'.json'));console.log('::notice title=Mobile lab observation::'+JSON.stringify({page:name,url:j.finalDisplayedUrl||j.finalUrl,requestedUrl:j.requestedUrl,runtimeError:j.runtimeError,performanceLabScore:j.categories.performance.score,metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','cumulative-layout-shift','total-blocking-time','speed-index'].map(k=>[k,j.audits[k]?.displayValue]))}));}
+          import {readFileSync,existsSync} from 'node:fs';
+          for(const name of ['home','sony','notebook']){if(!existsSync('docs/identity-seo-audit/evidence/lighthouse-'+name+'.json')){console.log('::notice title=Mobile lab observation::'+JSON.stringify({page:name,status:'unavailable'}));continue;} const j=JSON.parse(readFileSync('docs/identity-seo-audit/evidence/lighthouse-'+name+'.json'));console.log('::notice title=Mobile lab observation::'+JSON.stringify({page:name,url:j.finalDisplayedUrl||j.finalUrl,requestedUrl:j.requestedUrl,runtimeError:j.runtimeError,performanceLabScore:j.categories.performance.score,metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','cumulative-layout-shift','total-blocking-time','speed-index'].map(k=>[k,j.audits[k]?.displayValue]))}));}
           JS
       - uses: actions/upload-artifact@v4
         if: always()

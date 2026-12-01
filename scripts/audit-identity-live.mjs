@@ -17,10 +17,12 @@ for(let i=0;i<paths.length;i+=4)rows.push(...await Promise.all(paths.slice(i,i+4
 const probes=[];
 for(const origin of [preferred,'https://www.vitaflexbusinessgroup.com','http://vitaflexbusinessgroup.com','http://www.vitaflexbusinessgroup.com']){
  for(const path of ['/','/sony/','/robots.txt','/sitemap.xml']){
-  const row=await inspect(origin+path);probes.push(row);console.log('::notice title=Domain observation::'+JSON.stringify(row));
+  const row=await inspect(origin+path);probes.push(row);
  }
 }
 const issues=rows.filter(r=>r.error||![200,301,302,307,308,404].includes(r.status)||r.url.includes('/website/')||r.url.endsWith('/sony/open-notebook/'));
 const summary={scope:'Full canonical sitemap plus discovery/legacy routes on domain-owning pages.dev; preferred and alternative host probes separately. No security bypass.',pathsChecked:rows.length,statusCounts:rows.reduce((a,r)=>(a[r.status||'error']=(a[r.status||'error']||0)+1,a),{}),issues,probes};
 writeFileSync(out+'/live-http.json',JSON.stringify({summary,rows},null,2)+'\n');
 console.log('::notice title=Live full-site audit summary::'+JSON.stringify({...summary,probes:undefined}));
+
+console.log('::notice title=All domain observations::'+JSON.stringify(probes));
