@@ -1,0 +1,7 @@
+# Approved Open Notebook structure release
+
+User approved deployment after preview. Scope: exact continuing-education paragraph on Sony's profile and the personal Open Notebook structure with an empty archive. No inaugural article or publication dates added. Three Daily Wins and other existing public routes remain unchanged, as verified in ../open-notebook-review/evidence/preservation.json.
+
+Build and 15 focused Node checks (including five Python renderer tests) passed again. Existing guarded deployment workflow is pinned to prior production c790f821c294f829d4fadd80a9b10f4df3a10cfa. Added Notebook browser verification to hosted-preview and production gates, retaining existing book/profile/holding/API/SEO guards. No DNS, credentials, security rules, infrastructure or unrelated application changes.
+
+Deployment outcome will be recorded after the workflow completes.

@@ -54,7 +54,7 @@ try {
  if((await readFile('public/index.html','utf8')).includes('launch-hold')){
   const locked=spawnSync(process.execPath,['tests/venture-lock-browser.mjs'],{stdio:'inherit',env:{...env,TEST_ORIGIN:preview.url,LOCK_SCREENSHOTS:'evidence/lock-preview'}});
   assert.equal(locked.status,0,'Hosted launch hold checks failed; production is not published');
-  for(const [script,key,dir] of [['tests/sony-experiences-browser.mjs','SONY_SCREENSHOTS','evidence/book-preview'],['tests/sony-profile-browser.mjs','PROFILE_SCREENSHOT_DIR','evidence/profile-preview']]){
+  for(const [script,key,dir] of [['tests/sony-experiences-browser.mjs','SONY_SCREENSHOTS','evidence/book-preview'],['tests/sony-profile-browser.mjs','PROFILE_SCREENSHOT_DIR','evidence/profile-preview'],['tests/open-notebook-browser.mjs','NOTEBOOK_SCREENSHOTS','evidence/notebook-preview']]){
    const personal=spawnSync(process.execPath,[script],{stdio:'inherit',env:{...env,TEST_ORIGIN:preview.url,[key]:dir}});
    assert.equal(personal.status,0,'Hosted personal-page verification failed; stop before production');
   }
