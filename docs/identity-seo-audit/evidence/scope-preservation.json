@@ -1,0 +1,9 @@
+{
+  "baselineCommit": "43f1128",
+  "changedPublicOrBiographyImplementationFiles": [],
+  "publicDeploymentPerformed": false,
+  "portraitOriginalSha256": "a357f3615d0e8a5f3da3767f3a7586582feec46052edcf21e845faa2bec83b72",
+  "portraitOriginalMatchesUpload": true,
+  "siteChanges": "None; audit scripts/workflow, reports/evidence and non-public portrait source only.",
+  "privatePerformanceData": "Not available; no fabricated baseline."
+}
