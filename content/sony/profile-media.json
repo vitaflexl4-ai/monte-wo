@@ -1,39 +1,39 @@
 {
   "hero": {
-    "src": "/assets/sony/sony-executive-2026-1184.webp",
-    "width": 1184,
-    "height": 1328,
+    "src": "/assets/sony/sony-alexis-black-polo-1122.webp",
+    "width": 1122,
+    "height": 1402,
     "variants": [
       {
-        "src": "/assets/sony/sony-executive-2026-480.webp",
+        "src": "/assets/sony/sony-alexis-black-polo-480.webp",
         "width": 480,
-        "height": 538
+        "height": 600
       },
       {
-        "src": "/assets/sony/sony-executive-2026-768.webp",
+        "src": "/assets/sony/sony-alexis-black-polo-768.webp",
         "width": 768,
-        "height": 861
+        "height": 960
       },
       {
-        "src": "/assets/sony/sony-executive-2026-1184.webp",
-        "width": 1184,
-        "height": 1328
+        "src": "/assets/sony/sony-alexis-black-polo-1122.webp",
+        "width": 1122,
+        "height": 1402
       }
     ],
     "sizes": "(max-width: 760px) 90svh, 62vw",
-    "position": "50% 28%",
-    "alt": "Sony Alexis in a black suit with a champagne-gold pocket square against a black-and-gold background"
+    "position": "50% 0%",
+    "alt": "Sony Alexis smiling in a black polo shirt against a dark background"
   },
   "secondary": {
-    "src": "/assets/sony/sony-executive-perspective-2026.webp",
-    "width": 765,
-    "height": 505,
-    "alt": "Sony Alexis smiling in a black suit in a warmly lit interior"
+    "src": "/assets/sony/sony-alexis-black-polo-perspective.webp",
+    "width": 768,
+    "height": 512,
+    "alt": "Sony Alexis smiling in a black polo shirt"
   },
   "social": {
-    "src": "/assets/sony/sony-executive-social-2026.jpg",
+    "src": "/assets/sony/sony-alexis-black-polo-social.jpg",
     "width": 1200,
     "height": 630,
-    "alt": "Sony Alexis in a black suit against a black-and-gold background"
+    "alt": "Sony Alexis in a black polo shirt, alongside his name and official personal profile address"
   }
 }

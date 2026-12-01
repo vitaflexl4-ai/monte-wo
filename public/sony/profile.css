@@ -21,3 +21,7 @@
 
 /* Keep the supplied portrait below the mobile header, preserving the full hairline. */
 @media(max-width:600px){.hero-portrait{top:88px;bottom:150px}}
+
+/* Keep the approved portrait hairline below the desktop navigation, as on mobile. */
+@media(min-width:801px){.hero-portrait{top:100px}}
+@media(min-width:601px) and (max-width:800px){.hero-portrait{top:88px}}

@@ -30,7 +30,7 @@ jobs:
       - name: Publish to the existing project with exact baseline and binding guards
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          EXPECTED_PRODUCTION_REVISION: fdfd826709d88d665dee6521f0a30f78af6dafdc
+          EXPECTED_PRODUCTION_REVISION: 299630b379dbb1528eaa1a6cb9072d66a3c2e91a
         run: node scripts/publish-group-domain.mjs
       - name: Verify production hold and preserved personal/product pages
         env:

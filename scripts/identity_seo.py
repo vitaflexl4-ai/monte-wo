@@ -7,7 +7,7 @@ PROFILE = ORIGIN + '/sony/#profile'
 PROFILE_TITLE = 'Sony Alexis | Personal Profile, Leadership & Learning'
 PROFILE_DESCRIPTION = 'Meet Sony Alexis: his business education, interests in fitness and technology, continuing personal development, connection to Haiti, and VitaFlex Business Group.'
 BUSINESS_DESCRIPTION = 'VitaFlex Business Group is a developing business initiative shaped by Sony Alexis’s interests in business, fitness, technology, and learning.'
-SOCIAL_IMAGE = ORIGIN + '/assets/sony/sony-executive-social-2026.jpg'
+SOCIAL_IMAGE = ORIGIN + '/assets/sony/sony-alexis-black-polo-social.jpg'
 
 
 def organization():
