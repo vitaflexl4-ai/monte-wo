@@ -21,3 +21,5 @@ A fresh read-only review of existing edge settings/rules and public browser navi
 External analytics/webmaster/profile access still cannot be invented by approval: no private accounts were connected, no credentials requested in chat, no sameAs handles fabricated, and no ranking/indexing guarantee made.
 
 Publication and diagnostic outcomes will be appended after verification.
+
+Initial portrait publication run 46729700231 stopped before publication because the Cloudflare API returned a non-JSON upstream response. Production remained 299630b. GitHub rejected a direct rerun request; the guarded release is retriggered with the same baseline. All build/tests/local checks had passed; no gate is weakened.
