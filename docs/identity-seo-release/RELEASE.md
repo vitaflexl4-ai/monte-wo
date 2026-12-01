@@ -47,3 +47,8 @@ No new traffic/ranking/CWV trend is claimed. Earlier Lighthouse observations rem
 - No inaugural article authorized or published.
 
 Deployment outcome will be appended after guarded hosted-preview and production checks.
+
+## Publication / verification progress
+Run https://github.com/vitaflexl4-ai/monte-wo/actions/runs/46724864560 published **299630b379dbb1528eaa1a6cb9072d66a3c2e91a** after hosted-preview policy/schema/browser checks and all 53 sitemap URLs passed. Preview: https://13a31d77.vitaflex.pages.dev; production deployment: https://772d0be4.vitaflex.pages.dev.
+
+Immediate post-publication verification on the production alias returned older `index, follow` metadata for a venture URL, so the guard failed. Do not claim that check passed. A fresh verification-only run is being used to check the alias independently; no security/canonical/indexability assertion is weakened and no extra deployment is triggered by this documentation commit.
