@@ -23,3 +23,5 @@ External analytics/webmaster/profile access still cannot be invented by approval
 Publication and diagnostic outcomes will be appended after verification.
 
 Initial portrait publication run 46729700231 stopped before publication because the Cloudflare API returned a non-JSON upstream response. Production remained 299630b. GitHub rejected a direct rerun request; the guarded release is retriggered with the same baseline. All build/tests/local checks had passed; no gate is weakened.
+
+The edge review confirmed existing active-zone read access. Following the owner's full approval, a dedicated guarded correction will attempt only a canonical-host rule on that existing zone: WWW or HTTP → HTTPS non-WWW, preserving paths and queries. It will not alter any WAF, bot, TLS or DNS setting. It preserves existing rules, checks for concurrent changes and fails if the existing credential lacks write permission or Cloudflare rejects it. Three mocked-network tests cover successful insertion/preservation, denied mutation, and a concurrent-change stop. This is separate from portrait deployment; no unsupported Pages `_redirects` syntax is used.
