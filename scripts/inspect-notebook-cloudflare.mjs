@@ -10,7 +10,7 @@ if(project.available){const p=project.data;results.host={...results.host,name:p.
 for(const [key,path,map] of [
  ['databases',root+'/d1/database',d=>({name:d.name,id:d.uuid})],
  ['workers',root+'/workers/scripts',d=>({name:d.id})],
- ['webAnalytics',root+'/rum/site_info/list',d=>({host:d.site_tag?.host||d.host||null,enabled:d.enabled??null,autoInstall:d.auto_install??null})],
+ ['webAnalytics',root+'/rum/site_info/list',d=>({host:d.host||null,enabled:d.enabled??null,autoInstall:d.auto_install??null,rules:(d.rules||[]).map(r=>({host:r.host||null,paths:r.paths||null,enabled:r.enabled??null}))})],
  ['accessApplications',root+'/access/apps',d=>({name:d.name,type:d.type,domain:d.domain})]
 ]){const r=await get(path);const rows=Array.isArray(r.data)?r.data:Array.isArray(r.data?.sites)?r.data.sites:null;results[key]={status:r.status,available:r.available,items:rows?rows.map(map):null};}
 mkdirSync('evidence',{recursive:true});writeFileSync('evidence/notebook-cloudflare-inventory.json',JSON.stringify(results,null,2)+'\n');
