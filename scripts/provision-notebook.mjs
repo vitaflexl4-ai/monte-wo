@@ -25,13 +25,13 @@ for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sq
 const primary='vitaflexbusinessgroup.com/sony/open-notebook/admin';
 let app=apps.find(a=>a.domain===primary);
 const destinations=['sony/open-notebook/admin','api/notebook/admin'].map(path=>({type:'public',uri:'vitaflexbusinessgroup.com/'+path}));
+const oldApi=apps.find(a=>a.domain==='vitaflexbusinessgroup.com/api/notebook/admin'&&a.name==='Notebook owner api/notebook/admin');
+if(oldApi){const oldPolicies=await api(root+'/access/apps/'+oldApi.id+'/policies');assert.ok(oldPolicies.every(p=>p.name==='Notebook owner only'),'Unexpected legacy Notebook policy; stop');await api(root+'/access/apps/'+oldApi.id,'DELETE');}
 if(!app)app=await api(root+'/access/apps','POST',{name:'Notebook owner sony/open-notebook/admin',type:'self_hosted',domain:primary,destinations,session_duration:'1h'});
 else await api(root+'/access/apps/'+app.id,'PUT',{name:app.name,type:'self_hosted',domain:primary,destinations,session_duration:'1h',auto_redirect_to_identity:false});
 const policies=await api(root+'/access/apps/'+app.id+'/policies');
 assert.ok(policies.every(p=>p.name==='Notebook owner only'&&p.decision==='allow'&&p.include?.length===1&&p.include[0].email?.email==='vitaflexl4@gmail.com'),'Unexpected Notebook Access policy; refuse broadening');
 if(!policies.length)await api(root+'/access/apps/'+app.id+'/policies','POST',{name:'Notebook owner only',decision:'allow',precedence:1,include:[{email:{email:'vitaflexl4@gmail.com'}}]});
-const oldApi=apps.find(a=>a.domain==='vitaflexbusinessgroup.com/api/notebook/admin'&&a.name==='Notebook owner api/notebook/admin');
-if(oldApi){const oldPolicies=await api(root+'/access/apps/'+oldApi.id+'/policies');assert.ok(oldPolicies.every(p=>p.name==='Notebook owner only'),'Unexpected legacy Notebook policy; stop');await api(root+'/access/apps/'+oldApi.id,'DELETE');}
 const audiences=[app.aud];
 console.log('::notice::One Notebook Access audience now protects both private HTML and API paths. No public archive path protected.');
 // Preserve all existing binding and variable objects, including encrypted secrets.
