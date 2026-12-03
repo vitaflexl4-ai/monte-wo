@@ -1,6 +1,7 @@
 // Approved scope: one Notebook-only D1 and two path-scoped Access apps. Never upgrades plans.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+process.on('uncaughtException',e=>{console.log('::error title=Notebook provisioning stopped::'+e.message.replaceAll('\n',' ').slice(0,1000));process.exit(1);});
 const {account_id}=JSON.parse(readFileSync('deploy.config.json'));
 const root=`accounts/${account_id}`;
 async function api(path,method='GET',body){const r=await fetch('https://api.cloudflare.com/client/v4/'+path,{method,headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json();assert.ok(r.ok&&j.success,`${method} ${path.replace(account_id,'ACCOUNT')} HTTP ${r.status}: ${(j.errors||[]).map(e=>e.code).join(',')}`);return j.result;}
@@ -18,7 +19,7 @@ assert.ok(org.auth_domain&&/^[a-z0-9-]+\.cloudflareaccess\.com$/.test(org.auth_d
 let db=dbs.find(d=>d.name==='sony-open-notebook');
 assert.ok(!project.deployment_configs.production.d1_databases?.NOTEBOOK_DB||db,'Unexpected Notebook binding; manual review required');
 if(!db){assert.ok(dbs.length<10,'Free D1 database allowance cannot be assured');db=await api(root+'/d1/database','POST',{name:'sony-open-notebook'});console.log('::notice::Created approved Notebook-only D1');}
-async function query(sql){return api(root+'/d1/database/'+db.uuid+'/query','POST',{sql});}
+async function query(sql){const r=await api(root+'/d1/database/'+db.uuid+'/query','POST',{sql});console.log('::notice::Notebook migration applied');return r;}
 for(const file of ['0001_editor.sql','0002_readership.sql'])await query(readFileSync('migrations/notebook/'+file,'utf8'));
 const audiences=[];
 for(const path of ['sony/open-notebook/admin','api/notebook/admin']){
