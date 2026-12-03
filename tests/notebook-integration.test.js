@@ -14,7 +14,7 @@ test('Real local D1 editorial lifecycle, publication surface and analytics integ
  try{
  const db=await mf.getD1Database('NOTEBOOK_DB');
  // D1 exec requires single-line statements; execute real migration SQL independently.
- for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sql']){
+ for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sql','0004_anonymous_history.sql']){
  const sql=readFileSync('migrations/notebook/'+file,'utf8').replace(/--[^\n]*/g,'');for(const statement of sql.split(';').map(x=>x.trim()).filter(Boolean))await db.prepare(statement).run();}
  const env={NOTEBOOK_DB:db,NOTEBOOK_ENABLED:'true',NOTEBOOK_ANALYTICS_ENABLED:'true'},deps={authorize:async()=>actor};
  const admin=(path,method='GET',data)=>handleNotebook({request:req('/api/notebook/admin'+path,method,data),env},deps);
@@ -48,5 +48,12 @@ test('Real local D1 editorial lifecycle, publication surface and analytics integ
  r=await row();assert.equal((await admin('/articles/'+id,'PUT',{revision:r.revision,article:{...article,slug:'changed-url'}})).status,409);
  assert.equal((await admin('/articles/'+id,'PUT',{revision:r.revision,article})).status,200);r=await row();assert.equal(r.approved_at,null);
  assert.equal((await admin('/articles/'+id,'PUT',{revision:r.revision-1,article})).status,409);
+ await db.prepare("INSERT INTO notebook_views VALUES(?,?,?,?,?,datetime('now','-1 day'),40,90)").bind(crypto.randomUUID(),crypto.randomUUID(),article.slug,article.category,'search').run();
+ await retention.scheduled(null,env,{waitUntil(p){purge=p;}});await purge;
+ const year=await report(db,new URL(root+'/?start='+new Date(Date.now()-365*86400000).toISOString().slice(0,10)));
+ assert.equal(year.mode,'non-identifying-aggregates');assert.equal(year.totals.views,1);assert.equal(year.totals.estimated_visitors,null);assert.equal(year.yearly[0].views,1);
+ const aggregate=await db.prepare('SELECT * FROM notebook_daily').first();assert.ok(!('visitor_id' in aggregate));assert.ok(!('view_id' in aggregate));
+ await retention.scheduled(null,env,{waitUntil(p){purge=p;}});await purge;assert.equal((await db.prepare('SELECT SUM(views) AS n FROM notebook_daily').first()).n,1);
+
  }finally{await mf.dispose();}
 });

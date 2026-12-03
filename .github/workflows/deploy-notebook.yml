@@ -38,7 +38,7 @@ jobs:
       - name: Guarded preview then production release (preserve all existing bindings)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          EXPECTED_PRODUCTION_REVISION: 222ce67fe75e5c2bcdb3be0606af1169a9751fbc
+          EXPECTED_PRODUCTION_REVISION: f2a41ee80138a2f7da4f2eea33645fc186f2c3ee
         run: node scripts/publish-group-domain.mjs
       - name: Verify deployed Notebook authorization and collector safety
         run: node scripts/verify-notebook-live.mjs

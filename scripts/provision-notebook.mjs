@@ -20,7 +20,7 @@ let db=dbs.find(d=>d.name==='sony-open-notebook');
 assert.ok(!project.deployment_configs.production.d1_databases?.NOTEBOOK_DB||db,'Unexpected Notebook binding; manual review required');
 if(!db){assert.ok(dbs.length<10,'Free D1 database allowance cannot be assured');db=await api(root+'/d1/database','POST',{name:'sony-open-notebook'});console.log('::notice::Created approved Notebook-only D1');}
 async function query(sql){const r=await api(root+'/d1/database/'+db.uuid+'/query','POST',{sql});console.log('::notice::Notebook migration applied');return r;}
-for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sql'])await query(readFileSync('migrations/notebook/'+file,'utf8'));
+for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sql','0004_anonymous_history.sql'])await query(readFileSync('migrations/notebook/'+file,'utf8'));
 // One audience for HTML + API prevents separate Access sessions breaking same-origin scripts/fetches.
 const primary='vitaflexbusinessgroup.com/sony/open-notebook/admin';
 let app=apps.find(a=>a.domain===primary);

@@ -2,193 +2,193 @@ TAP version 13
 # Subtest: Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
 ok 1 - Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
   ---
-  duration_ms: 5.768994
+  duration_ms: 8.471573
   type: 'test'
   ...
 # Subtest: Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
 ok 2 - Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
   ---
-  duration_ms: 0.397867
+  duration_ms: 0.585628
   type: 'test'
   ...
 # Subtest: Identity SEO: approved visible bodies, including the owner-approved portrait refresh, remain stable
 ok 3 - Identity SEO: approved visible bodies, including the owner-approved portrait refresh, remain stable
   ---
-  duration_ms: 0.82128
+  duration_ms: 1.178971
   type: 'test'
   ...
 # Subtest: Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
 ok 4 - Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
   ---
-  duration_ms: 0.834721
+  duration_ms: 1.053745
   type: 'test'
   ...
 # Subtest: Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
 ok 5 - Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
   ---
-  duration_ms: 3.240227
+  duration_ms: 4.110963
   type: 'test'
   ...
 # Subtest: Portrait approval: supplied likeness preserved, optimized responsive images and social metadata consistently updated
 ok 6 - Portrait approval: supplied likeness preserved, optimized responsive images and social metadata consistently updated
   ---
-  duration_ms: 3.16828
+  duration_ms: 3.769091
   type: 'test'
   ...
 # Subtest: Notebook admin fails closed before HTML or private data when not configured
 ok 7 - Notebook admin fails closed before HTML or private data when not configured
   ---
-  duration_ms: 27.951885
+  duration_ms: 26.860979
   type: 'test'
   ...
 # Subtest: No localhost/development authentication bypass for Notebook
 ok 8 - No localhost/development authentication bypass for Notebook
   ---
-  duration_ms: 0.881225
+  duration_ms: 0.755205
   type: 'test'
   ...
 # Subtest: Editor state machine requires review and explicit approval; public publication is not an editor transition
 ok 9 - Editor state machine requires review and explicit approval; public publication is not an editor transition
   ---
-  duration_ms: 0.810513
+  duration_ms: 0.657517
   type: 'test'
   ...
 # Subtest: Article validation rejects unsafe assets, invalid sources and missing research attribution
 ok 10 - Article validation rejects unsafe assets, invalid sources and missing research attribution
   ---
-  duration_ms: 0.550444
+  duration_ms: 0.540863
   type: 'test'
   ...
 # Subtest: Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
 ok 11 - Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
   ---
-  duration_ms: 1.575608
+  duration_ms: 1.401534
   type: 'test'
   ...
 # Subtest: Cross-origin writes rejected before database mutation
 ok 12 - Cross-origin writes rejected before database mutation
   ---
-  duration_ms: 0.776636
+  duration_ms: 0.868876
   type: 'test'
   ...
 # Subtest: Private saved preview escapes article content
 ok 13 - Private saved preview escapes article content
   ---
-  duration_ms: 0.921634
+  duration_ms: 0.867996
   type: 'test'
   ...
 # Subtest: Real RS256 Access signature, owner identity and Notebook role are all required
 ok 14 - Real RS256 Access signature, owner identity and Notebook role are all required
   ---
-  duration_ms: 85.038723
+  duration_ms: 82.274723
   type: 'test'
   ...
 # Subtest: Editor category registry matches public renderer and migration contains no seed content
 ok 15 - Editor category registry matches public renderer and migration contains no seed content
   ---
-  duration_ms: 1.84022
+  duration_ms: 1.867122
   type: 'test'
   ...
 # Subtest: Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
 ok 16 - Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
   ---
-  duration_ms: 1160.320772
+  duration_ms: 1591.978221
   type: 'test'
   ...
 # Subtest: Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
 ok 17 - Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
   ---
-  duration_ms: 3.019615
+  duration_ms: 2.835629
   type: 'test'
   ...
 # Subtest: Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
 ok 18 - Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
   ---
-  duration_ms: 0.766788
+  duration_ms: 0.753856
   type: 'test'
   ...
 # Subtest: Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
 ok 19 - Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
   ---
-  duration_ms: 66.605128
+  duration_ms: 67.163679
   type: 'test'
   ...
 # Subtest: Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
 ok 20 - Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
   ---
-  duration_ms: 9.497826
+  duration_ms: 9.10745
   type: 'test'
   ...
 # Subtest: Quiet presence: public corporate and personal pages omit project names, launch promises and signup
 ok 21 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
   ---
-  duration_ms: 1.441876
+  duration_ms: 1.947194
   type: 'test'
   ...
 # Subtest: Quiet presence: main homepage link is personal and holding message is patient
 ok 22 - Quiet presence: main homepage link is personal and holding message is patient
   ---
-  duration_ms: 0.259847
+  duration_ms: 0.2997
   type: 'test'
   ...
 # Subtest: Quiet presence: exact family paragraph and conclusion remain intact
 ok 23 - Quiet presence: exact family paragraph and conclusion remain intact
   ---
-  duration_ms: 0.289103
+  duration_ms: 0.422844
   type: 'test'
   ...
 # Subtest: Quiet presence: book retains three practices, encouragement, navigation and original engine
 ok 24 - Quiet presence: book retains three practices, encouragement, navigation and original engine
   ---
-  duration_ms: 1.000859
+  duration_ms: 1.079692
   type: 'test'
   ...
 # Subtest: Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
 ok 25 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
   ---
-  duration_ms: 1.785774
+  duration_ms: 1.797664
   type: 'test'
   ...
 # Subtest: Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
 ok 26 - Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
   ---
-  duration_ms: 0.837209
+  duration_ms: 1.184466
   type: 'test'
   ...
 # Subtest: Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
 ok 27 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
   ---
-  duration_ms: 1.582741
+  duration_ms: 1.293184
   type: 'test'
   ...
 # Subtest: Sony simple: original biography wording preserved alongside separately approved education subsection
 ok 28 - Sony simple: original biography wording preserved alongside separately approved education subsection
   ---
-  duration_ms: 0.687102
+  duration_ms: 0.9219
   type: 'test'
   ...
 # Subtest: Sony simple: no AI-detector integration, third-party script or new tracking
 ok 29 - Sony simple: no AI-detector integration, third-party script or new tracking
   ---
-  duration_ms: 0.985149
+  duration_ms: 1.267442
   type: 'test'
   ...
 # Subtest: Launch hold: homepage and every venture route contain no venture identity, details, signup or email
 ok 30 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
   ---
-  duration_ms: 1.458999
+  duration_ms: 1.508416
   type: 'test'
   ...
 # Subtest: Launch hold: all other public files including Sony, book, products and infrastructure remain exact
 ok 31 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
   ---
-  duration_ms: 16.489085
+  duration_ms: 15.730878
   type: 'test'
   ...
 # Subtest: Quiet homepage: no promotional hero, slogans or discovery prompt
 ok 32 - Quiet homepage: no promotional hero, slogans or discovery prompt
   ---
-  duration_ms: 0.370585
+  duration_ms: 0.385551
   type: 'test'
   ...
 1..32
@@ -199,4 +199,4 @@ ok 32 - Quiet homepage: no promotional hero, slogans or discovery prompt
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2253.82764
+# duration_ms 2731.208816
