@@ -1,5 +1,7 @@
 # Approved custom Cloudflare editor — implementation stage 1
 
+**Historical stage-1 snapshot. Superseded by [DEPLOYMENT-REPORT.md](DEPLOYMENT-REPORT.md) for current provisioning, publication, analytics and production status.**
+
 ## Confirmed owner decisions
 - Custom editor on existing Cloudflare architecture; no external CMS/WordPress/provider migration.
 - Owner email: **vitaflexl4@gmail.com**. This is an authorization requirement, not an auto-provisioned account.
