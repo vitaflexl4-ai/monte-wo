@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: production-deploy
+  group: notebook-infrastructure
   cancel-in-progress: false
 jobs:
   provision:

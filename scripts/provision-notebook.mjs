@@ -21,16 +21,19 @@ assert.ok(!project.deployment_configs.production.d1_databases?.NOTEBOOK_DB||db,'
 if(!db){assert.ok(dbs.length<10,'Free D1 database allowance cannot be assured');db=await api(root+'/d1/database','POST',{name:'sony-open-notebook'});console.log('::notice::Created approved Notebook-only D1');}
 async function query(sql){const r=await api(root+'/d1/database/'+db.uuid+'/query','POST',{sql});console.log('::notice::Notebook migration applied');return r;}
 for(const file of ['0001_editor.sql','0002_readership.sql','0003_single_owner.sql'])await query(readFileSync('migrations/notebook/'+file,'utf8'));
-const audiences=[];
-for(const path of ['sony/open-notebook/admin','api/notebook/admin']){
- const domain='vitaflexbusinessgroup.com/'+path;
- let app=apps.find(a=>a.domain===domain);
- if(!app)app=await api(root+'/access/apps','POST',{name:'Notebook owner '+path,type:'self_hosted',domain,session_duration:'1h',auto_redirect_to_identity:false});
- const policies=await api(root+'/access/apps/'+app.id+'/policies');
- assert.ok(policies.every(p=>p.name==='Notebook owner only'),'Unexpected existing Notebook Access policy; refuse to broaden or replace');
- if(!policies.length)await api(root+'/access/apps/'+app.id+'/policies','POST',{name:'Notebook owner only',decision:'allow',precedence:1,include:[{email:{email:'vitaflexl4@gmail.com'}}]});
- audiences.push(app.aud);
-}
+// One audience for HTML + API prevents separate Access sessions breaking same-origin scripts/fetches.
+const primary='vitaflexbusinessgroup.com/sony/open-notebook/admin';
+let app=apps.find(a=>a.domain===primary);
+const destinations=['sony/open-notebook/admin','api/notebook/admin'].map(path=>({type:'public',uri:'vitaflexbusinessgroup.com/'+path}));
+if(!app)app=await api(root+'/access/apps','POST',{name:'Notebook owner sony/open-notebook/admin',type:'self_hosted',domain:primary,destinations,session_duration:'1h'});
+else await api(root+'/access/apps/'+app.id,'PUT',{name:app.name,type:'self_hosted',domain:primary,destinations,session_duration:'1h',auto_redirect_to_identity:false});
+const policies=await api(root+'/access/apps/'+app.id+'/policies');
+assert.ok(policies.every(p=>p.name==='Notebook owner only'&&p.decision==='allow'&&p.include?.length===1&&p.include[0].email?.email==='vitaflexl4@gmail.com'),'Unexpected Notebook Access policy; refuse broadening');
+if(!policies.length)await api(root+'/access/apps/'+app.id+'/policies','POST',{name:'Notebook owner only',decision:'allow',precedence:1,include:[{email:{email:'vitaflexl4@gmail.com'}}]});
+const oldApi=apps.find(a=>a.domain==='vitaflexbusinessgroup.com/api/notebook/admin'&&a.name==='Notebook owner api/notebook/admin');
+if(oldApi){const oldPolicies=await api(root+'/access/apps/'+oldApi.id+'/policies');assert.ok(oldPolicies.every(p=>p.name==='Notebook owner only'),'Unexpected legacy Notebook policy; stop');await api(root+'/access/apps/'+oldApi.id,'DELETE');}
+const audiences=[app.aud];
+console.log('::notice::One Notebook Access audience now protects both private HTML and API paths. No public archive path protected.');
 // Preserve all existing binding and variable objects, including encrypted secrets.
 const live=await api(root+'/pages/projects/vitaflex');const production=live.deployment_configs.production;
 await api(root+'/pages/projects/vitaflex','PATCH',{deployment_configs:{production:{d1_databases:{...production.d1_databases,NOTEBOOK_DB:{id:db.uuid}},env_vars:{...production.env_vars,NOTEBOOK_ENABLED:{type:'plain_text',value:'true'},NOTEBOOK_ACCESS_ISSUER:{type:'plain_text',value:'https://'+org.auth_domain},NOTEBOOK_ACCESS_AUD:{type:'plain_text',value:audiences.join(',')}}}}});
