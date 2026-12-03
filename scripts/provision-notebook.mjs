@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.on('uncaughtException',e=>{console.log('::error title=Notebook provisioning stopped::'+e.message.replaceAll('\n',' ').slice(0,1000));process.exit(1);});
 const {account_id}=JSON.parse(readFileSync('deploy.config.json'));
 const root=`accounts/${account_id}`;
-async function api(path,method='GET',body){const r=await fetch('https://api.cloudflare.com/client/v4/'+path,{method,headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json();assert.ok(r.ok&&j.success,`${method} ${path.replace(account_id,'ACCOUNT')} HTTP ${r.status}: ${(j.errors||[]).map(e=>e.code).join(',')}`);return j.result;}
+async function api(path,method='GET',body){const r=await fetch('https://api.cloudflare.com/client/v4/'+path,{method,headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const j=await r.json();assert.ok(r.ok&&j.success,`${method} ${path.replace(account_id,'ACCOUNT')} HTTP ${r.status}: ${(j.errors||[]).map(e=>e.code+': '+e.message).join(',')}`);return j.result;}
 // Check permissions and existing resources BEFORE any mutation.
 const project=await api(root+'/pages/projects/vitaflex');
 const dbs=await api(root+'/d1/database');
@@ -33,5 +33,5 @@ for(const path of ['sony/open-notebook/admin','api/notebook/admin']){
 }
 // Preserve all existing binding and variable objects, including encrypted secrets.
 const live=await api(root+'/pages/projects/vitaflex');const production=live.deployment_configs.production;
-await api(root+'/pages/projects/vitaflex','PATCH',{deployment_configs:{production:{...production,d1_databases:{...production.d1_databases,NOTEBOOK_DB:{id:db.uuid}},env_vars:{...production.env_vars,NOTEBOOK_ENABLED:{type:'plain_text',value:'true'},NOTEBOOK_ACCESS_ISSUER:{type:'plain_text',value:'https://'+org.auth_domain},NOTEBOOK_ACCESS_AUD:{type:'plain_text',value:audiences.join(',')}}}}});
+await api(root+'/pages/projects/vitaflex','PATCH',{deployment_configs:{production:{d1_databases:{...production.d1_databases,NOTEBOOK_DB:{id:db.uuid}},env_vars:{...production.env_vars,NOTEBOOK_ENABLED:{type:'plain_text',value:'true'},NOTEBOOK_ACCESS_ISSUER:{type:'plain_text',value:'https://'+org.auth_domain},NOTEBOOK_ACCESS_AUD:{type:'plain_text',value:audiences.join(',')}}}}});
 console.log('::notice::Notebook D1 and path-scoped Access configured; no plan changes. Real owner login still requires owner.');
