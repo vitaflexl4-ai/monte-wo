@@ -12,6 +12,9 @@ export async function authorize(request,env,fetcher=fetch){
  },fetcher);break;}catch(e){if(e.status!==401)throw e;}}
  requireThat(claim,'Authentication required',401);
  requireThat(typeof claim.email==='string'&&claim.email.toLowerCase()==='vitaflexl4@gmail.com','Owner access required',403);
+ // First-owner enrollment requires a verified Access JWT for the exact approved email.
+ // Atomic insert only when no owner exists; later subject changes require deliberate recovery.
+ await env.NOTEBOOK_DB.prepare("INSERT OR IGNORE INTO notebook_operators(subject,email,role,active) SELECT ?,?,'owner',1 WHERE NOT EXISTS(SELECT 1 FROM notebook_operators)").bind(claim.sub,claim.email.toLowerCase()).run();
  const actor=await env.NOTEBOOK_DB.prepare('SELECT subject,email,role FROM notebook_operators WHERE subject=? AND lower(email)=? AND active=1').bind(claim.sub,claim.email.toLowerCase()).first();
  requireThat(actor?.role==='owner','Notebook owner is not provisioned',403);
  return actor;

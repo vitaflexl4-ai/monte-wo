@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: Notebook admin fails closed before HTML or private data when not configured
+ok 1 - Notebook admin fails closed before HTML or private data when not configured
+  ---
+  duration_ms: 25.269132
+  type: 'test'
+  ...
+# Subtest: No localhost/development authentication bypass for Notebook
+ok 2 - No localhost/development authentication bypass for Notebook
+  ---
+  duration_ms: 0.680311
+  type: 'test'
+  ...
+# Subtest: Editor state machine requires review and explicit approval; public publication is not an editor transition
+ok 3 - Editor state machine requires review and explicit approval; public publication is not an editor transition
+  ---
+  duration_ms: 0.687256
+  type: 'test'
+  ...
+# Subtest: Article validation rejects unsafe assets, invalid sources and missing research attribution
+ok 4 - Article validation rejects unsafe assets, invalid sources and missing research attribution
+  ---
+  duration_ms: 0.434029
+  type: 'test'
+  ...
+# Subtest: Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
+ok 5 - Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
+  ---
+  duration_ms: 1.439576
+  type: 'test'
+  ...
+# Subtest: Cross-origin writes rejected before database mutation
+ok 6 - Cross-origin writes rejected before database mutation
+  ---
+  duration_ms: 0.652871
+  type: 'test'
+  ...
+# Subtest: Private saved preview escapes article content
+ok 7 - Private saved preview escapes article content
+  ---
+  duration_ms: 0.873939
+  type: 'test'
+  ...
+# Subtest: Real RS256 Access signature, owner identity and Notebook role are all required
+ok 8 - Real RS256 Access signature, owner identity and Notebook role are all required
+  ---
+  duration_ms: 180.508462
+  type: 'test'
+  ...
+# Subtest: Editor category registry matches public renderer and migration contains no seed content
+ok 9 - Editor category registry matches public renderer and migration contains no seed content
+  ---
+  duration_ms: 2.225708
+  type: 'test'
+  ...
+# Subtest: Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
+ok 10 - Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
+  ---
+  duration_ms: 1225.550736
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1976.025784

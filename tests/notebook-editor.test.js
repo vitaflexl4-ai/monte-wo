@@ -40,7 +40,7 @@ test('Real RS256 Access signature, owner identity and Notebook role are all requ
  const now=Math.floor(Date.now()/1000),issuer='https://test-team.cloudflareaccess.com';
  const claims={iss:issuer,aud:['notebook-test'],sub:'verified-owner-subject',email:'vitaflexl4@gmail.com',iat:now,exp:now+300};
  async function token(c){const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');const data=encode({alg:'RS256',kid:'test-key'})+'.'+encode(c);const sig=await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(data));return data+'.'+Buffer.from(sig).toString('base64url');}
- let grant=true;const db={prepare(){return{bind(subject,email){assert.equal(subject,claims.sub);assert.equal(email,claims.email);return{first:async()=>grant?{...actor,subject}:null};}}}};
+ let grant=true;const db={prepare(){return{bind(subject,email){assert.equal(subject,claims.sub);assert.equal(email,claims.email);return{run:async()=>({}),first:async()=>grant?{...actor,subject}:null};}}}};
  const env={NOTEBOOK_ENABLED:'true',NOTEBOOK_DB:db,NOTEBOOK_ACCESS_ISSUER:issuer,NOTEBOOK_ACCESS_AUD:'notebook-test'};
  const fetcher=async()=>Response.json({keys:[jwk]});
  const req=async c=>new Request('https://site.example/api/notebook/admin/status',{headers:{'Cf-Access-Jwt-Assertion':await token(c)}});

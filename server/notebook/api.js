@@ -1,3 +1,4 @@
+import {report,definitions} from './analytics.js';
 import {authorize} from './auth.js';
 import {categories,validateRecord,transition,requireThat,NotebookError} from './model.js';
 import {editorHTML,editorJS} from './editor.js';
@@ -16,8 +17,9 @@ export async function handleNotebook({request,env},deps={}){
   requireThat(['GET','POST','PUT'].includes(request.method),'Method not allowed',405);
   if(adminPage){requireThat(request.method==='GET','Method not allowed',405);return text(editorHTML);}
   const path=url.pathname.slice(base.length);
+  if(path==='/analytics'&&request.method==='GET'){requireThat(env.NOTEBOOK_ANALYTICS_ENABLED==='true','Tracking is not yet available',503);return json(await report(env.NOTEBOOK_DB,url));}
   if(path==='/editor.js'){requireThat(request.method==='GET','Method not allowed',405);return text(editorJS,'text/javascript');}
-  if(path==='/status'){requireThat(request.method==='GET','Method not allowed',405);return json({editor:'ready',owner:actor.email,categories,analytics:{available:false,message:'Tracking is not yet available',provider:null,collectionActive:false}});}
+  if(path==='/status'){requireThat(request.method==='GET','Method not allowed',405);return json({editor:'ready',owner:actor.email,categories,analytics:{available:env.NOTEBOOK_ANALYTICS_ENABLED==='true',provider:'Custom Cloudflare Pages/D1 (not native Web Analytics)',collectionActive:env.NOTEBOOK_ANALYTICS_ENABLED==='true',definitions}});}
   const db=env.NOTEBOOK_DB;
   if(path==='/articles'&&request.method==='GET'){
    const rows=await db.prepare('SELECT id,slug,status,revision,created_at,updated_at,json_extract(document,\'$.title\') AS title FROM notebook_articles ORDER BY updated_at DESC LIMIT 200').all();
@@ -28,7 +30,7 @@ export async function handleNotebook({request,env},deps={}){
    await db.batch([db.prepare('INSERT INTO notebook_articles(id,slug,document,created_at,updated_at) VALUES(?,?,?,?,?)').bind(id,document.slug,JSON.stringify(document),now,now),db.prepare('INSERT INTO notebook_audit(article_id,actor_subject,action,revision,created_at) VALUES(?,?,?,1,?)').bind(id,actor.subject,'create-draft',now)]);
    return json({id},201);
   }
-  const m=/^\/articles\/([a-f0-9-]{36})(?:\/(state|preview|export))?$/.exec(path);requireThat(m,'Not found',404);
+  const m=/^\/articles\/([a-f0-9-]{36})(?:\/(state|preview|export|publish|unpublish))?$/.exec(path);requireThat(m,'Not found',404);
   const row=await db.prepare('SELECT * FROM notebook_articles WHERE id=?').bind(m[1]).first();requireThat(row,'Article not found',404);
   const document=JSON.parse(row.document);
   if(!m[2]&&request.method==='GET')return json({article:{...row,document}});
@@ -36,6 +38,18 @@ export async function handleNotebook({request,env},deps={}){
   if(m[2]==='export'&&request.method==='GET'){
    requireThat(row.status==='approved'&&row.approved_at&&row.approved_by,'Only an approved saved revision may be exported',409);
    return json({releaseRequired:true,id:row.id,revision:row.revision,approvedAt:row.approved_at,article:{...document,status:'approved',approved:true},note:'Private handoff only. Owner must choose actual publication date and explicitly authorize release. Export is not publication.'});
+  }
+  if(['publish','unpublish'].includes(m[2])&&request.method==='POST'){
+   const data=await body(request);requireThat(data.revision===row.revision,'Article changed; reload',409);
+   const publishing=m[2]==='publish';
+   requireThat(data.confirm=== (publishing?'PUBLISH '+row.slug:'UNPUBLISH '+row.slug),'Explicit publication confirmation required',409);
+   requireThat(publishing?row.status==='approved'&&row.approved_at&&row.approved_by:row.status==='published','Publication state conflict',409);
+   const now=new Date().toISOString(),status=publishing?'published':'draft';
+   const result=await db.batch([
+    db.prepare('UPDATE notebook_articles SET status=?,published_at=CASE WHEN ? THEN COALESCE(published_at,?) ELSE published_at END,published_revision=CASE WHEN ? THEN revision ELSE published_revision END,revision=revision+1,updated_at=? WHERE id=? AND revision=?').bind(status,publishing?1:0,now,publishing?1:0,now,row.id,row.revision),
+    db.prepare('INSERT INTO notebook_audit(article_id,actor_subject,action,revision,created_at) SELECT ?,?,?,?,? WHERE changes()=1').bind(row.id,actor.subject,m[2],row.revision+1,now)
+   ]);requireThat(result[0].meta?.changes===1,'Concurrent change; reload',409);
+   return json({id:row.id,status,url:'/sony/open-notebook/'+row.slug+'/',consequence:publishing?'Published saved approved revision':'Removed from archive and sitemap; permanent URL returns 410 until republished'});
   }
   requireThat((!m[2]&&request.method==='PUT')||(m[2]==='state'&&request.method==='POST'),'Method not allowed',405);
   const data=await body(request);requireThat(Number.isInteger(data.revision)&&data.revision===row.revision,'Article changed; reload before editing',409);
