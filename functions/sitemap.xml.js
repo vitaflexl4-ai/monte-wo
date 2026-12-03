@@ -1,5 +1,5 @@
 export async function onRequest(context){
- const response=await context.next();
+ const response=await context.env.ASSETS.fetch(context.request);
  if(context.env.NOTEBOOK_ENABLED!=='true'||!context.env.NOTEBOOK_DB)return response;
  const rows=(await context.env.NOTEBOOK_DB.prepare("SELECT slug,updated_at FROM notebook_articles WHERE status='published'").all()).results||[];
  const xml=await response.text();

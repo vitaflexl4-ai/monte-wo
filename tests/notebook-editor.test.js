@@ -55,3 +55,11 @@ test('Editor category registry matches public renderer and migration contains no
  assert.deepEqual(categories,JSON.parse(readFileSync('content/sony/open-notebook/categories.json')));
  const migration=readFileSync('migrations/notebook/0001_editor.sql','utf8');assert.ok(!/INSERT\s+INTO/i.test(migration));
 });
+test('Sitemap explicitly uses ASSETS fallback and includes only published Notebook query results',async()=>{
+ const {onRequest}=await import('../functions/sitemap.xml.js');
+ const request=new Request('https://site.example/sitemap.xml');let assets=0;
+ const env={ASSETS:{fetch:async r=>{assert.equal(r,request);assets++;return new Response('<urlset><url><loc>https://site.example/</loc></url></urlset>');}}};
+ let r=await onRequest({request,env});assert.equal(r.status,200);assert.equal(assets,1);
+ env.NOTEBOOK_ENABLED='true';env.NOTEBOOK_DB={prepare(sql){assert.match(sql,/WHERE status='published'/);return{all:async()=>({results:[{slug:'published-test-only',updated_at:'2026-10-01T00:00:00Z'}]})};}};
+ r=await onRequest({request,env});assert.match(await r.text(),/open-notebook\/published-test-only\//);assert.match(r.headers.get('Cache-Control'),/no-store/);
+});

@@ -1,0 +1,1 @@
+Wrangler Pages local integration: GET /sitemap.xml returned HTTP 200 and valid XML via explicit env.ASSETS.fetch, with Notebook disabled (preview-style configuration).
