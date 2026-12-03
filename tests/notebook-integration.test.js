@@ -4,6 +4,7 @@ import {Miniflare} from 'miniflare';
 import {readFileSync} from 'node:fs';
 import {handleNotebook} from '../server/notebook/api.js';
 import {collect,report} from '../server/notebook/analytics.js';
+import retention from '../scripts/notebook-retention-worker.js';
 import {publicNotebook,articleHTML} from '../server/notebook/public.js';
 const root='https://vitaflexbusinessgroup.com';
 const actor={subject:'synthetic-test-subject',email:'vitaflexl4@gmail.com',role:'owner'};
@@ -34,6 +35,8 @@ test('Real local D1 editorial lifecycle, publication surface and analytics integ
  assert.equal((await send({...event,consent:false})).status,400);
  assert.equal((await send(event)).status,204);assert.equal((await send(event)).status,204);
  assert.equal((await send({...event,activeSeconds:35,scroll:90})).status,204);await send({...event,activeSeconds:2,scroll:25});
+ await db.prepare("INSERT INTO notebook_views VALUES(?,?,?,?,?,datetime('now','-91 days'),35,90)").bind(crypto.randomUUID(),crypto.randomUUID(),article.slug,article.category,'search').run();
+ let purge;await retention.scheduled(null,env,{waitUntil(p){purge=p;}});await purge;assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM notebook_views').first()).n,1);
  const data=await report(db,new URL(root+'/?source=search'));assert.equal(data.totals.views,1);assert.equal(data.totals.estimated_visitors,1);assert.equal(data.totals.engaged,1);assert.equal(data.totals.completed,1);assert.equal(data.totals.active_seconds,35);
  await send({...event,viewId:crypto.randomUUID()});const two=await report(db,new URL(root));assert.equal(two.totals.views,2);assert.equal(two.totals.estimated_visitors,1);assert.equal(two.totals.estimatedReturningBrowsers,1);assert.equal(two.totals.averageActiveSeconds,17.5);
  const payload=(await db.prepare('SELECT * FROM notebook_views').all()).results[0];for(const k of ['email','name','ip','referrer'])assert.ok(!(k in payload));
