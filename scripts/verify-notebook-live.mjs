@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
-const origin='https://vitaflexbusinessgroup.com',results=[];
+process.on('uncaughtException',e=>{console.log('::error title=Notebook live verification stopped::'+e.message.replaceAll('\n',' ').slice(0,800));process.exit(1);});
+const origin=process.env.NOTEBOOK_VERIFY_ORIGIN||'https://vitaflexbusinessgroup.com',results=[];
 for(const path of ['/sony/open-notebook/','/sony/open-notebook/admin/','/api/notebook/admin/status','/sony/notebook-engagement.js']){
- const r=await fetch(origin+path,{redirect:'manual'});results.push({path,status:r.status});
+ const r=await fetch(origin+path,{redirect:'manual'});results.push({path,status:r.status});console.log('::notice title=Notebook endpoint::'+JSON.stringify({path,status:r.status,host:new URL(origin).hostname,accessRedirect:(r.headers.get('location')||'').includes('cloudflareaccess.com')}));
  if(path.includes('admin'))assert.ok([302,303,401,403].includes(r.status),'Private route must deny/redirect unauthenticated: '+path);
  else assert.equal(r.status,200);
 }
