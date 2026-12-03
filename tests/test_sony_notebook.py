@@ -9,7 +9,7 @@ from sony_notebook import validate, render_article, render_archive, build_notebo
 
 
 def fixture(slug='test-one', when='2025-01-01'):
-    return dict(slug=slug, date=when, title='Synthetic renderer test <title>', summary='Test-only summary', status='published', approved=True, sources=[dict(title='Test source', url='https://example.org/research')], sections=[dict(kind='reflection', heading='Test reflection', paragraphs=['<script>alert(1)</script>']), dict(kind='research', heading='Test research', paragraphs=['Test-only research placeholder.'], citations=[1]), dict(kind='biblical-interpretation', heading='Test interpretation', scripture='Test reference and translation', paragraphs=['Test-only interpretation.'])])
+    return dict(category='Faith, Scripture & Wisdom',slug=slug, date=when, title='Synthetic renderer test <title>', summary='Test-only summary', status='published', approved=True, sources=[dict(title='Test source', url='https://example.org/research')], sections=[dict(kind='reflection', heading='Test reflection', paragraphs=['<script>alert(1)</script>']), dict(kind='research', heading='Test research', paragraphs=['Test-only research placeholder.'], citations=[1]), dict(kind='biblical-interpretation', heading='Test interpretation', scripture='Test reference and translation', paragraphs=['Test-only interpretation.'])])
 
 
 class NotebookTests(unittest.TestCase):
@@ -30,6 +30,14 @@ class NotebookTests(unittest.TestCase):
             build_notebook(out, source)
             self.assertNotIn('PRIVATE TEST', (out/'index.html').read_text())
             self.assertEqual(list(out.iterdir()), [out/'index.html'])
+
+    def test_all_unpublished_workflow_states_stay_private(self):
+        for state in ['draft','in-review','approved','archived']:
+            self.assertEqual(validate([dict(status=state, title='PRIVATE TEST '+state)]), [])
+        a=fixture(); a['category']='Unapproved category'
+        with self.assertRaises(ValueError):validate([a])
+        a=fixture(); a['slug']='admin'
+        with self.assertRaises(ValueError):validate([a])
 
     def test_render_and_neighbors(self):
         articles = validate([fixture(), fixture('test-two', '2025-02-01'), fixture('test-three', '2025-03-01')])
