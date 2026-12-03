@@ -7,5 +7,8 @@ for(const path of ['/sony/open-notebook/','/sony/open-notebook/admin/','/api/not
  if(path.includes('admin'))assert.ok([302,303,401,403].includes(r.status),'Private route must deny/redirect unauthenticated: '+path);
  else assert.equal(r.status,200);
 }
+// Valid shape for a deliberately nonexistent slug: must reject without storing a fabricated view.
+const probe=await fetch(origin+'/api/notebook/events',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','User-Agent':'Notebook readiness check'},body:JSON.stringify({consent:true,viewId:crypto.randomUUID(),visitorId:crypto.randomUUID(),slug:'notebook-readiness-nonexistent-article',activeSeconds:0,scroll:0,source:'direct'})});
+assert.equal(probe.status,404,'Collector must be configured and reject nonexistent article without storing a view');results.push({test:'nonexistent article rejected without storing measurement',status:probe.status});
 const r=await fetch(origin+'/api/notebook/events',{method:'POST',headers:{Origin:'https://invalid.example','Content-Type':'application/json'},body:'{}'});assert.equal(r.status,403);results.push({test:'cross-origin collector rejected; no event submitted',status:r.status});
 mkdirSync('evidence',{recursive:true});writeFileSync('evidence/notebook-live.json',JSON.stringify({results,realOwnerLogin:'Requires owner participation; not claimed',realReaderData:'Not fabricated; no article published by this release'},null,2));console.log('::notice title=Notebook live verification::'+JSON.stringify(results));
