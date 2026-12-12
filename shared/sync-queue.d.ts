@@ -1,0 +1,12 @@
+export type SyncItemState = "pending" | "done" | "blocked" | "rejected";
+export type SyncItem = { id: string; state: SyncItemState; attempts: number; lastError: string | null; queuedAt: string | null };
+export type SyncState = { version: 1; items: SyncItem[] };
+export type SyncOutcome = { id: string; result: "synced" | "retry" | "blocked" | "rejected"; code?: string };
+export const SYNC_VERSION: 1;
+export function classifyFailure(error: unknown): "retry" | "blocked" | "rejected";
+export function createQueueState(): SyncState;
+export function enqueue(state: SyncState, workoutId: string, queuedAt?: string): SyncState;
+export function pendingIds(state: SyncState): string[];
+export function drain(state: SyncState, send: (id: string) => Promise<{ id: string; alreadySaved?: boolean }>): Promise<{ state: SyncState; outcomes: SyncOutcome[] }>;
+export function queueStatus(state: SyncState): { pending: number; blocked: number; rejected: number; done: number; total: number };
+export function prune(state: SyncState): SyncState;

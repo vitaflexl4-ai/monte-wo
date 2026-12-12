@@ -87,6 +87,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node tests/webapp-browser.mjs
+          node tests/product-journey-browser.mjs
 
       - name: Keep the web app screenshots
         if: always()

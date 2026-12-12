@@ -51,7 +51,8 @@
     "native:ios": "python3 scripts/build_native.py && npx cap sync ios && npx cap open ios",
     "test:native": "node --test tests/native.test.js",
     "preview:native": "node scripts/native_preview.mjs",
-    "test:native-browser": "node tests/native-browser.mjs"
+    "test:native-browser": "node tests/native-browser.mjs",
+    "test:journey": "node tests/product-journey-browser.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.50.0",

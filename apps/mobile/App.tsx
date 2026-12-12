@@ -131,6 +131,15 @@ import {
 
 import {deviceWorkouts} from "./src/workout-storage";
 import { DisciplineScorecard, NextStep, WeekStrip, nextActionRoute } from "./src/NextStep";
+import { liveSessionStore, syncQueueStore } from "./src/session-store";
+import { LiveTrain } from "./src/LiveTrain";
+import { Trends } from "./src/Trends";
+import { HomeV2 } from "./src/HomeV2";
+import { Debrief } from "./src/Debrief";
+import { HeadProvider, V2Header, type Head } from "./src/ScreenV2";
+import { palette as P, space as SP } from "./src/theme";
+import { drain, queueStatus } from "../../shared/sync-queue.js";
+import { sessionSummary } from "../../shared/live-session.js";
 import {
   deviceStrength,
   heaviest,
@@ -182,6 +191,14 @@ type AppState = {
   addPerformanceLocal: (input: PerformanceInput) => Promise<LocalPerformance>;
   removePerformanceLocal: (id: string) => Promise<void>;
   nextAction: NextAction;
+  live: {
+    session: typeof liveSessionStore;
+    catalog: { id: string; name: string; muscles: string[]; group: string }[];
+    exerciseIds: Set<string>;
+    history: Workout[];
+    queue: ReturnType<typeof queueStatus>;
+    sync: () => Promise<void>;
+  };
   next: string | null;
   available: boolean;
   status: string;
@@ -342,6 +359,37 @@ function Provider({ children }: PropsWithChildren) {
     refreshStrength();
     return stop;
   }, []);
+  // Offline sync queue: the device copy is written first; upload is a separate, retryable step. The server is
+  // idempotent by workout id, so a retry after a lost response cannot duplicate a workout.
+  const [syncState, setSyncState] = useState<any>({ version: 1, items: [] });
+  useEffect(() => { syncQueueStore.load().then(setSyncState).catch(() => {}); }, []);
+  // Queue every device workout not yet confirmed in the account, so a session finished offline is not stranded.
+  useEffect(() => {
+    (async () => {
+      if (!localWorkouts.length) return;
+      let next = syncState;
+      let changed = false;
+      for (const w of localWorkouts) {
+        const known = next.items.some((i: any) => i.id === w.id);
+        if (!known) { next = await syncQueueStore.queue(w.id, new Date().toISOString()); changed = true; }
+      }
+      if (changed) setSyncState(next);
+    })().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localWorkouts]);
+  async function runSync() {
+    if (!me || !available) return;
+    const revision = getSessionRevision();
+    const { state } = await drain(syncState, async (id: string) => {
+      const workout = localWorkouts.find((w) => w.id === id);
+      if (!workout) return { id };
+      return saveAccountWorkout(workout, new Set(trainingCatalog.exercises.map((e) => e.id)), revision);
+    });
+    await syncQueueStore.save(state);
+    setSyncState(state);
+    await refresh();
+  }
+
   // Next-action clarity: one explicit step derived from records already on this device (no rank math, no
   // invented target weights). Recomputed only when the underlying record changes.
   const nextAction = useMemo(
@@ -375,6 +423,14 @@ function Provider({ children }: PropsWithChildren) {
         localWorkouts, localStatus, localReady, refreshLocal, saveLocal, deleteLocal,
         strength, strengthReady, strengthStatus, refreshStrength, saveProfileLocal, addPerformanceLocal, removePerformanceLocal,
         nextAction,
+        live: {
+          session: liveSessionStore,
+          catalog: trainingCatalog.exercises.map((e) => ({ id: e.id, name: e.name, muscles: e.muscles || [], group: e.group })),
+          exerciseIds: new Set(trainingCatalog.exercises.map((e) => e.id)),
+          history: localWorkouts,
+          queue: queueStatus(syncState),
+          sync: runSync,
+        },
         next,
         available,
         status,
@@ -1337,6 +1393,78 @@ function SignIn({ navigation }: any) {
       </View>
     </Screen>
   );
+}
+
+// Train tab host: the live-session screen (v2) plus the post-session debrief. Kept small and separate so the
+// legacy Train screen stays available for account sync and performance submission until it is migrated.
+function LiveTrainHost({ navigation }: any) {
+  const a = useApp();
+  const [summary, setSummary] = useState<any>(null);
+  const nameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog]);
+  if (summary) {
+    return (
+      <Debrief
+        summary={summary}
+        nameOf={nameOf}
+        syncNote={
+          !a.me
+            ? "Saved on this device. Sign in to copy it to your account when you are ready — nothing is uploaded automatically."
+            : a.live.queue.pending
+              ? `Saved on this device · ${a.live.queue.pending} workout${a.live.queue.pending === 1 ? "" : "s"} waiting to sync.`
+              : "Saved on this device and synced to your account."
+        }
+        onDone={() => { setSummary(null); navigation.navigate("Home"); }}
+        onTrainAgain={() => setSummary(null)}
+      />
+    );
+  }
+  return (
+    <LiveTrain
+      api={a.live}
+      onSave={async (workout: any) => {
+        await a.saveLocal(workout);
+        if (a.me && a.available) {
+          try { await a.live.sync(); } catch { /* stays queued; the device copy is safe */ }
+        }
+      }}
+      onFinish={(s: any) => setSummary(s)}
+      onOpenLibrary={() => navigation.navigate("Library", { source: "pack", group: "all" })}
+    />
+  );
+}
+function HomeHost({ navigation }: any) {
+  const a = useApp();
+  const api = useMemo(
+    () => ({
+      nextAction: a.nextAction,
+      localWorkouts: a.localWorkouts,
+      me: a.me,
+      queue: a.live.queue,
+      profile: a.me ? a.me.profile?.data : a.strength.profile,
+      disciplines,
+      performances: a.strength.performances
+        .map((p) => ({ discipline: p.data.discipline, kg: Number(p.data.load) * (p.data.unit === "lb" ? 0.45359237 : 1), performedOn: p.data.performedOn }))
+        .filter((p) => Number.isFinite(p.kg)),
+      performanceDates: a.strength.performances.map((p) => p.data.performedOn),
+      libraryCount: a.trainingCatalog.exercises.length,
+    }),
+    [a.nextAction, a.localWorkouts, a.me, a.live.queue, a.strength.profile, a.strength.performances, a.trainingCatalog],
+  );
+  return <HomeV2 api={api} navigation={navigation} />;
+}
+function TrendsHost({ navigation }: any) {
+  const a = useApp();
+  const nameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    for (const e of a.exerciseCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog, a.exerciseCatalog]);
+  return <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />;
 }
 function Train({ navigation }: any) {
   const a = useApp(),
@@ -2915,17 +3043,19 @@ function Tabs() {
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
+          sceneStyle: { backgroundColor: P.ink },
           tabBarStyle: {
-            backgroundColor: "#030b15",
-            borderTopColor: "#194d7b",
+            backgroundColor: "#060B13",
+            borderTopColor: P.hairline,
             borderTopWidth: 1,
-            height: 70 + insets.bottom,
-            paddingBottom: 12 + insets.bottom,
-            paddingTop: 8,
+            height: 64 + insets.bottom,
+            paddingBottom: 10 + insets.bottom,
+            paddingTop: 9,
           },
-          tabBarLabelStyle: { fontSize: 10, fontWeight: "600" },
-          tabBarActiveTintColor: C.cyan,
-          tabBarInactiveTintColor: C.muted,
+          tabBarLabelStyle: { fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
+          tabBarItemStyle: { paddingVertical: 2 },
+          tabBarActiveTintColor: P.accent,
+          tabBarInactiveTintColor: P.textFaint,
           tabBarIcon: ({ color, size }) => {
             const Icon = (
               {
@@ -2940,14 +3070,14 @@ function Tabs() {
           },
         })}
       >
-        <Tab.Screen name="Home" component={Home} />
-        <Tab.Screen name="Train" component={Train} />
+        <Tab.Screen name="Home" component={HomeHost} />
+        <Tab.Screen name="Train" component={LiveTrainHost} />
         <Tab.Screen
           name="Library"
           component={Library}
           options={{ title: "Explore" }}
         />
-        <Tab.Screen name="History" component={HistoryScreen} />
+        <Tab.Screen name="History" component={TrendsHost} options={{ title: "Progress" }} />
         <Tab.Screen
           name="Account"
           component={Account}
@@ -3028,9 +3158,14 @@ export default function App() {
                 <Stack.Navigator
                   initialRouteName="Welcome"
                   screenOptions={{
-                    headerStyle: { backgroundColor: C.bg },
-                    headerTintColor: C.text,
-                    contentStyle: { backgroundColor: C.bg },
+                    animation: Platform.OS === "web" ? "default" : "slide_from_right",
+                    animationDuration: 220,
+                    gestureEnabled: true,
+                    headerStyle: { backgroundColor: P.ink },
+                    headerTintColor: P.text,
+                    headerTitleStyle: { fontWeight: "700", fontSize: 16 },
+                    headerShadowVisible: false,
+                    contentStyle: { backgroundColor: P.ink },
                   }}
                 >
                   <Stack.Screen
