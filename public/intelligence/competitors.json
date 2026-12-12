@@ -1,12 +1,21 @@
 {
   "$schema": "living-competitor-matrix-v1",
-  "note": "Living competitor matrix for MONTE WO. Research is batched (quarterly or on major competitor releases) — never crawled continuously. Every entry records its source links and research date. 'verified' = confirmed from official pages/listings; 'reviewer-opinion' = credible third-party reviews; 'marketing' = vendor claims not independently verified.",
-  "lastResearched": "2026-10-24",
+  "note": "Living competitor matrix for MONTE WO. Research is batched (quarterly or on major competitor releases) \u2014 never crawled continuously. Every entry records its source links and research date. 'verified' = confirmed from official pages/listings; 'reviewer-opinion' = credible third-party reviews; 'marketing' = vendor claims not independently verified.",
+  "lastResearched": "2026-12-12",
   "researchCadence": "quarterly + on major competitor release notes",
   "comparisonDimensions": [
-    "set-recording speed", "next-action clarity", "onboarding friction", "1RM/progression/history",
-    "ranking transparency/verification/fairness", "offline/low-bandwidth", "accessibility",
-    "free-tier limits", "complexity", "privacy", "reliability", "operating cost"
+    "set-recording speed",
+    "next-action clarity",
+    "onboarding friction",
+    "1RM/progression/history",
+    "ranking transparency/verification/fairness",
+    "offline/low-bandwidth",
+    "accessibility",
+    "free-tier limits",
+    "complexity",
+    "privacy",
+    "reliability",
+    "operating cost"
   ],
   "competitors": [
     {
@@ -15,14 +24,17 @@
       "researchedAt": "2026-10-24",
       "setRecording": {
         "speed": "verified: every set is ~2 taps (weight, reps); previous session values prefilled on the logging screen; automatic rest timer starts when a set is marked complete",
-        "sources": ["https://www.hevyapp.com/features/track-workouts/", "https://www.hevyapp.com/compare/fitbod/"]
+        "sources": [
+          "https://www.hevyapp.com/features/track-workouts/",
+          "https://www.hevyapp.com/compare/fitbod/"
+        ]
       },
       "nextActionClarity": "verified: rest timer notifies next set; last session's weights visible inline",
       "onboarding": "reviewer-opinion: start with empty workout or routine; low friction",
       "oneRmProgressionHistory": "verified: per-exercise graphs, PR notifications, warm-up calculator (Pro); 1RM charts per exercise",
       "ranking": "verified: exercise leaderboards (social/gym-based, not standards-based); no verification of claims",
       "offline": "reviewer-opinion: works offline, syncs when connected (not stated on official features page)",
-      "accessibility": "unknown — not documented on official pages",
+      "accessibility": "unknown \u2014 not documented on official pages",
       "freeTier": "verified: unlimited workout logging free; 4 routines, 7 custom exercises, 3 months of advanced history; Pro $2.99-$3.99/mo, $23.99/yr, $74.99 lifetime; 150-set cap per workout even on Pro",
       "privacy": "verified: social feed is core (friends, shared workouts); account-based",
       "sources": [
@@ -38,14 +50,17 @@
       "researchedAt": "2026-10-24",
       "setRecording": {
         "speed": "reviewer-opinion: 'arguably the fastest and most intuitive on the market' (strive-workout.com); supersets supported with older UI (aitoolsbakery)",
-        "sources": ["https://strong.app/", "https://strive-workout.com/2026/03/13/best-apps-for-tracking-exercise-goals-2/"]
+        "sources": [
+          "https://strong.app/",
+          "https://strive-workout.com/2026/03/13/best-apps-for-tracking-exercise-goals-2/"
+        ]
       },
       "nextActionClarity": "verified: rest timer; plate calculator and warm-up calculator are Pro-gated",
       "onboarding": "verified: free forever account; unlimited workouts from day one",
       "oneRmProgressionHistory": "verified: 1RM calculator free (per RepReturn); full charts Pro-gated; CSV export; history never locked ('will never be locked out' of data)",
       "ranking": "none",
-      "offline": "reviewer-opinion: workouts stored locally, sync to iCloud/Google when connected — 'reliable in gyms with poor cell service' (RepReturn)",
-      "accessibility": "unknown — not documented",
+      "offline": "reviewer-opinion: workouts stored locally, sync to iCloud/Google when connected \u2014 'reliable in gyms with poor cell service' (RepReturn)",
+      "accessibility": "unknown \u2014 not documented",
       "freeTier": "verified: unlimited logging free; 3 routine cap; PRO $4.99/mo, $29.99/yr, $99.99 lifetime",
       "privacy": "verified: no social feed; account sync optional",
       "sources": [
@@ -60,15 +75,17 @@
       "type": "programs + tracker",
       "researchedAt": "2026-10-24",
       "setRecording": {
-        "speed": "verified: full tracker free — RPE/RIR on every set, native supersets and drop sets, plate calculator (10 free uses)",
-        "sources": ["https://www.boostcamp.app/features"]
+        "speed": "verified: full tracker free \u2014 RPE/RIR on every set, native supersets and drop sets, plate calculator (10 free uses)",
+        "sources": [
+          "https://www.boostcamp.app/features"
+        ]
       },
       "nextActionClarity": "verified: 'every workout laid out for you, with the progression already written in'; Auto Progression (weight targets adjusting to performance) is Pro",
       "onboarding": "verified: program finder by goal/level/equipment/days; beginner defaults named (GZCLP, 5/3/1 for Beginners)",
       "oneRmProgressionHistory": "verified: PRs flagged live, estimated 1RMs free; advanced analytics Pro",
-      "ranking": "verified: Strength Score 0-100 DOTS-based across 5 movement patterns — free view; Level/Max/Balance views Pro. Score is self-reported input, not verified lifts",
-      "offline": "unknown — not documented",
-      "accessibility": "unknown — not documented",
+      "ranking": "verified: Strength Score 0-100 DOTS-based across 5 movement patterns \u2014 free view; Level/Max/Balance views Pro. Score is self-reported input, not verified lifts",
+      "offline": "unknown \u2014 not documented",
+      "accessibility": "unknown \u2014 not documented",
       "freeTier": "verified: 14,000+ programs free (130+ coach-designed mostly free), unlimited custom program builder, no ads, no time limit; Pro $59.99/yr or $14.99/mo",
       "privacy": "marketing: 'no ads' confirmed free; data practices not reviewed",
       "sources": [
@@ -84,15 +101,17 @@
       "researchedAt": "2026-10-24",
       "setRecording": {
         "speed": "verified: automatic set-timer; import sets/weights/reps from previous workouts; RPE/RiR optional with auto 1RM calculation",
-        "sources": ["https://www.strengthlog.com/"]
+        "sources": [
+          "https://www.strengthlog.com/"
+        ]
       },
-      "nextActionClarity": "verified: quick-stats while training (rep-PR at this weight? usual reps at this weight?); progression decisions remain with the lifter (reviewer-opinion: gap for lifters who need the app to decide — SteelRep)",
+      "nextActionClarity": "verified: quick-stats while training (rep-PR at this weight? usual reps at this weight?); progression decisions remain with the lifter (reviewer-opinion: gap for lifters who need the app to decide \u2014 SteelRep)",
       "onboarding": "verified: free logging from day one, no ads",
       "oneRmProgressionHistory": "verified: 1RM estimate + suggested PR warm-ups free; IPF/Wilks points and Sinclair calculators free",
-      "ranking": "verified: IPF/Wilks + Sinclair coefficient calculators — transparent, federation-standard formulas, but self-entered numbers (not verified lifts)",
-      "offline": "unknown — not documented",
-      "accessibility": "unknown — not documented",
-      "freeTier": "verified: 'most generous free tier' — unlimited workouts, unlimited routines, 450-500+ exercises, basic programs, calculators, no ads; Premium (annual, ~$16.90/mo equiv per SteelRep / $89.95-109/yr per reviews) adds advanced programs + analytics",
+      "ranking": "verified: IPF/Wilks + Sinclair coefficient calculators \u2014 transparent, federation-standard formulas, but self-entered numbers (not verified lifts)",
+      "offline": "unknown \u2014 not documented",
+      "accessibility": "unknown \u2014 not documented",
+      "freeTier": "verified: 'most generous free tier' \u2014 unlimited workouts, unlimited routines, 450-500+ exercises, basic programs, calculators, no ads; Premium (annual, ~$16.90/mo equiv per SteelRep / $89.95-109/yr per reviews) adds advanced programs + analytics",
       "privacy": "verified: no ads, no social feed; Health Connect/Apple Health integration optional",
       "sources": [
         "https://www.strengthlog.com/",
@@ -106,15 +125,17 @@
       "type": "single-program app",
       "researchedAt": "2026-10-24",
       "setRecording": {
-        "speed": "verified: log sets from the rest-timer notification via long-press — phone stays locked; watch app logs full workouts",
-        "sources": ["https://stronglifts.com/app/"]
+        "speed": "verified: log sets from the rest-timer notification via long-press \u2014 phone stays locked; watch app logs full workouts",
+        "sources": [
+          "https://stronglifts.com/app/"
+        ]
       },
       "nextActionClarity": "verified: plans every exercise, set and weight; auto-progression +2.5kg/5kg with deload after 3 failures; zero decisions required",
       "onboarding": "verified: starts light, guided; subscription required after trial",
       "oneRmProgressionHistory": "verified: progress graphs, history; warm-up and plate calculators built in",
       "ranking": "none (no ranking)",
       "offline": "reviewer-opinion: works fully offline (Lift5x5 comparison); not confirmed on official page",
-      "accessibility": "unknown — not documented",
+      "accessibility": "unknown \u2014 not documented",
       "freeTier": "verified: free to download but REQUIRES A SUBSCRIPTION TO USE (own App/Play Store listing): $11.99/mo, $59.99/yr or $199.99 lifetime; 7-day trial only on yearly plan; reviewer-opinion + user reports: history access tied to active subscription",
       "privacy": "verified: no ads (subscription-funded)",
       "sources": [
@@ -129,11 +150,11 @@
       "type": "verified-competition ranking data",
       "researchedAt": "2026-10-24",
       "ranking": {
-        "model": "verified: percentile tiers over judged competition results — intermediate = median competitor, advanced = top 20%, elite = top 5%, world class = top 1% per weight class; data CC0 public domain; 3.5M+ meet entries, 500k+ lifters, 100+ federations",
+        "model": "verified: percentile tiers over judged competition results \u2014 intermediate = median competitor, advanced = top 20%, elite = top 5%, world class = top 1% per weight class; data CC0 public domain; 3.5M+ meet entries, 500k+ lifters, 100+ federations",
         "fairness": "verified: every lift performed in public to a defined standard with judges and official weigh-ins; federations filterable; equipment categories kept separate",
         "contrast": "verified: self-reported standards (e.g. Strength Level, 195M+ community-submitted lifts since 2015) run higher than judged-meet data; credible sites (FitnessVolt) keep verified and self-reported populations strictly separate and label both"
       },
-      "lessonsForMonteWo": "verified: (1) percentile-of-verified-data is the understandable standard model; (2) never blend verified and self-reported numbers; (3) publish the method — OpenPowerlifting's acceptance comes from open data + open method",
+      "lessonsForMonteWo": "verified: (1) percentile-of-verified-data is the understandable standard model; (2) never blend verified and self-reported numbers; (3) publish the method \u2014 OpenPowerlifting's acceptance comes from open data + open method",
       "sources": [
         "https://powerliftingrecords.com/tools/strength-standards/",
         "https://fitnessvolt.com/powerlifting/standards/",
@@ -141,19 +162,54 @@
         "https://fitnessvolt.com/strength-standards/strength-data/",
         "https://www.openpowerlifting.org"
       ]
+    },
+    {
+      "name": "Liftoff",
+      "type": "ranked workout tracker (the direct competitor)",
+      "researchedAt": "2026-12-12",
+      "setRecording": {
+        "speed": "verified: log a set (weight, reps, RPE), post the workout to receive ranks; previous values visible in the tracker",
+        "sources": [
+          "https://liftoffrank.com/",
+          "https://liftoffrank.com/en/faq"
+        ]
+      },
+      "nextActionClarity": "verified: workout generator plans sessions/programs; daily quests and streaks prompt return. No documented 'next weight / next verification step' guidance.",
+      "onboarding": "reviewer-opinion: long questionnaire (a reviewer describes ~200 setup questions) before reaching the advertised ranking; skip-the-trial path exists per Liftoff's own pricing page",
+      "oneRmProgressionHistory": "verified: Epley estimate weight \u00d7 (1 + reps \u00f7 30), reps capped at 30; per-exercise 1RM charts, PRs, bodygraph; long-timeframe charts described as Pro",
+      "ranking": {
+        "model": "verified: 1\u20131000 strength rating scaled by bodyweight and sex, mapped to nine ranks: Wood 1\u2013199, Bronze 200\u2013299, Silver 300\u2013399, Gold 400\u2013499, Platinum 500\u2013599, Diamond 600\u2013699, Champion 700\u2013799, Titan 800\u2013899, Olympian 900+. Calibrated on self-reported sets; the methodology page states the data is self-reported, the sample selection-biased, estimates unreliable outside ~2\u201310 reps, and that there is no referee.",
+        "honesty": "high \u2014 lives on a dedicated /research/strength-standards page with an explicit limitations section",
+        "gaps": "no evidence review, no third-party verification, exercise coverage uneven (website says 400 ranked exercises; store notes say 500+; some accessories rank above Titan on little effort per reviewers); annual season resets and leaderboards are self-reported"
+      },
+      "offline": "verified (vendor statement): not offline-first \u2014 AI scanner and cloud sync need a connection",
+      "accessibility": "not documented on the competitor's own pages",
+      "freeTier": "verified: core logging, ranks, streaks, leaderboards, friends free; Liftoff Pro (yearly $39.99/$79.99 US list per a 2026 review) adds AI food scanning, deeper rank analytics, long-timeframe charts; separate Rank Calculator reported limited to a few free uses",
+      "privacy": "verified: account-based; friends, country and world leaderboards (social graph by default)",
+      "integrates": "verified: Apple Watch/Health (iOS), Strava sharing, CSV import from Strong/Hevy; no web app",
+      "strengths": "a real calibrated corpus and a published standard; the dopamine loop that made it the #1 'gym rank app'; free core; one shared codebase across iOS/Android",
+      "sources": [
+        "https://liftoffrank.com/",
+        "https://liftoffrank.com/ranked-workout-tracker",
+        "https://liftoffrank.com/research/strength-standards",
+        "https://liftoffrank.com/en/faq",
+        "https://play.google.com/store/apps/details?id=com.gymbros.app&hl=en_US",
+        "https://griptapp.com/compare/liftoff-review",
+        "https://www.sensai.fit/blog/liftoff-review"
+      ]
     }
   ],
   "monteWoRecommendations": [
     {
       "recommendation": "Set recording must stay minimal-tap with previous performance visible",
       "lesson": "Hevy's 2-tap logging with prefilled previous values is the category bar; StrongLifts logs from notifications",
-      "fitsMonteWo": "Recording a verified performance is our core loop — fewer taps means more complete evidence",
+      "fitsMonteWo": "Recording a verified performance is our core loop \u2014 fewer taps means more complete evidence",
       "evidenceLabel": "verified (official docs) + reviewer-opinion on relative ranking"
     },
     {
       "recommendation": "Show the athlete exactly what to do next (next set, next weight, next verification step)",
       "lesson": "StrongLifts and Boostcamp remove decisions; StrengthLog leaves progression to the lifter and reviewers call it a gap for many users",
-      "fitsMonteWo": "Next-action clarity is already our intelligence-system philosophy (agent nextAction) — apply the same to athlete-facing flows",
+      "fitsMonteWo": "Next-action clarity is already our intelligence-system philosophy (agent nextAction) \u2014 apply the same to athlete-facing flows",
       "evidenceLabel": "verified feature comparison"
     },
     {
@@ -165,7 +221,7 @@
     {
       "recommendation": "Keep provisional / estimated / verified strength results visually and semantically distinct",
       "lesson": "FitnessVolt and OpenPowerlifting-derived sites never blend judged-meet data with self-reported data and label both with source and sample size",
-      "fitsMonteWo": "Already our standard — competitor practice confirms it is the credible model; estimated 1RM never displays as a verified rank",
+      "fitsMonteWo": "Already our standard \u2014 competitor practice confirms it is the credible model; estimated 1RM never displays as a verified rank",
       "evidenceLabel": "verified methodology"
     },
     {
@@ -179,11 +235,17 @@
       "lesson": "StrengthLog ('most generous free tier', no ads) and Boostcamp (14,000+ free programs) built loyal user bases on generosity; StrongLifts' hard paywall drove an exodus to alternatives",
       "fitsMonteWo": "Aligned with our $0-budget, free-access mission; monetization (if ever) must not touch rank verification or personal history",
       "evidenceLabel": "verified free-tier facts + reviewer-opinion on outcomes"
+    },
+    {
+      "recommendation": "Beat Liftoff with proof, not with a bigger ladder",
+      "lesson": "Liftoff's rank is self-reported and it says so: 'no referee, no way to verify form or depth'. Reviewers report inflated ranks on odd lifts and object to a streak economy that sells back broken streaks. Its method transparency is its best trait \u2014 copy that, not the game layer.",
+      "fitsMonteWo": "Our existing rules (Provisional vs MONTE Verified, reviewer \u2260 athlete, append-only audit, no manual awards) are exactly the thing a self-reported app cannot offer. Ship the honest-method surface next to the log and make Verified the credential the moment a standard is approved. Deliberately skip quests/currency/streak-restores/global self-reported leaderboards.",
+      "evidenceLabel": "verified (Liftoff /research/strength-standards + FAQ, 2026-12-12) + reviewer-opinion (Gript, Sensai, Play reviews)"
     }
   ],
   "excludedFromEmulation": [
     "Social feeds and gym leaderboards (Hevy): unverified claims + social pressure conflict with effort-earned, verified ranks",
     "AI-generated adaptive programming (Fitbod, Jefit): high operating cost, unauditable recommendations; conflicts with $0 budget and transparent standards",
-    "Program marketplaces with paid exclusives (Boostcamp Pro programs): not our model — our standards are open and published"
+    "Program marketplaces with paid exclusives (Boostcamp Pro programs): not our model \u2014 our standards are open and published"
   ]
 }

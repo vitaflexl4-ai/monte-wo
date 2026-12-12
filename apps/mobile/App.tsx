@@ -72,6 +72,7 @@ import {
   catalog as bundledCatalog,
   disciplines,
   rankNames,
+  standards,
   ruleFor,
   today,
   workoutSummary,
@@ -129,6 +130,7 @@ import {
 } from "./src/muscle-map";
 
 import {deviceWorkouts} from "./src/workout-storage";
+import { DisciplineScorecard, NextStep, WeekStrip, nextActionRoute } from "./src/NextStep";
 import {
   deviceStrength,
   heaviest,
@@ -140,11 +142,24 @@ import {
 } from "./src/strength-local";
 import rankCatalog from "./src/generated/ranks.json";
 import {validateSet, validateWorkout, workoutVolume} from "../../shared/workouts.js";
+import {decideNextAction, type NextAction} from "../../shared/next-action.js";
 
 const volumeLabel = (workout: Workout) => {
   const v = workoutVolume(workout);
   return `${v.kg} kg·reps / ${v.lb} lb·reps`;
 };
+// Presentation conversion only. 1 lb = 0.45359237 kg exactly; never used for rank logic.
+const LB_IN_KG = 0.45359237;
+const toKg = (load: string, unit: "kg" | "lb") => {
+  const n = Number(load);
+  if (!Number.isFinite(n) || n <= 0) return NaN;
+  return unit === "lb" ? n * LB_IN_KG : n;
+};
+// The standards the app actually ships (DRAFT today) — the next-action engine reads their status honestly.
+const shippedStandards = (standards as any).disciplines.map((d: any) => ({
+  discipline: d.id,
+  status: ((standards as any).rulebooks.find((r: any) => r.discipline === d.id)?.status || "draft"),
+}));
 
 type AppState = {
   exerciseCatalog: ExerciseCatalog;
@@ -166,6 +181,7 @@ type AppState = {
   saveProfileLocal: (input: {bodyweight: string; unit: "kg" | "lb"; sexCategory: "female" | "male" | "unclassified"; ageYears: number}) => Promise<void>;
   addPerformanceLocal: (input: PerformanceInput) => Promise<LocalPerformance>;
   removePerformanceLocal: (id: string) => Promise<void>;
+  nextAction: NextAction;
   next: string | null;
   available: boolean;
   status: string;
@@ -326,6 +342,27 @@ function Provider({ children }: PropsWithChildren) {
     refreshStrength();
     return stop;
   }, []);
+  // Next-action clarity: one explicit step derived from records already on this device (no rank math, no
+  // invented target weights). Recomputed only when the underlying record changes.
+  const nextAction = useMemo(
+    () =>
+      decideNextAction({
+        today: today(),
+        standards: shippedStandards,
+        performances: strength.performances.map((p: LocalPerformance) => ({
+          discipline: p.data.discipline,
+          performedOn: p.data.performedOn,
+          resultType: p.data.resultType,
+          kg: toKg(p.data.load, p.data.unit),
+          assessment: { status: p.assessment?.status },
+        })),
+        workouts: localWorkouts.map((w) => ({
+          performedOn: w.performedOn,
+          exercises: w.exercises,
+        })),
+      }),
+    [strength.revision, localWorkouts],
+  );
   return (
     <Context.Provider
       value={{
@@ -337,6 +374,7 @@ function Provider({ children }: PropsWithChildren) {
         workouts,
         localWorkouts, localStatus, localReady, refreshLocal, saveLocal, deleteLocal,
         strength, strengthReady, strengthStatus, refreshStrength, saveProfileLocal, addPerformanceLocal, removePerformanceLocal,
+        nextAction,
         next,
         available,
         status,
@@ -443,6 +481,35 @@ const v = StyleSheet.create({
     color: "#91b2cc",
     letterSpacing: 0.6,
     textAlign: "center",
+  },
+  prevBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#1d4a72",
+    backgroundColor: "#04121f",
+  },
+  prevUse: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: "#2c9aff",
+    backgroundColor: "#0a2c4b",
+  },
+  rest: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#1d6ea8",
+    backgroundColor: "#072438",
   },
   topbar: {
     flexDirection: "row",
@@ -693,6 +760,11 @@ function Ranks({ navigation }: any) {
           Debitan is earned too. Rank identities, not awarded achievements. Verification adds no bonus strength points.
         </Text>
       </Card>
+      <NextStep
+        compact
+        next={a.nextAction}
+        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
+      />
       <Text style={v.sectionTitle}>Your four disciplines</Text>
       {disciplines.map((d) => {
         const rule = ruleFor(d.id) as any, model = modelFor(d.id);
@@ -778,6 +850,10 @@ function Home({ navigation }: any) {
           Make the work count. One discipline at a time.
         </Text>
       </View>
+      <NextStep
+        next={a.nextAction}
+        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
+      />
       <Card style={{ padding: 0, borderColor: "#17558a", minHeight: 142 }}>
         <ImageBackground
           source={require("./assets/training-hero.jpg")}
@@ -971,6 +1047,13 @@ function Home({ navigation }: any) {
           </View>
         </View>
       </Card>
+      <WeekStrip
+        todayIso={today()}
+        dates={[
+          ...a.localWorkouts.map((w) => w.performedOn),
+          ...a.strength.performances.map((x) => x.data.performedOn),
+        ]}
+      />
       <View style={s.row}>
         <Text style={v.sectionTitle}>Health connections</Text>
         <Text style={v.subtle}>NOT CONNECTED</Text>
@@ -1271,7 +1354,29 @@ function Train({ navigation }: any) {
     [reps, setReps] = useState(""),
     [unit, setUnit] = useState<"kg" | "lb">("kg"),
     [entries, setEntries] = useState<Workout["exercises"]>([]),
-    [search, setSearch] = useState("");
+    [search, setSearch] = useState(""),
+    [restUntil, setRestUntil] = useState(0),
+    [restLeft, setRestLeft] = useState(0);
+  // Previous performance for the selected exercise, read from this device's saved sessions (minimal-tap
+  // recording: the athlete should never have to remember last week's weight for the exercise in front of them).
+  const previous = useMemo(() => {
+    for (const w of a.localWorkouts) {
+      const found = w.exercises.find((e) => e.exerciseId === selected);
+      if (found?.sets.length) return { performedOn: w.performedOn, sets: found.sets };
+    }
+    return null;
+  }, [a.localWorkouts, selected]);
+  // Beeps are not shipped; the rest timer is visual and can be cleared at any time.
+  useEffect(() => {
+    if (!restUntil) return;
+    const tick = () => setRestLeft(Math.max(0, Math.ceil((restUntil - Date.now()) / 1000)));
+    tick();
+    const h = setInterval(tick, 500);
+    return () => clearInterval(h);
+  }, [restUntil]);
+  useEffect(() => {
+    if (restUntil && restLeft === 0) setRestUntil(0);
+  }, [restLeft, restUntil]);
   function payload(): Workout {
     return validateWorkout({id, title, performedOn: date, exercises: entries},
       new Set(catalog.exercises.map(e => e.id)), today());
@@ -1296,7 +1401,8 @@ function Train({ navigation }: any) {
         else next.push({exerciseId: selected, sets: [set]});
         return next;
       });
-      op.setMessage("Set added. Finish and save to keep it after closing the app.");
+      setRestUntil(Date.now() + 90_000);
+      op.setMessage("Set added · rest 1:30. Tap the timer to clear it early.");
     } catch (error) { op.setMessage(errorMessage(error)); }
   }
   return (
@@ -1346,13 +1452,75 @@ function Train({ navigation }: any) {
             />
           </View>
         </View>
+        {previous && (
+          <View style={v.prevBox}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={v.tiny}>LAST TIME · {previous.performedOn}</Text>
+              <Text style={{ color: C.text, fontSize: 13, fontWeight: "600" }}>
+                {previous.sets
+                  .slice(0, 3)
+                  .map((x) => `${x.load}${x.unit}×${x.reps}`)
+                  .join("  ·  ")}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Use the last set values"
+              onPress={() => {
+                const last = previous.sets[previous.sets.length - 1];
+                setLoad(last.load);
+                setReps(String(last.reps));
+                setUnit(last.unit);
+                op.setMessage("Prefilled from your last saved set. Adjust, then add.");
+              }}
+              style={v.prevUse}
+            >
+              <Text style={{ color: C.cyan, fontWeight: "700", fontSize: 11 }}>USE</Text>
+            </Pressable>
+          </View>
+        )}
         <Button title="Add set" secondary onPress={add} />
+        {restLeft > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Rest timer, ${restLeft} seconds left. Tap to clear.`}
+            onPress={() => setRestUntil(0)}
+            style={v.rest}
+          >
+            <Timer size={15} color={C.cyan} />
+            <Text style={{ color: C.text, fontWeight: "700", fontSize: 13 }}>
+              Rest · {Math.floor(restLeft / 60)}:{String(restLeft % 60).padStart(2, "0")}
+            </Text>
+            <Text style={v.tiny}>tap to clear</Text>
+          </Pressable>
+        )}
       </Card>
       {entries.map((e) => (
         <Card key={e.exerciseId}>
-          <Text style={s.heading}>
-            {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}
-          </Text>
+          <View style={s.row}>
+            <Text style={[s.heading, { flex: 1 }]}>
+              {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={"Repeat the last set of " + (catalog.exercises.find((x) => x.id === e.exerciseId)?.name || "this exercise")}
+              disabled={op.busy}
+              onPress={() => {
+                const last = e.sets[e.sets.length - 1];
+                try {
+                  const set = validateSet({ load: last.load, reps: last.reps, unit: last.unit });
+                  if (e.sets.length >= 20) throw Error("Maximum 20 sets per exercise.");
+                  setEntries((prev) =>
+                    prev.map((x) => x.exerciseId === e.exerciseId ? { ...x, sets: [...x.sets, set] } : x),
+                  );
+                  setRestUntil(Date.now() + 90_000);
+                  op.setMessage("Repeated the last set verbatim. Rest 1:30.");
+                } catch (error) { op.setMessage(errorMessage(error)); }
+              }}
+            >
+              <Text style={{ color: C.cyan, fontWeight: "700", fontSize: 12 }}>+ Same set</Text>
+            </Pressable>
+          </View>
           {e.sets.map((set, i) => (
             <View key={i} style={s.row}>
               <Body>
@@ -2296,6 +2464,20 @@ function Discipline({ route, navigation }: any) {
           <Button title="See the nine ranks" secondary onPress={() => navigation.navigate("Ranks")} />
         </Card>
       )}
+      <NextStep
+        compact
+        next={a.nextAction}
+        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
+      />
+      <DisciplineScorecard
+        discipline={d.name}
+        standardsStatus={modelFor(id)?.status === "approved" && rule.status === "approved" ? "approved" : "draft"}
+        performances={a.strength.performances
+          .filter((p) => p.data.discipline === id)
+          .sort((x, y) => (y.data.performedOn > x.data.performedOn ? 1 : -1))
+          .map((p) => ({ load: p.data.load, unit: p.data.unit, reps: p.data.reps, resultType: p.data.resultType, performedOn: p.data.performedOn }))}
+        onLog={() => navigation.navigate("Performance")}
+      />
       <Card>
         <Label>RELATED TRAINING ANIMATION</Label>
         <Button
