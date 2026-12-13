@@ -1312,7 +1312,7 @@ function AccountArchive({ navigation }: any) {
         <SignInCard navigation={navigation} />
       ) : tab === "workouts" ? (
         <>
-          <Body>Account: {a.me.actor?.id || "Signed in"} · API: {API_BASE}</Body>
+          <Body>Account: {a.me.actor?.id || "an account is connected"} · API: {API_BASE}</Body>
           <Body>These are account records, separate from device history. Use the same identity and API origin on the website. No automatic upload is performed.</Body>
           <Button title="Refresh account workouts" secondary busy={a.loading || op.busy} onPress={() => op.run(a.refresh)} />
           {!a.workouts.length && (
@@ -1644,7 +1644,7 @@ function Library({ navigation, route }: any) {
           exercise-form and usage-rights review is not implied.
         </Body>
         <Text style={v.subtle}>
-          Pinned GitHub source: {workoutLibrary.source.commit.slice(0, 7)}.{" "}
+          {`Pinned GitHub source: ${workoutLibrary.source.commit.slice(0, 7)}. `}
           {packPreviewOrigin
             ? "Media served by this local preview."
             : "Media streams from the pinned public GitHub files."}{" "}

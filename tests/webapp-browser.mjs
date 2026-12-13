@@ -59,7 +59,9 @@ try{
  await page.screenshot({path:shot('account')});
  // No backend here: nothing may look signed in or synced.
  const text=await page.evaluate(()=>document.body.innerText);
- assert.doesNotMatch(text,/Signed in as|Verified rank|Official rank awarded/i,'no fabricated account or rank state');
+ // Specific enough to catch a claim, broad enough that ordinary copy (e.g. "an account is connected") passes.
+ const claims=text.match(/Signed in as|Verified rank|Official rank awarded|RANK AWARDED|verified athlete/gi);
+ assert.equal(claims,null,'no fabricated account or rank state (matched: '+JSON.stringify(claims)+')');
  // 3. Installability inputs: manifest and icons resolve from the app document.
  step='mobile: manifest';
  const manifest=await page.request.get(APP+'manifest.webmanifest');assert.equal(manifest.status(),200);
