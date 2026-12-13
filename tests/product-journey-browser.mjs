@@ -87,7 +87,8 @@ try {
   assert.match(debrief, /Your record starts here\.|Work logged\./);
   assert.match(debrief, /WHAT THIS IS NOT/i);
   assert.match(debrief, /does not earn a Discipline Rank/i);
-  assert.doesNotMatch(debrief, /Official rank awarded|Verified rank earned|XP|streak restored/i);
+  // Word-bounded on purpose: an unanchored /XP/i matches the "Explore" tab and fails on the tab bar, not the copy.
+  assert.doesNotMatch(debrief, /Official rank awarded|Verified rank earned|\bXP\b|streak restored/i);
   await page.getByRole('button', { name: 'Done' }).click();
 
   step = 'progress: a chart from the saved session';
