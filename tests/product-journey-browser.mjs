@@ -52,7 +52,7 @@ try {
   step = 'train: begin a session';
   await tab(page, 'Train').click();
   await page.getByRole('button', { name: 'Begin a session' }).click();
-  await page.getByText('SETS').first().waitFor({ timeout: 10000 });
+  await page.getByText('SETS', { exact: true }).first().waitFor({ timeout: 10000 });
 
   step = 'train: add an exercise';
   await page.getByRole('button', { name: /^Add an exercise$|^Add another exercise$/ }).click();
@@ -78,11 +78,11 @@ try {
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
   await tab(page, 'Train').click();
   await page.getByText(/100 kg × 5/).first().waitFor({ timeout: 15000 });
-  await page.getByText('Resumed where you left off.').waitFor({ timeout: 5000 });
+  await page.getByText('Resumed where you left off.', { exact: false }).first().waitFor({ timeout: 5000 });
 
   step = 'finish: saved workout + honest debrief';
   await page.getByRole('button', { name: /Finish & save workout/ }).click();
-  await page.getByText('SESSION SAVED').waitFor({ timeout: 15000 });
+  await page.getByText('SESSION SAVED', { exact: true }).first().waitFor({ timeout: 15000 });
   const debrief = await page.evaluate(() => document.body.innerText);
   assert.match(debrief, /Your record starts here\.|Work logged\./);
   assert.match(debrief, /WHAT THIS IS NOT/i);
@@ -101,7 +101,7 @@ try {
 
   step = 'home: sync state is honest without an account';
   await tab(page, 'Home').click();
-  await page.getByText('On this device').waitFor({ timeout: 10000 });
+  await page.getByText('On this device', { exact: true }).first().waitFor({ timeout: 10000 });
   const home = await page.evaluate(() => document.body.innerText);
   assert.match(home, /Saved locally/);
   assert.doesNotMatch(home, /Signed in as|Synced\.|Official rank awarded/i);
