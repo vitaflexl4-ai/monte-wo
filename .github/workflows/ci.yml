@@ -53,8 +53,16 @@ jobs:
             exit 1
           fi
 
+      # Before the unit suites: the DOM product journey bundles the real app, so it needs the app's lockfile too.
+      - name: Web app — apps/mobile dependencies (lockfile)
+        run: npm --prefix apps/mobile ci
+
       - name: Unit tests (all suites)
+        # DOM_HARNESS_REQUIRED makes the product journey fail, not skip, if its dependencies are missing: on CI the
+        # end-to-end journey is part of the proof, and a silent skip would weaken the build.
         run: bash scripts/ci-unit-tests.sh
+        env:
+          DOM_HARNESS_REQUIRED: '1'
 
       - name: Keep the unit-test TAP log
         if: always()
@@ -74,9 +82,6 @@ jobs:
 
       # The web app at public/app/web/ is apps/mobile (Expo / React Native — the Android/iOS code) exported for
       # the browser by scripts/build_webapp.py. Prove the committed export matches its sources and still runs.
-      - name: Web app — apps/mobile dependencies (lockfile)
-        run: npm --prefix apps/mobile ci
-
       - name: Web app — app typecheck + app unit suites
         run: |
           npm --prefix apps/mobile run typecheck

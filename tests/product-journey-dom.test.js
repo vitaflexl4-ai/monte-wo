@@ -16,8 +16,23 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = new URL('../', import.meta.url).pathname;
-const haveDeps = existsSync(join(ROOT, 'node_modules/happy-dom')) && existsSync(join(ROOT, 'node_modules/esbuild'));
-const skip = haveDeps ? false : 'requires the dom-harness devDependencies (npm ci)';
+// The harness needs BOTH the root devDependencies (happy-dom, esbuild) and the web app's own dependencies: it
+// bundles the real App.tsx, which imports react, react-native-web and expo. CI installs those two lockfiles in
+// separate steps, so check both — otherwise this file errors with ERR_MODULE_NOT_FOUND instead of skipping.
+const haveRootDeps = existsSync(join(ROOT, 'node_modules/happy-dom')) && existsSync(join(ROOT, 'node_modules/esbuild'));
+const haveAppDeps = ['react', 'react-native-web', 'react-dom'].every((id) =>
+  existsSync(join(ROOT, 'apps/mobile/node_modules', id, 'package.json')));
+const haveDeps = haveRootDeps && haveAppDeps;
+// Set by CI on the step that runs after `npm --prefix apps/mobile ci`: there, a skip would be a silent hole in the
+// build, so the missing-dependency case fails loudly instead.
+const required = process.env.DOM_HARNESS_REQUIRED === '1';
+if (required && !haveDeps) {
+  throw new Error(
+    `DOM_HARNESS_REQUIRED=1 but the harness cannot run: root deps ${haveRootDeps ? 'ok' : 'MISSING'}, ` +
+    `apps/mobile deps ${haveAppDeps ? 'ok' : 'MISSING'} (run npm ci and npm --prefix apps/mobile ci)`,
+  );
+}
+const skip = haveDeps ? false : 'requires npm ci and npm --prefix apps/mobile ci (the harness bundles the real app)';
 
 // Shared DOM state between the "session" and the "reload" — happy-dom keeps storage alive per window, so the reload
 // is modelled by re-mounting into a fresh window that reuses the same localStorage seed. See reloadInto() below.
