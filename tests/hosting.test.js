@@ -52,11 +52,14 @@ test('vercel: the public site the host serves actually exists and is generated',
   assert.ok(readdirSync(join(root, 'public')).length > 10);
 });
 
-test('vercel: the host is documented as a static mirror, not the full product', () => {
+test('vercel: production status is documented honestly as a static mirror, not the full product', () => {
   const doc = read('docs/release/VERCEL.md');
-  for (const phrase of ['no production deployment has been made', 'static mirror', 'On this device', 'owner action'])
+  for (const phrase of ['production is deployed and READY', 'static mirror', 'On this device', 'owner action'])
     assert.match(doc, new RegExp(phrase, 'i'), phrase);
-  assert.doesNotMatch(doc, /https:\/\/monte-wo.*\.vercel\.app.*production/, 'no claim of a live production URL');
+  assert.match(doc, /Current production: `dpl_[A-Za-z0-9]+`/);
+  assert.match(doc, /`monte-wo\.vercel\.app`/);
+  assert.match(doc, /arena\/d7113947-monte-wo/);
+  assert.match(doc, /project-level Git auto-deployments\s+remain disabled/i);
 });
 
 test('vercel: vercel.json contains only properties the schema accepts', () => {
