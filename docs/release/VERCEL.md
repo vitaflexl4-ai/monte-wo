@@ -1,8 +1,15 @@
 # MONTE WO — hosting on Vercel
 
-**Status: previews deploy successfully; no production deployment has been made.** Production promotion stays a
-manual owner action (`docs/release/RELEASE.md`). This file records exactly what exists and what it can and cannot
-serve, so nobody mistakes a preview for the product.
+**Status: production is deployed and READY; the Vercel target is a static mirror of committed `public/`.** The
+production deployment was explicitly created after the config failure was fixed; ordinary releases remain a manual
+owner action (`docs/release/RELEASE.md`). This file records exactly what exists and what it can and cannot serve,
+so nobody mistakes the static host for the full Cloudflare-backed product.
+
+Current production: `dpl_Gb1UhukaomvrskSc4S3e3Gcz9wmX` (`4aac6a9`), READY and PROMOTED. Aliases include
+`monte-wo.vercel.app` and `monte-wo-vitaflex.vercel.app`; deployment URL:
+`https://monte-4hxkgdxp3-vitaflex.vercel.app`. The current production artifact was deployed from
+`arena/d7113947-monte-wo`; the configured production branch remains `main`, and project-level Git auto-deployments
+remain disabled. The `monte-wo.vercel.app` domain is verified and Vercel reports no DNS misconfiguration.
 
 First successful deployment: `dpl_6o61R961XJRXioQjGJUyrptuBzyJ` (`9d81af7`), 2026-12-13, READY in 3.5 s, staged
 preview alias `monte-wo-git-arena-d7113947-monte-wo-vitaflex.vercel.app`. Every deployment before it failed —
