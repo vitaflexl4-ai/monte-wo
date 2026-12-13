@@ -1,6 +1,6 @@
 // MONTE WO — store asset DRAFTS, generated from the real app (public/app/web/, the same Expo code as the Android
 // and iOS builds) in Playwright Chromium:
-//   * phone screenshots at Google Play and App Store pixel sizes (Welcome, Home, Train, Explore, History, Profile),
+//   * phone screenshots at Google Play and App Store pixel sizes (Welcome, Home, Train, Explore, Progress, Profile),
 //   * the Google Play feature graphic (1024x500) from docs/release/store-assets/feature-graphic.html,
 //   * a 1024x1024 app-icon PNG (upscaled from the approved 512 px emblem — replace with a 1024 px master if one exists).
 // Output: test-results/store-assets/** (CI artifact "store-assets"). These are drafts captured from the web build in
@@ -36,8 +36,10 @@ const SIZES=[
  {dir:'app-store-6.9in-1320x2868',width:440,height:956,scale:3},
  {dir:'app-store-6.5in-1284x2778',width:428,height:926,scale:3},
 ];
-const SCREENS=['welcome','home','train','explore','history','profile'];
-const TAB_NAMES={home:'Home',train:'Train',explore:'Explore',history:'History',profile:'Profile'};
+const SCREENS=['welcome','home','train','explore','progress','profile'];
+// Tab labels as the app titles them (App.tsx: route "Library" is shown as Explore, route "History" as Progress,
+// route "Account" as Profile). The labels are what a player reads, so the screenshots must use them.
+const TAB_NAMES={home:'Home',train:'Train',explore:'Explore',progress:'Progress',profile:'Profile'};
 const settle=()=>new Promise(r=>setTimeout(r,500));
 const annotate=(title,text)=>console.log(`::error title=${title}::${String(text).replace(/\r?\n/g,' ').slice(0,900)}`);
 const manifest={generatedAt:new Date().toISOString(),source:'public/app/web/ (apps/mobile web export) + docs/release/store-assets/feature-graphic.html',draft:true,files:[]};
@@ -61,7 +63,7 @@ try{
   const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
   for(const t of Object.values(TAB_NAMES))await tabOf(t).waitFor({timeout:20000});
   await settle();await save('home');
-  for(const screen of ['train','explore','history','profile']){await tabOf(TAB_NAMES[screen]).click();await settle();await save(screen);}
+  for(const screen of ['train','explore','progress','profile']){await tabOf(TAB_NAMES[screen]).click();await settle();await save(screen);}
   await ctx.close();
  }
  // Feature graphic 1024×500 @1x (Play requires exactly 1024×500, PNG or JPEG, no alpha needed).
