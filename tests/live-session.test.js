@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
-  startSession, restoreSession, putSet, addExercise, removeSet, repeatLastSet, setRestSeconds, MAX_EXERCISES,
+  startSession, startFromTemplate, restoreSession, putSet, addExercise, removeSet, repeatLastSet, setRestSeconds, MAX_EXERCISES,
   totalSets, totalVolumeKg, isSessionEmpty, toWorkoutRecord, sessionSummary, SessionError,
 } from '../shared/live-session.js';
 import { validateWorkout } from '../shared/workouts.js';
@@ -144,4 +144,26 @@ test('adding an exercise does not mutate the input session', () => {
   const copy = JSON.parse(JSON.stringify(s0));
   addExercise(s0, 'squat');
   assert.deepEqual(s0, copy);
+});
+
+test('starting from a template adds exercises but records no sets', () => {
+  const s0 = startFromTemplate(
+    { id: '55555555-5555-4555-8555-555555555555', performedOn: '2026-12-12' },
+    [{ exerciseId: 'bench-press', sets: [{ reps: 5, load: '80', unit: 'kg' }] }, { exerciseId: 'back-squat' }],
+  );
+  assert.deepEqual(s0.exercises.map((e) => e.exerciseId), ['bench-press', 'back-squat']);
+  for (const e of s0.exercises) assert.deepEqual(e.sets, [], 'a template never writes a set for the athlete');
+  assert.equal(totalSets(s0), 0);
+  assert.equal(isSessionEmpty(s0), true, 'a templated session is not yet a workout');
+  assert.throws(() => toWorkoutRecord(s0), /empty session/i);
+});
+
+test('startFromTemplate validates its input like any other session', () => {
+  const id = '66666666-6666-4666-8666-666666666666';
+  assert.throws(() => startFromTemplate({ id, performedOn: '2026-12-12' }, 'nope'), /invalid template/);
+  assert.throws(() => startFromTemplate({ id, performedOn: '2026-12-12' }, [{ exerciseId: '' }]), /invalid exercise/);
+  assert.throws(() => startFromTemplate({ id, performedOn: '2026-12-12' }, [{ exerciseId: 'a' }, { exerciseId: 'a' }]), /duplicate exercise/);
+  assert.throws(() => startFromTemplate({ id: 'bad', performedOn: '2026-12-12' }), /invalid session id/);
+  const many = Array.from({ length: MAX_EXERCISES + 1 }, (_, i) => ({ exerciseId: 'ex' + i }));
+  assert.throws(() => startFromTemplate({ id, performedOn: '2026-12-12' }, many), /too many exercises/);
 });

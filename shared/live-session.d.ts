@@ -29,6 +29,7 @@ export function startSession(input: { id: string; performedOn: string; title?: s
 export function restoreSession(raw: unknown): LiveSession;
 export function putSet(session: LiveSession, input: { exerciseId: string; set: SessionSet; index?: number | null }): LiveSession;
 export function addExercise(session: LiveSession, exerciseId: string): LiveSession;
+export function startFromTemplate(input: { id: string; performedOn: string; title?: string }, exercises?: { exerciseId: string; sets?: any[] }[]): LiveSession;
 export function removeSet(session: LiveSession, exerciseId: string, index: number): LiveSession;
 export function repeatLastSet(session: LiveSession, exerciseId: string): LiveSession;
 export function setRestSeconds(session: LiveSession, seconds: number): LiveSession;

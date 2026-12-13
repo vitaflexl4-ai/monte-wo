@@ -6,6 +6,7 @@ import {
   startSession,
   putSet,
   addExercise,
+  startFromTemplate,
   removeSet,
   repeatLastSet,
   setRestSeconds,
@@ -17,6 +18,7 @@ import {
   SessionError,
   type LiveSession,
 } from "../../../shared/live-session.js";
+import { buildTemplates, templateReading, templateToExercises } from "../../../shared/templates.js";
 import { validateSet, validateWorkout } from "../../../shared/workouts.js";
 import { Action, Body, Caption, Heading, Hero, Overline, Pill, Sheet, Stepper, Surface, palette as P, space, radius, typography as T } from "./design";
 import { ScreenV2, useV2Head } from "./ScreenV2";
@@ -193,6 +195,20 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
     return list.filter((e: any) => e.name.toLowerCase().includes(q) || (e.muscles || []).some((m: string) => m.includes(q)) || (e.group || "").includes(q)).slice(0, 40);
   }, [catalog, search]);
 
+  // Templates are built from the athlete's own saved sessions. No history means no suggestions, and we say so.
+  const templates = useMemo(() => buildTemplates(api.history || [], { limit: 3, nameOf }), [api.history, nameOf]);
+
+  const startFrom = async (template: any) => {
+    try {
+      const fresh = startFromTemplate(
+        { id: Crypto.randomUUID(), performedOn: today(), title: template.label },
+        templateToExercises(template),
+      );
+      await commit({ ...fresh, startedAt: new Date().toISOString() }, `${template.label} ready. Loads are from ${template.performedOn}; nothing is logged until you log it.`);
+      setBanner(`${template.label} ready. Loads are from ${template.performedOn}; nothing is logged until you log it.`);
+    } catch (e) { setBanner(errorText(e)); }
+  };
+
   return (
     <ScreenV2>
       {/* status line — honest, quiet, always present */}
@@ -210,7 +226,39 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
           <Action label="Begin a session" onPress={async () => { await ensure(); }} />
           <Action label="Pick from the library" variant="secondary" onPress={onOpenLibrary} />
         </Surface>
-      ) : (
+      ) : null}
+
+      {!session && templates.length > 0 ? (
+        <Surface style={{ gap: space.sm }}>
+          <Overline>REPEAT ONE OF YOURS</Overline>
+          <Caption>
+            Built from sessions you saved. Each one shows the loads you actually used — a record, not a recommendation.
+          </Caption>
+          {templates.map((t: any) => (
+            <Pressable
+              key={t.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Start ${t.label}, trained ${t.timesPerformed} times`}
+              onPress={() => startFrom(t)}
+              style={({ pressed }) => [st.pickRow, pressed && { backgroundColor: P.inkCardAlt }]}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[T.bodyStrong, { color: P.text }]}>{t.label}</Text>
+                <Text style={[T.caption, { color: P.textMuted }]}>{templateReading(t)}</Text>
+              </View>
+              <ChevronRight size={16} color={P.textMuted} />
+            </Pressable>
+          ))}
+        </Surface>
+      ) : null}
+
+      {!session && templates.length === 0 ? (
+        <Caption>
+          No repeats yet. Finish a session and it becomes a starting point you can use again.
+        </Caption>
+      ) : null}
+
+      {session ? (
         <>
           <Surface style={{ gap: space.md, borderColor: restLeft > 0 ? P.accentHair : P.hairline }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -264,7 +312,7 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
           <Action label={busy ? "Saving…" : "Finish & save workout"} variant="earned" busy={busy} disabled={!sets} onPress={finish} />
           <Caption style={{ textAlign: "center" }}>Saving a workout records training. It never awards a rank — that only comes from a reviewed performance.</Caption>
         </>
-      )}
+      ) : null}
 
       <Sheet visible={picker} onClose={() => setPicker(false)} title="Add an exercise">
         <View style={{ marginBottom: space.md }}>

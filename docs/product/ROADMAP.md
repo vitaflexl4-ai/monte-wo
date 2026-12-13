@@ -33,7 +33,7 @@ verified-performance submissions per 100 athletes; 4-week retention of athletes 
 | --- | --- | --- | --- | --- |
 | 9 | ~~Migrate History, Ranks, Discipline, Profile to the design system~~ **PARTIAL** — Ranks, Discipline, Profile, Account (Profile tab), Performance migrated | 4 | M | 5 screens use `ScreenV2` + primitives; Welcome, Library, Reviews, Review, Exercise, MuscleMap and the account-archive screen still v1 |
 | 10 | ~~Goal setting that is a commitment, not a badge~~ **SHIPPED** — `shared/goals.js` + `Goals.tsx` | 5 | M | ✅ 13 engine tests; target must exceed your logged best; progress bounded to 100%; no deadline, streak or points |
-| 11 | **Session templates** built from your own history ("repeat last Tuesday") | 4 | S | ≥30% of sessions start from a template |
+| 11 | ~~Session templates built from your own history~~ **SHIPPED** — `shared/templates.js` + `repeat one of yours` in Train | 4 | S | ✅ 12 tests; loads are exactly what was logged, labelled "a record, not a recommendation" |
 | 12 | **Wearable-free rest timer that survives backgrounding** (local notification) | 3 | S | Timer fires while the app is backgrounded |
 | 13 | **Evidence capture flow**: record → attach to a performance → submit for review, with the DRAFT lock shown honestly | 5 | L | First reviewed performance in a pilot device |
 | 14 | **Shareable progress card** (image) from a real session — no rank claims unless verified | 4 | M | Shares generated; content stays factual |
@@ -130,3 +130,18 @@ The rules that make it honest, each enforced by a test:
 
 An empty history reports **"No set logged for this lift yet"**, never 0% — a goal must not look failed because nothing
 has been measured.
+
+## P1 item 11 — session templates, shipped
+
+`shared/templates.js` groups saved workouts by their exercise shape, keeps the most recent instance of each shape, and
+offers back the sets that were actually logged. `shared/live-session.js` gained `startFromTemplate()`, which creates
+the exercises and **zero sets** — a template can never make training appear to have happened.
+
+| Rule | Why it matters |
+| --- | --- |
+| Every load comes from a workout the athlete saved | Nothing is scaled or "progressed" for them |
+| The screen says "a record, not a recommendation" | A template is history, not coaching |
+| `Trained 2 times. Last on 2026-11-15.` | Frequency and recency, stated plainly |
+| No template without a saved session | The empty state says so; nothing is invented |
+| Identity is derived from the shape | A restored template is the same template |
+| The label uses the catalogue name | "Bench press", never `bench-press` (a bug the harness caught) |

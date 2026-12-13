@@ -36,6 +36,27 @@ export function startSession({ id, performedOn, title = "Training session" } = {
   };
 }
 
+/**
+ * Start a session from exercises copied out of a template.
+ *
+ * The copies are treated as UNLOGGED placeholders: the exercise is present, the sets the athlete used last time are
+ * shown as reference, but nothing is counted until they log it. That distinction is the whole point — a template must
+ * never making training appear to have happened. Every entry goes through the same validation as a manual add.
+ */
+export function startFromTemplate({ id, performedOn, title = "Training session" }, exercises = []) {
+  const base = startSession({ id, performedOn, title });
+  check(Array.isArray(exercises), "invalid-template");
+  check(exercises.length <= MAX_EXERCISES, "too-many-exercises");
+  const seen = new Set();
+  for (const entry of exercises) {
+    check(entry && typeof entry.exerciseId === "string" && entry.exerciseId.length > 0 && entry.exerciseId.length <= 100, "invalid-exercise");
+    check(!seen.has(entry.exerciseId), "duplicate-exercise");
+    seen.add(entry.exerciseId);
+    base.exercises.push({ exerciseId: entry.exerciseId, sets: [] });
+  }
+  return base;
+}
+
 /** Validate a restored session before it is trusted. Unreadable state is rejected, never silently replaced. */
 export function restoreSession(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new SessionError("unreadable-session");

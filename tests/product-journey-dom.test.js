@@ -213,7 +213,19 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   const svg = w.document.querySelector('svg');
   assert.ok(svg, 'a chart is rendered as SVG');
 
-  // 10. Goals: reachable from Progress, and honest about what it is.
+  // 10. Templates: the finished session becomes a starting point, described as history not advice.
+  await ui.fire(ui.withName('tab', /^Train/)[0], 'Train tab after saving');
+  await wait(600);
+  const trainText = ui.text();
+  assert.match(trainText, /REPEAT ONE OF YOURS/, 'the saved session is offered back');
+  assert.match(trainText, /a record, not a recommendation/);
+  assert.match(trainText, /Trained once\. Last on/, 'it says how often and when, factually');
+  assert.match(trainText, /Bench press/, 'the label uses the catalogue name, not an id');
+  assert.doesNotMatch(trainText, /you should|recommended|aim for/i, 'no prescription');
+
+  await ui.fire(ui.withName('tab', /^Progress/)[0], 'Progress tab again');
+
+  // 11. Goals: reachable from Progress, and honest about what it is.
   await ui.fire(ui.withName('button', /^Open goals$/)[0], 'Open goals');
   await wait(600);
   const goalsText = ui.text();
@@ -226,7 +238,7 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   const goalsOnly = goalsText.slice(goalsText.indexOf('A COMMITMENT, NOT A BADGE'));
   assert.doesNotMatch(goalsOnly, /XP\b|badge unlocked|daily quest|points? earned|streak/i);
 
-  // 11. The design system is actually applied, not just imported: the theme's ink background and the brand action
+  // 12. The design system is actually applied, not just imported: the theme's ink background and the brand action
   // colour resolve through real CSS. This is the check a screenshot would otherwise be needed for.
   // Walk the tree for the first element that actually paints the theme background.
   const paints = (el) => {
@@ -241,7 +253,7 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   const rules = [...w.document.styleSheets].reduce((n, sh) => n + (sh.cssRules?.length || 0), 0);
   assert.ok(rules > 100, `the stylesheet compiled (${rules} rules)`);
 
-  // 12. Nothing threw during the whole journey.
+  // 13. Nothing threw during the whole journey.
   if (process.env.JOURNEY_HALT === '1') { console.error('HALT BEFORE FINAL ASSERT'); throw new Error('halt'); }
   assert.deepEqual(errors, [], 'no unexpected console errors');
 });
