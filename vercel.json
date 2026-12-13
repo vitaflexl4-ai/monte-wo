@@ -66,6 +66,11 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "destination": "/app/web/",
+      "permanent": false
+    },
+    {
       "source": "/app",
       "destination": "/app/",
       "permanent": false

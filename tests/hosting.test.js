@@ -9,11 +9,13 @@ const root = new URL('../', import.meta.url).pathname;
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const vercel = JSON.parse(read('vercel.json'));
 
-test('vercel: serves the committed public/ directory with no second build', () => {
+test('vercel: serves the committed public/ directory and opens the mobile app at the Vercel root', () => {
   assert.equal(vercel.outputDirectory, 'public');
   assert.equal(vercel.framework, null);
-  assert.equal(vercel.buildCommand, '', 'an empty build command keeps Vercel byte-identical to Cloudflare');
+  assert.equal(vercel.buildCommand, '', 'an empty build command avoids an unneeded host build');
   assert.equal(vercel.installCommand, '', 'no install means no dependency drift on the host');
+  assert.deepEqual(vercel.redirects[0], { source: '/', destination: '/app/web/', permanent: false }, 'the Vercel home URL opens the app without removing the site routes');
+  assert.ok(existsSync(join(root, 'public/app/web/index.html')), 'the redirect target is a committed app export');
 });
 
 test('vercel: there is no serverless API on the static host', () => {

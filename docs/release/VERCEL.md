@@ -27,6 +27,7 @@ see the history note below.
 | Output directory | `public` |
 | Auto-deployments | **disabled** at project level; deployments are created deliberately |
 | Config | `vercel.json` at the repository root (headers, cache policy, redirects) |
+| Vercel root URL | Redirects `/` to `/app/web/` so Vercel opens the mobile app; other committed website routes remain available. Cloudflare’s homepage is unchanged. |
 
 ## Why there is no Vercel build
 
