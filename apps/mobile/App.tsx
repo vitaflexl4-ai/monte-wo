@@ -1160,6 +1160,7 @@ function LiveTrainHost({ navigation }: any) {
     );
   }
   return (
+    <V2ScreenHost>
     <LiveTrain
       api={a.live}
       onSave={async (workout: any) => {
@@ -1171,6 +1172,21 @@ function LiveTrainHost({ navigation }: any) {
       onFinish={(s: any) => setSummary(s)}
       onOpenLibrary={() => navigation.navigate("Library", { source: "pack", group: "all" })}
     />
+    </V2ScreenHost>
+  );
+}
+// Screens declare their headline with useV2Head; this provider is what makes that declaration visible. Without it
+// the head was collected and thrown away, so every v2 screen rendered without the title it asked for.
+function V2ScreenHost({ children }: PropsWithChildren) {
+  const [head, setHead] = React.useState<Head | null>(null);
+  const value = React.useMemo(() => ({ setHead }), []);
+  return (
+    <HeadProvider value={value}>
+      <View style={{ flex: 1, backgroundColor: P.ink }}>
+        <V2Header head={head} />
+        {children}
+      </View>
+    </HeadProvider>
   );
 }
 function HomeHost({ navigation }: any) {
@@ -1191,7 +1207,7 @@ function HomeHost({ navigation }: any) {
     }),
     [a.nextAction, a.localWorkouts, a.me, a.live.queue, a.strength.profile, a.strength.performances, a.trainingCatalog],
   );
-  return <HomeV2 api={api} navigation={navigation} />;
+  return <V2ScreenHost><HomeV2 api={api} navigation={navigation} /></V2ScreenHost>;
 }
 function TrendsHost({ navigation }: any) {
   const a = useApp();
@@ -1202,6 +1218,7 @@ function TrendsHost({ navigation }: any) {
     return (id: string) => map.get(id) || id;
   }, [a.trainingCatalog, a.exerciseCatalog]);
   return (
+    <V2ScreenHost>
     <View style={{ flex: 1 }}>
       <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />
       {/* The account-inspection surface lives one tap from here: it is where a device workout can be copied to a
@@ -1223,6 +1240,7 @@ function TrendsHost({ navigation }: any) {
         </Pressable>
       </View>
     </View>
+    </V2ScreenHost>
   );
 }
 function AccountArchive({ navigation }: any) {
@@ -1474,7 +1492,7 @@ function GoalsHost({ navigation }: any) {
 
   // Nothing is rendered until the device record is read, so a goal never flashes as missing.
   if (!loaded) return <Screen><ActivityIndicator color={P.accent} /></Screen>;
-  return <Goals api={{ history: a.localWorkouts, goals }} nameOf={nameOf} onSave={(next) => goalsStore.save(next)} />;
+  return <V2ScreenHost><Goals api={{ history: a.localWorkouts, goals }} nameOf={nameOf} onSave={(next) => goalsStore.save(next)} /></V2ScreenHost>;
 }
 
 function Library({ navigation, route }: any) {

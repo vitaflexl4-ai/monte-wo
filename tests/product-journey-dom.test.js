@@ -113,7 +113,7 @@ function helpers(w) {
     node.dispatchEvent(new w.Event('change', { bubbles: true }));
     await wait(300);
   };
-  return { text, nodes, withName, fire, setInput };
+  return { text, nodes, withName, fire, setInput, w: () => w };
 }
 
 test('journey: onboarding → log a set → reload keeps it → honest debrief → progress → honest sync', { skip, timeout: 120_000 }, async (t) => {
@@ -252,6 +252,23 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   // Scope the banned-mechanic check to the goals copy: Home legitimately says "not a streak" while refusing one.
   const goalsOnly = goalsText.slice(goalsText.indexOf('A COMMITMENT, NOT A BADGE'));
   assert.doesNotMatch(goalsOnly, /XP\b|badge unlocked|daily quest|points? earned|streak/i);
+
+  // 11b. Every v2 screen's declared headline is actually rendered. useV2Head only collects a title; if the shell does
+  // not provide a HeadProvider + V2Header the copy is silently dropped and the screen loses its headline.
+  const headings = () => ui.nodes('heading').map((n) => (n.textContent || '').trim());
+  // The header renders the screen's declared title; the body below it is the screen's own state (data or empty state),
+  // so assert on the title plus the subtitle that always accompanies it.
+  const banner = () => (ui.nodes('heading').map((n) => n.textContent).join(' ') + ' ' + ui.text()).replace(/\s+/g, ' ');
+  for (const [tab, title, subtitle] of [
+    ['Train', 'One set at a time.', /nothing here claims a rank|built from|log the set/i],
+    ['Progress', 'Progress', /Facts from your own sessions/],
+  ]) {
+    await ui.fire(ui.withName('tab', new RegExp('^' + tab))[0], tab + ' tab for headline');
+    await wait(500);
+    const seen = banner();
+    assert.ok(seen.includes(title), `${tab} renders its declared title "${title}", saw ${JSON.stringify(seen.slice(0, 200))}`);
+    assert.match(seen, subtitle, `${tab} renders its declared subtitle`);
+  }
 
   // 12. The design system is actually applied, not just imported: the theme's ink background and the brand action
   // colour resolve through real CSS. This is the check a screenshot would otherwise be needed for.
