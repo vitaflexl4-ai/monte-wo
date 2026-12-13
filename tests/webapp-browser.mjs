@@ -83,7 +83,11 @@ try{
  await mobile.setOffline(true);
  const offline=await page.goto(APP,{waitUntil:'load'});assert.ok(offline&&offline.status()===200,'offline navigation served by the app worker');
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- await page.getByText('Your Strength.',{exact:false}).first().waitFor({timeout:20000});
+ // This page was reloaded after Get Started, so the device has already entered: the app must open ON THE DASHBOARD,
+ // not show the Welcome screen again. Going back to the splash would be the visible break in "close it and lose
+ // nothing", so this asserts the resume, and that the offline bundle really painted content rather than a spinner.
+ await page.getByText('Welcome to the climb.',{exact:false}).first().waitFor({timeout:25000});
+ assert.equal(await page.getByRole('button',{name:'Get Started',exact:true}).count(),0,'a returning device does not see the Welcome screen again');
  await page.screenshot({path:shot('offline')});
  await mobile.setOffline(false);
  await mobile.close();
