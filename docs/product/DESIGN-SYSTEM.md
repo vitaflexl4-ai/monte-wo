@@ -93,3 +93,24 @@ looks intentional rather than flat.
 
 The v1 screens remain functional and honest during migration; both shells share the same navigation, so no user
 journey breaks in the interim.
+
+## Migration status — 2026-12-13
+
+Screens now built on `ScreenV2` + the primitives:
+
+| Screen | Notes |
+| --- | --- |
+| `HomeV2` | dashboard, next step, week strip, honest sync card |
+| `LiveTrain` | the live session loop |
+| `Debrief` | "WHAT THIS IS NOT" |
+| `Trends` | chart, frequency, permanent anti-comparison footer |
+| `Goals` | commitments, bounded progress, no deadline/streak/points |
+| `Ranks` | nine ranks; DRAFT lock promoted from a `<Notice>` to a `Surface` with an `Overline` |
+| `Discipline` | DRAFT lock promoted; per-discipline independence kept explicit |
+| `Profile` | reference details, "software limits are not proof" kept verbatim |
+| `Account` | device-first framing, privacy, deletion request |
+| `Performance` | tested-single vs estimated-1RM, standard checks |
+
+Still on v1 primitives: `Welcome`, `Library`, `Exercise`, `MuscleMap`, `Notifications`, `Nutrition`, `SignIn`,
+`Reviews`, `Review`, and the account-archive screen. Each keeps its copy intact — the migration changes the shell and
+type scale, never the claims a screen makes.

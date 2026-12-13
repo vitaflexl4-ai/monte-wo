@@ -139,8 +139,22 @@ import { LiveTrain } from "./src/LiveTrain";
 import { Trends } from "./src/Trends";
 import { HomeV2 } from "./src/HomeV2";
 import { Debrief } from "./src/Debrief";
-import { HeadProvider, V2Header, type Head } from "./src/ScreenV2";
+import { HeadProvider, V2Header, ScreenV2, useV2Head, type Head } from "./src/ScreenV2";
 import { palette as P, space as SP } from "./src/theme";
+import {
+  Action,
+  Body as V2Body,
+  Caption,
+  Heading,
+  Hero,
+  Overline,
+  Pill,
+  SectionHead,
+  Stepper as V2Stepper,
+  Surface,
+  space,
+  radius,
+} from "./src/design";
 import { drain, queueStatus } from "../../shared/sync-queue.js";
 import { sessionSummary } from "../../shared/live-session.js";
 import {
@@ -798,66 +812,70 @@ const loadLabel = (p: LocalPerformance) =>
 function Ranks({ navigation }: any) {
   const a = useApp();
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="MONTE CLIMB SCALE"
-        title="Nine ranks. Every one earned."
-        subtitle="Per discipline. No overall rank, no free Debitan, nothing from streaks or XP."
-      />
-      <Notice text="DRAFT — NOT OFFICIAL. The four MONTE Standards (draft-1) await approval. Until a standard is approved, no rank can be awarded here or on the website — the ladder below shows what will be earned, not what has been." />
-      <Card>
+    <ScreenV2>
+      <Action label="Log a performance" variant="secondary" onPress={() => navigation.navigate("Performance")} />
+
+      <SectionHead label="MONTE CLIMB SCALE" />
+      <Hero>Nine ranks. Every one earned.</Hero>
+      <Body>
+        Per discipline. No overall rank, no free Debitan, nothing from streaks or XP.
+      </Body>
+
+      {/* The DRAFT lock is the most important sentence on this screen. It is a Surface, not an aside. */}
+      <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+        <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+        <Body>
+          The four MONTE Standards (draft-1) await approval. Until a standard is approved, no rank can be awarded here
+          or on the website — the ladder below shows what will be earned, not what has been.
+        </Body>
+      </Surface>
+
+      <Surface style={{ gap: space.md }}>
         {(rankCatalog as any[]).map((r) => (
           <View
             key={r.id}
             accessibilityLabel={`Rank ${r.ordinal}: ${r.name}`}
-            style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
           >
-            <Image source={rankArt[r.id]} style={{ width: 56, height: 56 }} resizeMode="contain" />
+            <Image source={rankArt[r.id]} style={{ width: 52, height: 52 }} resizeMode="contain" />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[v.tiny, { color: r.color }]}>RANK {String(r.ordinal).padStart(2, "0")}</Text>
-              <Text style={{ color: C.text, fontSize: 18, fontWeight: "800" }}>{r.name}</Text>
+              <Overline style={{ color: r.color }}>RANK {String(r.ordinal).padStart(2, "0")}</Overline>
+              <Heading style={{ fontSize: 18 }}>{r.name}</Heading>
             </View>
-            <View style={{ width: 6, height: 40, borderRadius: 3, backgroundColor: r.color }} />
+            <View style={{ width: 5, height: 36, borderRadius: 3, backgroundColor: r.color }} />
           </View>
         ))}
-        <Text style={v.subtle}>
+        <Caption>
           Debitan is earned too. Rank identities, not awarded achievements. Verification adds no bonus strength points.
-        </Text>
-      </Card>
-      <NextStep
-        compact
-        next={a.nextAction}
-        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
-      />
-      <Text style={v.sectionTitle}>Your four disciplines</Text>
+        </Caption>
+      </Surface>
+
+      <NextStep compact next={a.nextAction} onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))} />
+
+      <SectionHead label="YOUR FOUR DISCIPLINES" />
+      <Heading>Independent, always.</Heading>
       {disciplines.map((d) => {
         const rule = ruleFor(d.id) as any, model = modelFor(d.id);
         const best = heaviest(a.strength.performances, d.id);
         const card = a.me?.disciplines?.find((c: any) => c.discipline === d.id);
         const earned = card?.verified || card?.provisional;
+        const approved = model?.status === "approved" && rule.status === "approved";
         return (
-          <Card key={d.id}>
-            <View style={s.row}>
-              <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flex: 1 }}>
-                <LiftGlyph id={d.id} size={30} />
-                <Text style={s.heading}>{d.name}</Text>
-              </View>
-              <View style={v.pill}>
-                <Text style={v.pillText}>
-                  {earned?.rankId ? rankNames[earned.rankId] : "NO RANK YET"}
-                </Text>
-              </View>
+          <Surface key={d.id} style={{ gap: space.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <LiftGlyph id={d.id} size={26} />
+              <Heading style={{ flex: 1, fontSize: 17 }}>{d.name}</Heading>
+              <Pill label={earned?.rankId ? rankNames[earned.rankId] : "NO RANK YET"} selected={false} />
             </View>
-            <Body>
+            <Caption>
               {rule.title} · {rule.version} ·{" "}
-              {model?.status === "approved" && rule.status === "approved"
-                ? "approved"
-                : "DRAFT — awaiting approval, thresholds not published"}
-            </Body>
+              {approved ? "approved" : "DRAFT — awaiting approval, thresholds not published"}
+            </Caption>
             {model?.requireVerifiedFrom && (
               <Body>
                 Once approved: self-reported lifts earn Provisional ranks below{" "}
-                {rankNames[model.requireVerifiedFrom]}; {rankNames[model.requireVerifiedFrom]} and above need MONTE Verified evidence review.
+                {rankNames[model.requireVerifiedFrom]}; {rankNames[model.requireVerifiedFrom]} and above need MONTE
+                Verified evidence review.
               </Body>
             )}
             <Body>
@@ -865,21 +883,18 @@ function Ranks({ navigation }: any) {
                 ? `Heaviest logged on this device: ${loadLabel(best)} (${best.data.performedOn}). A log entry, not a rank.`
                 : "Nothing logged on this device yet."}
             </Body>
-            <Button
-              title={"Open " + d.name}
-              secondary
-              onPress={() => navigation.navigate("Discipline", { id: d.id })}
-            />
-          </Card>
+            <Action label={`Open ${d.name}`} variant="secondary" onPress={() => navigation.navigate("Discipline", { id: d.id })} />
+          </Surface>
         );
       })}
-      <Button title="Log a performance" onPress={() => navigation.navigate("Performance")} />
-      <Text style={v.subtle}>
-        Website reference: /strength-ranks/ and /methodology/ describe the same nine ranks and draft standards.
-      </Text>
-    </Screen>
+
+      <Caption style={{ textAlign: "center" }}>
+        A rank in one discipline never transfers to another, and no combined score exists.
+      </Caption>
+    </ScreenV2>
   );
 }
+
 function MuscleMap({ navigation }: any) {
   const a = useApp(),
     [selected, setSelected] = useState<string | null>(null),
@@ -1857,34 +1872,43 @@ function Performance({ navigation }: any) {
     [date, setDate] = useState(today()),
     [checks, setChecks] = useState<Record<string, boolean>>({});
   const rule =
-    a.me?.disciplines?.find((c: any) => c.discipline === discipline)
-      ?.rulebook || ruleFor(discipline);
+    a.me?.disciplines?.find((c: any) => c.discipline === discipline)?.rulebook || ruleFor(discipline);
   const profile = a.me ? a.me.profile?.data : a.strength.profile;
   const onDevice = !a.me;
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="MONTE WO STRENGTH INDEX™"
-        title="Log a performance."
-        subtitle="A training set is not automatically a qualifying performance."
-      />
-      <Notice text="DRAFT — NOT OFFICIAL. Unapproved standards cannot award official ranks. A tested single means one actual repetition, not a multi-rep estimate." />
+    <ScreenV2>
+      <SectionHead label="MONTE WO STRENGTH INDEX™" />
+      <Hero>Log a performance.</Hero>
+      <Caption>A training set is not automatically a qualifying performance.</Caption>
+
+      <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+        <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+        <Body>
+          Unapproved standards cannot award official ranks. A tested single means one actual repetition, not a multi-rep
+          estimate.
+        </Body>
+      </Surface>
+
       {onDevice && (
-        <Notice text={a.strengthReady ? "No account connected: this performance is saved on this device and assessed by the shared MONTE WO engine. " + (a.available ? "Sign in to keep it in an account." : "Account services are not enabled on this deployment.") : a.strengthStatus} />
+        <Caption>
+          {a.strengthReady
+            ? "No account connected: this performance is saved on this device and assessed by the shared MONTE WO engine. " +
+              (a.available ? "Sign in to keep it in an account." : "Account services are not enabled on this deployment.")
+            : a.strengthStatus}
+        </Caption>
       )}
+
       {!profile ? (
-        <Card>
-          <Label>{onDevice ? "DEVICE PROFILE SNAPSHOT NEEDED" : "PROFILE NEEDED"}</Label>
+        <Surface style={{ gap: space.sm }}>
+          <Overline>{onDevice ? "DEVICE PROFILE SNAPSHOT NEEDED" : "PROFILE NEEDED"}</Overline>
           <Body>
-            Bodyweight, age and reference category are part of every performance record. They are stored {onDevice ? "on this device only" : "in your account"} and no rank is awarded for saving them.
+            Bodyweight, age and reference category are part of every performance record. They are stored{" "}
+            {onDevice ? "on this device only" : "in your account"} and no rank is awarded for saving them.
           </Body>
-          <Button
-            title="Create your profile first"
-            onPress={() => navigation.navigate("Profile")}
-          />
-        </Card>
+          <Action label="Create your profile first" onPress={() => navigation.navigate("Profile")} />
+        </Surface>
       ) : (
-        <Card>
+        <Surface style={{ gap: space.md }}>
           <DisciplinePicker
             value={discipline}
             onChange={(id) => {
@@ -1892,43 +1916,33 @@ function Performance({ navigation }: any) {
               setChecks({});
             }}
           />
-          <Chips
-            items={[
+          <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+            {[
               { id: "tested", name: "Tested single" },
               { id: "estimated", name: "Estimated 1RM" },
-            ]}
-            value={kind}
-            onChange={(k) => {
-              setKind(k);
-              setReps(k === "tested" ? "1" : "");
-            }}
-          />
-          <Field
-            label="Load lifted"
-            value={load}
-            onChange={setLoad}
-            keyboardType="decimal-pad"
-          />
-          <Chips
-            items={[
-              { id: "kg", name: "kg" },
-              { id: "lb", name: "lb" },
-            ]}
-            value={unit}
-            onChange={setUnit}
-          />
-          <Field
-            label="Repetitions · single = 1; estimate = 2–10"
-            value={reps}
-            onChange={setReps}
-            keyboardType="number-pad"
-          />
-          <Field
-            label="Performed on · YYYY-MM-DD"
-            value={date}
-            onChange={setDate}
-          />
-          <Label>MONTE STANDARD · {rule.variation}</Label>
+            ].map((k) => (
+              <Pill
+                key={k.id}
+                label={k.name}
+                selected={kind === k.id}
+                onPress={() => {
+                  setKind(k.id);
+                  setReps(k.id === "tested" ? "1" : "");
+                }}
+              />
+            ))}
+          </View>
+
+          <Field label="Load lifted" value={load} onChange={setLoad} keyboardType="decimal-pad" />
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Pill label="kg" selected={unit === "kg"} onPress={() => setUnit("kg")} />
+            <Pill label="lb" selected={unit === "lb"} onPress={() => setUnit("lb")} />
+          </View>
+
+          <Field label="Repetitions · single = 1; estimate = 2–10" value={reps} onChange={setReps} keyboardType="number-pad" />
+          <Field label="Performed on · YYYY-MM-DD" value={date} onChange={setDate} />
+
+          <Overline>MONTE STANDARD · {rule.variation}</Overline>
           {rule.checks.map((c: any) => (
             <Check
               key={c.id}
@@ -1937,13 +1951,14 @@ function Performance({ navigation }: any) {
               text={c.text}
             />
           ))}
-          <Body>
-            Uses your saved profile snapshot: {profile.bodyweight}{" "}
-            {profile.unit}. Updating your profile cannot fabricate a
-            new achievement.
-          </Body>
-          <Button
-            title={onDevice ? "Save performance on this device" : "Submit performance"}
+
+          <Caption>
+            Uses your saved profile snapshot: {profile.bodyweight} {profile.unit}. Updating your profile cannot fabricate
+            a new achievement.
+          </Caption>
+
+          <Action
+            label={onDevice ? "Save performance on this device" : "Submit performance"}
             busy={op.busy}
             onPress={() =>
               op.run(async () => {
@@ -1983,23 +1998,20 @@ function Performance({ navigation }: any) {
                   ageYears: p.ageYears,
                   variation: rule.variation,
                   equipment: rule.equipment[0],
-                  checks: Object.fromEntries(
-                    rule.checks.map((c: any) => [c.id, !!checks[c.id]]),
-                  ),
+                  checks: Object.fromEntries(rule.checks.map((c: any) => [c.id, !!checks[c.id]])),
                 });
                 await a.refresh();
-                op.setMessage(
-                  "Performance recorded. See history for its server assessment.",
-                );
+                op.setMessage("Performance recorded. See history for its server assessment.");
                 setLoad("");
                 setChecks({});
               })
             }
           />
-        </Card>
+        </Surface>
       )}
-      {op.message && <Notice text={op.message} />}
-    </Screen>
+
+      {op.message && <Caption>{op.message}</Caption>}
+    </ScreenV2>
   );
 }
 function DisciplinePicker({
@@ -2083,25 +2095,31 @@ function Discipline({ route, navigation }: any) {
     d = disciplines.find((x) => x.id === id)!,
     card = a.me?.disciplines?.find((x: any) => x.discipline === id),
     rule = card?.rulebook || ruleFor(id);
+  const approved = !!card?.modelApproved && !!card?.ruleApproved;
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="DISCIPLINE RANK"
-        title={d.name}
-        subtitle="Independent performance. Versioned standards."
-      />
-      {!card?.modelApproved || !card?.ruleApproved ? (
-        <Notice text="DRAFT — NOT OFFICIAL. No approved thresholds are available for this discipline. No official MONTE Climb Scale percentage is shown." />
+    <ScreenV2>
+      <SectionHead label="DISCIPLINE RANK" />
+      <Hero>{d.name}</Hero>
+      <Caption>Independent performance. Versioned standards.</Caption>
+
+      {!approved ? (
+        <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+          <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+          <Body>
+            No approved thresholds are available for this discipline. No official MONTE Climb Scale percentage is shown.
+          </Body>
+        </Surface>
       ) : null}
+
       {!a.me && (
-        <Card>
-          <Label>ON THIS DEVICE · NO ACCOUNT</Label>
+        <Surface style={{ gap: space.sm }}>
+          <Overline>ON THIS DEVICE · NO ACCOUNT</Overline>
           {(() => {
             const mine = a.strength.performances.filter((p) => p.data.discipline === id);
             const best = heaviest(mine, id);
             return (
               <>
-                <Text style={s.title}>{best ? loadLabel(best) : "Nothing logged yet"}</Text>
+                <Heading>{best ? loadLabel(best) : "Nothing logged yet"}</Heading>
                 <Body>
                   {best
                     ? `Heaviest of ${mine.length} logged ${mine.length === 1 ? "performance" : "performances"} (${best.data.performedOn}). ${best.assessment.explanation}`
@@ -2110,14 +2128,12 @@ function Discipline({ route, navigation }: any) {
               </>
             );
           })()}
-          <Button title="See the nine ranks" secondary onPress={() => navigation.navigate("Ranks")} />
-        </Card>
+          <Action label="See the nine ranks" variant="secondary" onPress={() => navigation.navigate("Ranks")} />
+        </Surface>
       )}
-      <NextStep
-        compact
-        next={a.nextAction}
-        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
-      />
+
+      <NextStep compact next={a.nextAction} onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))} />
+
       <DisciplineScorecard
         discipline={d.name}
         standardsStatus={modelFor(id)?.status === "approved" && rule.status === "approved" ? "approved" : "draft"}
@@ -2127,73 +2143,54 @@ function Discipline({ route, navigation }: any) {
           .map((p) => ({ load: p.data.load, unit: p.data.unit, reps: p.data.reps, resultType: p.data.resultType, performedOn: p.data.performedOn }))}
         onLog={() => navigation.navigate("Performance")}
       />
-      <Card>
-        <Label>RELATED TRAINING ANIMATION</Label>
-        <Button
-          title="Open related exercise"
-          secondary
+
+      <Surface style={{ gap: space.sm }}>
+        <Overline>RELATED TRAINING ANIMATION</Overline>
+        <Action
+          label="Open related exercise"
+          variant="secondary"
           onPress={() =>
             navigation.navigate("Exercise", {
-              id: (
-                {
-                  squat: "back-squat",
-                  bench: "bench-press",
-                  deadlift: "deadlift",
-                  curl: "barbell-curl",
-                } as Record<string, string>
-              )[id],
+              id: ({ squat: "back-squat", bench: "bench-press", deadlift: "deadlift", curl: "barbell-curl" } as Record<string, string>)[id],
             })
           }
         />
-        <Text style={v.subtle}>
+        <Caption>
           {id === "curl"
             ? "A standard barbell curl animation does not demonstrate or satisfy the Strict Biceps Curl standard."
             : "A training animation is not evidence of a qualifying performance."}
-        </Text>
-      </Card>
+        </Caption>
+      </Surface>
+
       {(a.me ? ["verified", "provisional"] : []).map((kind) => (
-        <Card key={kind}>
-          <Label>
-            {kind === "verified"
-              ? "MONTE VERIFIED"
-              : "PROVISIONAL · SELF-REPORTED"}
-          </Label>
-          <Text style={s.title}>
-            {card?.[kind]?.rankId
-              ? rankNames[card[kind].rankId]
-              : "No rank earned"}
-          </Text>
-          <Body>
-            {card?.[kind]?.explanation ||
-              "Qualifying performance and the required approvals are necessary."}
-          </Body>
-          {card?.modelApproved &&
-            card?.ruleApproved &&
-            Number.isFinite(card?.[kind]?.progress) && (
-              <Body>
-                MONTE Climb Scale: {card[kind].progress}% · server-calculated
-              </Body>
-            )}
-        </Card>
+        <Surface key={kind} style={{ gap: space.xs }}>
+          <Overline>{kind === "verified" ? "MONTE VERIFIED" : "PROVISIONAL · SELF-REPORTED"}</Overline>
+          <Heading style={{ fontSize: 17 }}>
+            {card?.[kind]?.rankId ? rankNames[card[kind].rankId] : "No rank earned"}
+          </Heading>
+          <Body>{card?.[kind]?.explanation || "Qualifying performance and the required approvals are necessary."}</Body>
+          {card?.modelApproved && card?.ruleApproved && Number.isFinite(card?.[kind]?.progress) && (
+            <Caption>MONTE Climb Scale: {card[kind].progress}% · server-calculated</Caption>
+          )}
+        </Surface>
       ))}
-      <Card>
-        <Label>MONTE STANDARD</Label>
+
+      <Surface style={{ gap: space.xs }}>
+        <Overline>MONTE STANDARD</Overline>
         <Body>
-          Rank order: Debitan · Bati · Solid · Fò · Avanse · Mèt · Chanpyon ·
-          Titan · Lejand. Each discipline is independent.
+          Rank order: Debitan · Bati · Solid · Fò · Avanse · Mèt · Chanpyon · Titan · Lejand. Each discipline is
+          independent.
         </Body>
-        <Text style={s.heading}>{rule.variation}</Text>
-        <Text style={s.small}>{rule.id}</Text>
+        <Heading style={{ fontSize: 16 }}>{rule.variation}</Heading>
+        <Caption>{rule.id}</Caption>
         {rule.checks.map((c: any) => (
           <Body key={c.id}>• {c.text}</Body>
         ))}
-      </Card>
-      <Notice text={rule.safety} />
-      <Button
-        title="Log a performance"
-        onPress={() => navigation.navigate("Performance")}
-      />
-    </Screen>
+      </Surface>
+
+      <Caption>{rule.safety}</Caption>
+      <Action label="Log a performance" onPress={() => navigation.navigate("Performance")} />
+    </ScreenV2>
   );
 }
 function Profile() {
@@ -2205,54 +2202,45 @@ function Profile() {
     [unit, setUnit] = useState(p?.unit || "kg"),
     [category, setCategory] = useState(p?.sexCategory || "unclassified");
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="PROFILE SNAPSHOT"
-        title="Your reference details."
-        subtitle="Only collect what a discipline methodology needs. Existing records retain their original snapshot."
-      />
-      <Card>
-        <Field
-          label="Bodyweight"
-          value={weight}
-          onChange={setWeight}
-          keyboardType="decimal-pad"
-        />
-        <Chips
-          items={[
-            { id: "kg", name: "kg" },
-            { id: "lb", name: "lb" },
-          ]}
-          value={unit}
-          onChange={setUnit}
-        />
-        <Field
-          label="Age · supported range 18–100"
-          value={age}
-          onChange={setAge}
-          keyboardType="number-pad"
-        />
-        <Label>REFERENCE CATEGORY</Label>
-        <Chips
-          items={[
+    <ScreenV2>
+      <SectionHead label="PROFILE SNAPSHOT" />
+      <Hero>Your reference details.</Hero>
+      <Body>
+        Only what a discipline methodology needs. Existing records keep their original snapshot.
+      </Body>
+
+      <Surface style={{ gap: space.md }}>
+        <Field label="Bodyweight" value={weight} onChange={setWeight} keyboardType="decimal-pad" />
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Pill label="kg" selected={unit === "kg"} onPress={() => setUnit("kg")} />
+          <Pill label="lb" selected={unit === "lb"} onPress={() => setUnit("lb")} />
+        </View>
+
+        <Field label="Age · supported range 18–100" value={age} onChange={setAge} keyboardType="number-pad" />
+
+        <Overline>REFERENCE CATEGORY</Overline>
+        <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+          {[
             { id: "unclassified", name: "Unclassified" },
             { id: "female", name: "Female reference" },
             { id: "male", name: "Male reference" },
-          ]}
-          value={category}
-          onChange={setCategory}
-        />
-        <Body>
-          Software limits are not proof that a standard has been validated for
-          your category.
-        </Body>
+          ].map((c) => (
+            <Pill key={c.id} label={c.name} selected={category === c.id} onPress={() => setCategory(c.id)} />
+          ))}
+        </View>
+
+        <Caption>
+          Software limits are not proof that a standard has been validated for your category.
+        </Caption>
         {!a.me && (
-          <Body>
-            No account connected: this snapshot stays on this device (not encrypted by MONTE WO) and is attached to performances you log here.
-          </Body>
+          <Caption>
+            No account connected: this snapshot stays on this device (not encrypted by MONTE WO) and is attached to
+            performances you log here.
+          </Caption>
         )}
-        <Button
-          title={a.me ? "Save profile revision" : "Save on this device"}
+
+        <Action
+          label={a.me ? "Save profile revision" : "Save on this device"}
           busy={op.busy}
           onPress={() =>
             op.run(async () => {
@@ -2280,89 +2268,65 @@ function Profile() {
                 reason: "Athlete updated profile in MONTE WO app.",
               });
               await a.refresh();
-              op.setMessage(
-                "Profile revision saved. No rank was awarded by this change.",
-              );
+              op.setMessage("Profile revision saved. No rank was awarded by this change.");
             })
           }
         />
-        {op.message && <Notice text={op.message} />}
-      </Card>
-    </Screen>
+        {op.message && <Caption>{op.message}</Caption>}
+      </Surface>
+    </ScreenV2>
   );
 }
+
 function Account({ navigation }: any) {
   const a = useApp(),
     op = useOperation();
   return (
-    <Screen>
-      <PageHeader eyebrow="YOUR ACCOUNT" title="Private by default." />
+    <ScreenV2>
+      <SectionHead label="YOUR ACCOUNT" />
+      <Hero>Private by default.</Hero>
+
       {!a.me ? (
         <>
-          <Card>
-            <Label>WORKS ON THIS DEVICE · NO ACCOUNT NEEDED</Label>
+          <Surface style={{ gap: space.sm }}>
+            <Overline>WORKS ON THIS DEVICE · NO ACCOUNT NEEDED</Overline>
             <Body>
-              Workouts, performances, the exercise library, the muscle map and the nine-rank MONTE Climb Scale all work here without signing in. Records stay on this device.
+              Workouts, performances, the exercise library, the muscle map and the nine-rank MONTE Climb Scale all work
+              here without signing in. Records stay on this device.
             </Body>
             <Body>
               {a.strength.profile
                 ? `Device profile: ${a.strength.profile.bodyweight} ${a.strength.profile.unit} · ${a.strength.profile.ageYears} y · ${a.strength.profile.sexCategory}`
                 : "No device profile yet (needed to log a performance)."}
             </Body>
-            <Button title={a.strength.profile ? "Edit device profile" : "Create device profile"} onPress={() => navigation.navigate("Profile")} />
-            <Button title="The nine ranks" secondary onPress={() => navigation.navigate("Ranks")} />
-          </Card>
+            <Action label={a.strength.profile ? "Edit device profile" : "Create device profile"} onPress={() => navigation.navigate("Profile")} />
+            <Action label="The nine ranks" variant="secondary" onPress={() => navigation.navigate("Ranks")} />
+          </Surface>
           <SignInCard navigation={navigation} />
         </>
       ) : (
-        <Card>
-          <Label>CONNECTED ACCOUNT</Label>
+        <Surface style={{ gap: space.sm }}>
+          <Overline>CONNECTED ACCOUNT</Overline>
           <Body>Role: {a.me.actor.role}</Body>
-          <Button
-            title="Edit profile"
-            onPress={() => navigation.navigate("Profile")}
-          />
+          <Action label="Edit profile" onPress={() => navigation.navigate("Profile")} />
           {["reviewer", "admin"].includes(a.me.actor.role) && (
-            <Button
-              title="Verification queue"
-              secondary
-              onPress={() => navigation.navigate("Reviews")}
-            />
+            <Action label="Verification queue" variant="secondary" onPress={() => navigation.navigate("Reviews")} />
           )}
-          <Button
-            title="Refresh private data"
-            secondary
-            busy={a.loading}
-            onPress={a.refresh}
-          />
-          <Button
-            title="Sign out"
-            secondary
-            busy={op.busy}
-            onPress={() => op.run(a.logout)}
-          />
-        </Card>
+          <Action label="Refresh private data" variant="secondary" busy={a.loading} onPress={a.refresh} />
+          <Action label="Sign out" variant="secondary" busy={op.busy} onPress={() => op.run(a.logout)} />
+        </Surface>
       )}
-      <Card>
-        <Label>YOUR DATA, YOUR CHOICE</Label>
+
+      <Surface style={{ gap: space.sm }}>
+        <Overline>YOUR DATA, YOUR CHOICE</Overline>
         <Body>
-          Private training records and evidence are not public leaderboard
-          entries. No social publishing is enabled.
+          Private training records and evidence are not public leaderboard entries. No social publishing is enabled.
         </Body>
-        <Button
-          title="Privacy policy"
-          secondary
-          onPress={() => legal("/privacy/")}
-        />
-        <Button
-          title="Terms of use"
-          secondary
-          onPress={() => legal("/terms/")}
-        />
-        <Button
-          title="Request account deletion"
-          danger
-          secondary
+        <Action label="Privacy policy" variant="secondary" onPress={() => legal("/privacy/")} />
+        <Action label="Terms of use" variant="secondary" onPress={() => legal("/terms/")} />
+        <Action
+          label="Request account deletion"
+          variant="secondary"
           disabled={!a.me}
           busy={op.busy}
           onPress={() =>
@@ -2371,29 +2335,22 @@ function Account({ navigation }: any) {
               "This submits a tracked request for operator processing. It does not claim immediate erasure of records or backups.",
               () =>
                 op.run(async () => {
-                  const r = await post("/account/deletion-request", {
-                    confirm: "DELETE MY ACCOUNT",
-                  });
+                  const r = await post("/account/deletion-request", { confirm: "DELETE MY ACCOUNT" });
                   op.setMessage(r.message + " Reference: " + r.id);
                 }),
             )
           }
         />
-        {op.message && <Notice text={op.message} />}
-      </Card>
-      <Card>
-        <Label>VITAFLEX BUSINESS GROUP</Label>
-        <Body>MONTE WO {Constants.expoConfig?.version || "1.0.0"} · pre-release test build</Body>
-        <Body>{a.status}</Body>
-        <Button
-          title="Contact support"
-          secondary
-          onPress={() =>
-            Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com")
-          }
-        />
-      </Card>
-    </Screen>
+        {op.message && <Caption>{op.message}</Caption>}
+      </Surface>
+
+      <Surface style={{ gap: space.xs }}>
+        <Overline>VITAFLEX BUSINESS GROUP</Overline>
+        <Caption>MONTE WO {Constants.expoConfig?.version || "1.0.0"} · pre-release test build</Caption>
+        <Caption>{a.status}</Caption>
+        <Action label="Contact support" variant="secondary" onPress={() => Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com")} />
+      </Surface>
+    </ScreenV2>
   );
 }
 function Reviews({ navigation }: any) {

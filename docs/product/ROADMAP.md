@@ -31,7 +31,7 @@ verified-performance submissions per 100 athletes; 4-week retention of athletes 
 
 | # | Item | Impact | Effort | Success criterion |
 | --- | --- | --- | --- | --- |
-| 9 | Migrate **History, Ranks, Discipline, Profile** to the design system | 4 | M | One visual language everywhere; old `Notice`-heavy screens retired |
+| 9 | ~~Migrate History, Ranks, Discipline, Profile to the design system~~ **PARTIAL** — Ranks, Discipline, Profile, Account (Profile tab), Performance migrated | 4 | M | 5 screens use `ScreenV2` + primitives; Welcome, Library, Reviews, Review, Exercise, MuscleMap and the account-archive screen still v1 |
 | 10 | ~~Goal setting that is a commitment, not a badge~~ **SHIPPED** — `shared/goals.js` + `Goals.tsx` | 5 | M | ✅ 13 engine tests; target must exceed your logged best; progress bounded to 100%; no deadline, streak or points |
 | 11 | **Session templates** built from your own history ("repeat last Tuesday") | 4 | S | ≥30% of sessions start from a template |
 | 12 | **Wearable-free rest timer that survives backgrounding** (local notification) | 3 | S | Timer fires while the app is backgrounded |
