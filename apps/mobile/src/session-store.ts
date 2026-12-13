@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
 import { restoreSession, LIVE_SESSION_VERSION, type LiveSession } from "../../../shared/live-session.js";
 import { createQueueState, enqueue, SYNC_VERSION, type SyncState } from "../../../shared/sync-queue.js";
+import { restoreGoals, type Goal } from "../../../shared/goals.js";
 
 const LIVE_KEY = "montewo.live-session.v1";
 const QUEUE_KEY = "montewo.sync-queue.v1";
@@ -55,6 +56,25 @@ export const liveSessionStore = {
   },
   async clear() {
     await removeKey(LIVE_KEY);
+  },
+};
+
+/** Goals live on the device next to the session, under the same driver and the same failure behaviour. */
+export const GOALS_KEY = "montewo.goals.v1";
+
+export const goalsStore = {
+  async load(): Promise<Goal[]> {
+    const text = await readText(GOALS_KEY);
+    if (text === null) return [];
+    try {
+      return restoreGoals(JSON.parse(text));
+    } catch {
+      // Corrupt data is discarded rather than rendered as broken commitment cards.
+      return [];
+    }
+  },
+  async save(goals: Goal[]) {
+    await writeText(GOALS_KEY, JSON.stringify(goals));
   },
 };
 

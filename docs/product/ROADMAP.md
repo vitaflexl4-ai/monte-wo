@@ -32,7 +32,7 @@ verified-performance submissions per 100 athletes; 4-week retention of athletes 
 | # | Item | Impact | Effort | Success criterion |
 | --- | --- | --- | --- | --- |
 | 9 | Migrate **History, Ranks, Discipline, Profile** to the design system | 4 | M | One visual language everywhere; old `Notice`-heavy screens retired |
-| 10 | **Goal setting that is a commitment, not a badge**: pick a target load for one lift *you* already hold, with an honest progress bar against your own record | 5 | M | Athletes set ≥1 goal; goals are editable and never auto-"achieved" |
+| 10 | ~~Goal setting that is a commitment, not a badge~~ **SHIPPED** — `shared/goals.js` + `Goals.tsx` | 5 | M | ✅ 13 engine tests; target must exceed your logged best; progress bounded to 100%; no deadline, streak or points |
 | 11 | **Session templates** built from your own history ("repeat last Tuesday") | 4 | S | ≥30% of sessions start from a template |
 | 12 | **Wearable-free rest timer that survives backgrounding** (local notification) | 3 | S | Timer fires while the app is backgrounded |
 | 13 | **Evidence capture flow**: record → attach to a performance → submit for review, with the DRAFT lock shown honestly | 5 | L | First reviewed performance in a pilot device |
@@ -108,3 +108,25 @@ Those four would have shipped. That is the argument for executing journeys rathe
 
 Suites at this commit: unit **357/357**, native 11/11, native-api 6/6, agent-api 12/12, agent-mcp 6/6, webapp 7/7,
 dashboard 9/9, `tsc --noEmit` clean, `npm run build` deterministic, `check:webapp` matches (86 files).
+
+---
+
+## P1 item 10 — goals, shipped
+
+Goals are a **commitment**, not a badge. `shared/goals.js` (pure, zero imports, 13 tests) plus `apps/mobile/src/Goals.tsx`
+and `montewo.goals.v1` on the device.
+
+The rules that make it honest, each enforced by a test:
+
+| Rule | Why |
+| --- | --- |
+| A goal needs a lift you have **already logged** | No invented starting point. `no-history-for-exercise` |
+| The target must be **above your logged best** | A number you already hit is a record, not a goal. `target-already-met` |
+| Progress is computed **only** from saved sets | No estimates, no projections, no predicted dates |
+| Progress is **bounded to 100%** | 130% would read as a score |
+| Meeting a goal never claims a rank | "Met by a saved training set. A rank still requires a reviewed performance." |
+| No deadline, streak, points or reminder | The object's keys are `id, exerciseId, targetG, startG, createdAt` — asserted |
+| A goal **below your best is allowed** | An athlete returning from injury may set a conservative number; refusing it would be the app telling them their commitment is wrong |
+
+An empty history reports **"No set logged for this lift yet"**, never 0% — a goal must not look failed because nothing
+has been measured.

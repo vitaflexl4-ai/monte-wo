@@ -22,6 +22,8 @@ import {
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { hasEntered, markEntered } from "./src/entered";
+import { Goals } from "./src/Goals";
+import { goalsStore } from "./src/session-store";
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -1189,14 +1191,22 @@ function TrendsHost({ navigation }: any) {
       <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />
       {/* The account-inspection surface lives one tap from here: it is where a device workout can be copied to a
           signed-in account, which the Progress tab deliberately never does on its own. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open account history"
-        onPress={() => navigation.navigate("AccountArchive")}
-        style={{ paddingHorizontal: 20, paddingBottom: 24, paddingTop: 4 }}
-      >
-        <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Account history & copies</Text>
-      </Pressable>
+      <View style={{ paddingHorizontal: 20, paddingBottom: 24, paddingTop: 4, gap: 10 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open goals"
+          onPress={() => navigation.navigate("Goals")}
+        >
+          <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Goals — commitments you set</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open account history"
+          onPress={() => navigation.navigate("AccountArchive")}
+        >
+          <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Account history & copies</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -1427,6 +1437,29 @@ function AccountArchive({ navigation }: any) {
       {op.message && <Notice text={op.message} error />}
     </Screen>
   );
+}
+
+function GoalsHost({ navigation }: any) {
+  const a = useApp();
+  const [goals, setGoals] = React.useState<any[]>([]);
+  const [loaded, setLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let alive = true;
+    goalsStore.load().then((g) => { if (alive) { setGoals(g); setLoaded(true); } }).catch(() => { if (alive) setLoaded(true); });
+    return () => { alive = false; };
+  }, []);
+
+  const nameOf = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    for (const e of a.exerciseCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog, a.exerciseCatalog]);
+
+  // Nothing is rendered until the device record is read, so a goal never flashes as missing.
+  if (!loaded) return <Screen><ActivityIndicator color={P.accent} /></Screen>;
+  return <Goals api={{ history: a.localWorkouts, goals }} nameOf={nameOf} onSave={(next) => goalsStore.save(next)} />;
 }
 
 function Library({ navigation, route }: any) {
@@ -2732,6 +2765,11 @@ export default function App() {
                     name="Profile"
                     component={Profile}
                     options={{ title: "Athlete profile" }}
+                  />
+                  <Stack.Screen
+                    name="Goals"
+                    component={GoalsHost}
+                    options={{ title: "Goals" }}
                   />
                   <Stack.Screen
                     name="AccountArchive"

@@ -213,7 +213,20 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   const svg = w.document.querySelector('svg');
   assert.ok(svg, 'a chart is rendered as SVG');
 
-  // 10. The design system is actually applied, not just imported: the theme's ink background and the brand action
+  // 10. Goals: reachable from Progress, and honest about what it is.
+  await ui.fire(ui.withName('button', /^Open goals$/)[0], 'Open goals');
+  await wait(600);
+  const goalsText = ui.text();
+  assert.match(goalsText, /A COMMITMENT, NOT A BADGE/i, 'the goals screen loads');
+  assert.match(goalsText, /It is not a rank/i, 'it says plainly that a goal is not a rank');
+  assert.match(goalsText, /measured against sets you have already logged/i);
+  assert.match(goalsText, /Pick a number\. Earn it honestly\./);
+  assert.match(goalsText, /No goals yet/, 'the honest empty state, not a fabricated goal');
+  // Scope the banned-mechanic check to the goals copy: Home legitimately says "not a streak" while refusing one.
+  const goalsOnly = goalsText.slice(goalsText.indexOf('A COMMITMENT, NOT A BADGE'));
+  assert.doesNotMatch(goalsOnly, /XP\b|badge unlocked|daily quest|points? earned|streak/i);
+
+  // 11. The design system is actually applied, not just imported: the theme's ink background and the brand action
   // colour resolve through real CSS. This is the check a screenshot would otherwise be needed for.
   // Walk the tree for the first element that actually paints the theme background.
   const paints = (el) => {
@@ -228,7 +241,7 @@ test('journey: onboarding → log a set → reload keeps it → honest debrief �
   const rules = [...w.document.styleSheets].reduce((n, sh) => n + (sh.cssRules?.length || 0), 0);
   assert.ok(rules > 100, `the stylesheet compiled (${rules} rules)`);
 
-  // 11. Nothing threw during the whole journey.
+  // 12. Nothing threw during the whole journey.
   if (process.env.JOURNEY_HALT === '1') { console.error('HALT BEFORE FINAL ASSERT'); throw new Error('halt'); }
   assert.deepEqual(errors, [], 'no unexpected console errors');
 });

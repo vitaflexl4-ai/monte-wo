@@ -178,5 +178,6 @@
   "shared/rank-honesty.js": "0def02eec35ce30e2d57e329838e904bb4efb1f51fe984e93ce49c1ba280ba8d",
   "shared/live-session.js": "f972bc325369762db8a6f86246848dddd352f7b186e580ee2e764cc57e6522af",
   "shared/sync-queue.js": "cf830e912482826c901c03aa7bec0895114e6e847ab91f02c5b369cb01d8f24f",
-  "shared/trends.js": "402e3f81a2ae34b12c933befe56bf7098d09eacc934f0c93f7e4728afd8c3cb0"
+  "shared/trends.js": "402e3f81a2ae34b12c933befe56bf7098d09eacc934f0c93f7e4728afd8c3cb0",
+  "shared/goals.js": "7b915d5d259b9b005641724c3cbdd83f5b62d2afa741f58addcecc4e10e28dc5"
 }
