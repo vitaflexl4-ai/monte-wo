@@ -16,9 +16,9 @@ import {
   Linking,
   Platform,
   ActivityIndicator,
-  ImageBackground,
   StyleSheet,
   ScrollView,
+  TextInput,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { hasEntered, markEntered } from "./src/entered";
@@ -95,7 +95,7 @@ import {
   Notice,
 } from "./src/ui";
 
-import { Brand, Glow, LiftGlyph, rankArt, WelcomeShade } from "./src/art";
+import { Brand, Glow, LiftGlyph, rankArt } from "./src/art";
 import {
   fetchPublicCatalog,
   mediaUri,
@@ -138,6 +138,7 @@ import { liveSessionStore, syncQueueStore } from "./src/session-store";
 import { LiveTrain } from "./src/LiveTrain";
 import { Trends } from "./src/Trends";
 import { HomeV2 } from "./src/HomeV2";
+import { WelcomeV2 } from "./src/WelcomeV2";
 import { Debrief } from "./src/Debrief";
 import { HeadProvider, V2Header, ScreenV2, useV2Head, type Head } from "./src/ScreenV2";
 import { palette as P, space as SP } from "./src/theme";
@@ -154,6 +155,7 @@ import {
   Surface,
   space,
   radius,
+  typography as V2Typography,
 } from "./src/design";
 import { drain, queueStatus } from "../../shared/sync-queue.js";
 import { sessionSummary } from "../../shared/live-session.js";
@@ -697,47 +699,9 @@ function Welcome({ navigation }: any) {
     navigation.replace("Main");
   };
   return (
-    <SafeAreaView
-      style={[v.welcome, { width: "100%", maxWidth: 500, alignSelf: "center" }]}
-    >
-      <ImageBackground
-        source={require("./assets/training-hero.jpg")}
-        style={v.welcomeArt}
-        imageStyle={{ opacity: 0.8, width: "100%", height: "100%" }}
-      >
-        <WelcomeShade />
-      </ImageBackground>
-      <Screen transparent>
-        <View style={v.welcomeInner}>
-          <Brand large />
-          <View style={v.welcomeCopy}>
-            <Text style={v.welcomeTitle}>
-              Your Strength.{"\n"}Your Next Level.
-            </Text>
-            <Body style={{ fontSize: 14, color: "#b9cde1", maxWidth: 260 }}>
-              Track your lifts. Build your discipline. Prove your progress.
-            </Body>
-            <View style={{ gap: 12, marginTop: 14 }}>
-              <Button
-                title="Get Started"
-                onPress={enter}
-              />
-              <Button
-                title="Sign In"
-                secondary
-                onPress={() => navigation.navigate("SignIn")}
-              />
-            </View>
-            <Text style={[v.subtle, { textAlign: "center", marginTop: 3 }]}>
-              Explore the app without an account.
-            </Text>
-            <Text style={[v.tagline, { marginTop: 22 }]}>
-              Leve. Klase. Monte Wo.
-            </Text>
-          </View>
-        </View>
-      </Screen>
-    </SafeAreaView>
+    <V2ScreenHost>
+      <WelcomeV2 onStart={enter} onSignIn={() => navigation.navigate("SignIn")} />
+    </V2ScreenHost>
   );
 }
 function RankLadder({ strip = false, onPress }: { strip?: boolean; onPress?: () => void }) {
@@ -896,239 +860,140 @@ function Ranks({ navigation }: any) {
 }
 
 function MuscleMap({ navigation }: any) {
-  const a = useApp(),
-    [selected, setSelected] = useState<string | null>(null),
-    [view, setView] = useState<BodyView>("f");
+  const a = useApp(), [selected, setSelected] = useState<string | null>(null), [view, setView] = useState<BodyView>("f");
   const region = premiumMap.regions.find((r) => r.id === selected),
     group = a.exerciseCatalog.groups.find((g) => g.id === selected),
-    count = a.exerciseCatalog.exercises.filter(
-      (e) => e.group === selected,
-    ).length;
+    count = a.exerciseCatalog.exercises.filter((e) => e.group === selected).length;
   const select = (event: MuscleSelection) => {
     setSelected(event.muscle);
-    if (Platform.OS === "web")
-      window.dispatchEvent(new CustomEvent("muscleselect", { detail: event }));
+    if (Platform.OS === "web") window.dispatchEvent(new CustomEvent("muscleselect", { detail: event }));
   };
-  const changeView = (id: string) => {
-    setView(id === "back" ? "b" : "f");
-    setSelected(null);
+  const changeView = (id: string) => { setView(id === "back" ? "b" : "f"); setSelected(null); };
+  const selectGroup = (id: string) => {
+    if (id === "back") setView("b");
+    else if (id === "chest") setView("f");
+    setSelected(id);
+    if (["arms", "legs", "core", "chest", "back"].includes(id)) {
+      const nextView = id === "back" ? "b" : id === "chest" ? "f" : view;
+      if (Platform.OS === "web") window.dispatchEvent(new CustomEvent("muscleselect", { detail: selectionFor(id as MuscleRegion, nextView) }));
+    }
   };
+  useV2Head({ title: "Muscle map", eyebrow: "EXPLORE YOUR MOVEMENT", subtitle: "Choose a region. Find your next movement." });
   return (
-    <Screen wide>
-      <View style={s.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label>EXPLORE YOUR MOVEMENT</Label>
-          <Title>Muscle map</Title>
-          <Body>Choose a region. Find your next movement.</Body>
-        </View>
-        <View style={v.pill}>
-          <Text style={v.pillText}>VISUAL PREVIEW</Text>
-        </View>
-      </View>
-      <View style={{ alignItems: "center" }}>
-        <Chips
-          items={[
-            { id: "front", name: "Front view" },
-            { id: "back", name: "Back view" },
-          ]}
-          value={view === "f" ? "front" : "back"}
-          onChange={changeView}
-        />
-      </View>
-      <Card style={{ padding: 14, borderRadius: 20, borderColor: "#214a78" }}>
-        <PremiumMuscleMap
-          view={view}
-          selected={region && region.paths[view] ? region.id : null}
-          onSelect={select}
-        />
-      </Card>
-      <Card>
-        <View style={s.row}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityLiveRegion="polite" style={v.subheading}>
-              {group?.name || "Select a muscle region"}
-            </Text>
-            <Text style={v.subtle}>
-              {selected
-                ? count + " exercises in the current catalog"
-                : "Tap the avatar or a region card to begin."}
-            </Text>
-            {region && (
-              <Text style={{ fontSize: 11, color: region.color }}>
-                Example palette: {rankNames[region.tierId]} · not an earned rank
-              </Text>
-            )}
+    <V2ScreenHost>
+      <ScreenV2 maxWidth={1040}>
+        <Surface style={{ gap: space.md }}>
+          <SectionHead label="VISUAL PREVIEW · NOT AN ACHIEVEMENT" />
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: space.sm }}>
+            <Pill label="Front view" selected={view === "f"} onPress={() => changeView("front")} />
+            <Pill label="Back view" selected={view === "b"} onPress={() => changeView("back")} />
           </View>
-          <Button
-            title="Explore →"
-            disabled={!selected}
-            onPress={() =>
-              navigation.popTo("Main", {
-                screen: "Library",
-                params: { group: selected, source: "all" },
-              })
-            }
-          />
+          <PremiumMuscleMap view={view} selected={region && region.paths[view] ? region.id : null} onSelect={select} />
+          <View style={{ gap: space.xs }}>
+            <Heading>{group?.name || "Select a muscle region"}</Heading>
+            <Caption>{selected ? `${count} exercises in the current catalog` : "Tap the avatar or a region card to begin."}</Caption>
+            {region ? <Caption style={{ color: P.textMuted }}>Example palette: {rankNames[region.tierId]} · not an earned rank</Caption> : null}
+            <Action label="Explore →" disabled={!selected} onPress={() => navigation.popTo("Main", { screen: "Library", params: { group: selected, source: "all" } })} />
+          </View>
+        </Surface>
+        <View style={{ gap: space.sm }}>
+          <SectionHead label="ALL EXERCISE GROUPS" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {a.exerciseCatalog.groups.map((item) => <Pill key={item.id} label={item.name} selected={selected === item.id} onPress={() => selectGroup(item.id)} />)}
+          </View>
         </View>
-      </Card>
-      <Text style={v.sectionTitle}>All exercise groups</Text>
-      <Chips
-        items={a.exerciseCatalog.groups}
-        value={selected || ""}
-        onChange={(id) => {
-          if (id === "back") setView("b");
-          else if (id === "chest") setView("f");
-          setSelected(id);
-          if (["arms", "legs", "core", "chest", "back"].includes(id)) {
-            const nextView = id === "back" ? "b" : id === "chest" ? "f" : view;
-            if (Platform.OS === "web")
-              window.dispatchEvent(
-                new CustomEvent("muscleselect", {
-                  detail: selectionFor(id as MuscleRegion, nextView),
-                }),
-              );
-          }
-        }}
-      />
-      <Notice text="Example tiers from the premium design—not your achievements. Muscle regions do not award ranks. Your four Discipline Ranks still require qualifying performances under approved standards." />
-      <RankLadder strip />
-      <Text style={[v.tagline, { marginBottom: 8 }]}>
-        9 RANKS · 5 MUSCLE REGIONS · 4 DISCIPLINES
-      </Text>
-      <Text style={v.subtle}>
-        Imported SVG targets from main · {premiumMap.source.commit.slice(0, 7)}.
-        Schematic navigation artwork, not exercise-form instruction.
-      </Text>
-    </Screen>
+        <Surface>
+          <Body>Example tiers from the premium design—not your achievements. Muscle regions do not award ranks. Your four Discipline Ranks still require qualifying performances under approved standards.</Body>
+        </Surface>
+        <RankLadder strip />
+        <Caption style={{ textAlign: "center" }}>9 RANKS · 5 MUSCLE REGIONS · 4 DISCIPLINES</Caption>
+        <Caption>Imported SVG targets from main · {premiumMap.source.commit.slice(0, 7)}. Schematic navigation artwork, not exercise-form instruction.</Caption>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 function Notifications() {
+  useV2Head({ title: "A quieter kind of focus.", eyebrow: "NOTIFICATIONS" });
   return (
-    <Screen>
-      <PageHeader eyebrow="NOTIFICATIONS" title="A quieter kind of focus." />
-      <Card>
-        <Bell size={32} color={C.cyan} />
-        <Text style={v.subheading}>No notification service connected.</Text>
-        <Body>
-          No invented activity, achievements or social notifications. Your
-          actual training record stays in History.
-        </Body>
-      </Card>
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        <Surface>
+          <Bell size={28} color={P.accent} />
+          <Heading>No notification service connected.</Heading>
+          <Body>No invented activity, achievements or social notifications. Your actual training record stays in History.</Body>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function Nutrition() {
+  useV2Head({ title: "Make room for recovery.", eyebrow: "FUEL YOUR TRAINING", subtitle: "Existing educational tools. No invented daily totals." });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="FUEL YOUR TRAINING"
-        title="Make room for recovery."
-        subtitle="Existing educational tools. No invented daily totals."
-      />
-      {[
-        ["protein", "Protein target"],
-        ["tdee", "Daily energy estimate"],
-        ["macros", "Macro planning"],
-      ].map(([id, name]) => (
-        <Pressable
-          key={id}
-          style={[s.card, s.row]}
-          accessibilityRole="button"
-          accessibilityLabel={"Open " + name}
-          onPress={() => legal("/tools/" + id + "/")}
-        >
-          <Utensils size={23} color={C.cyan} />
-          <View style={{ flex: 1 }}>
-            <Text style={v.sectionTitle}>{name}</Text>
-            <Body>Open the existing website calculator</Body>
-          </View>
-          <ArrowUpRight size={20} color={C.cyan} />
-        </Pressable>
-      ))}
-      <Card>
-        <ScanLine size={30} color={C.muted} />
-        <Text style={v.subheading}>Food scan</Text>
-        <Body>
-          Not connected. Camera-based food recognition and a synced food diary
-          are not available in this build. No macros are guessed from a photo.
-        </Body>
-      </Card>
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        {[
+          ["protein", "Protein target"],
+          ["tdee", "Daily energy estimate"],
+          ["macros", "Macro planning"],
+        ].map(([id, name]) => (
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={() => legal(`/tools/${id}/`)}>
+            <Surface style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <Utensils size={22} color={P.accent} />
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text style={[V2Typography.bodyStrong, { color: P.text }]}>{name}</Text>
+                <Caption>Open the existing website calculator</Caption>
+              </View>
+              <ArrowUpRight size={19} color={P.textMuted} />
+            </Surface>
+          </Pressable>
+        ))}
+        <Surface>
+          <ScanLine size={28} color={P.textMuted} />
+          <Heading>Food scan</Heading>
+          <Body>Not connected. Camera-based food recognition and a synced food diary are not available in this build. No macros are guessed from a photo.</Body>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function SignIn({ navigation }: any) {
-  const a = useApp(),
-    op = useOperation();
+  const a = useApp(), op = useOperation();
+  useV2Head({ title: "Your next chapter starts here.", eyebrow: "ONE ACCOUNT. EVERY PLATFORM.", subtitle: "Keep your training and performance history together." });
   return (
-    <Screen>
-      <View style={{ alignItems: "center", paddingVertical: 22 }}>
-        <Brand large />
-      </View>
-      <PageHeader
-        eyebrow="ONE ACCOUNT. EVERY PLATFORM."
-        title="Your next chapter starts here."
-        subtitle="Keep your training and performance history together."
-      />
-      <Card>
-        <View style={s.row}>
-          <LockKeyhole size={25} color={C.cyan} />
-          <View style={{ flex: 1 }}>
-            <Text style={v.sectionTitle}>Secure account access</Text>
-            <Text style={v.subtle}>
-              Your password stays with your identity provider.
-            </Text>
+    <V2ScreenHost>
+      <ScreenV2>
+        <View style={{ alignItems: "center", paddingVertical: space.md }}><Brand large /></View>
+        <Surface>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <LockKeyhole size={24} color={P.accent} />
+            <View style={{ flex: 1, gap: space.xs }}>
+              <Heading>Secure account access</Heading>
+              <Caption>Your password stays with your identity provider.</Caption>
+            </View>
           </View>
-        </View>
-        <Button
-          title="Continue to secure sign-in"
-          busy={op.busy}
-          disabled={!a.available}
-          onPress={() =>
-            op.run(async () => {
-              await signIn();
-              await a.refresh();
-              navigation.replace("Main");
-            })
-          }
-        />
-        <Text style={v.subtle}>
-          Opens your system browser. This pilot uses the existing enrolled
-          accounts; public Google/Apple signup is not configured.
-        </Text>
-      </Card>
-      <Notice text={a.status} />
-      <Button
-        title="Check connection again"
-        secondary
-        busy={a.loading}
-        onPress={a.refresh}
-      />
-      <Button title="Website connection status" secondary onPress={() => legal("/app/#app-connections")} />
-      <Text style={v.subtle}>Shared API: {API_BASE}. Device-only history is not automatically uploaded or merged into an account.</Text>
-      {op.message && <Notice text={op.message} error />}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Explore the app without an account"
-        onPress={() => navigation.replace("Main")}
-        style={{ padding: 13, alignItems: "center" }}
-      >
-        <Text style={s.link}>Explore the app first →</Text>
-      </Pressable>
-      <View style={v.footer}>
-        <Text style={v.subtle}>Need pilot access?</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Email for pilot access"
-          onPress={() =>
-            Linking.openURL(
-              "mailto:Montewo@vitaflexbusinessgroup.com?subject=MONTE%20WO%20pilot%20access",
-            )
-          }
-        >
-          <Text style={s.link}>Contact VitaFlex Business Group</Text>
-        </Pressable>
-      </View>
-    </Screen>
+          <Action
+            label="Continue to secure sign-in"
+            busy={op.busy}
+            disabled={!a.available}
+            onPress={() => op.run(async () => { await signIn(); await a.refresh(); navigation.replace("Main"); })}
+          />
+          <Caption>Opens your system browser. This pilot uses the existing enrolled accounts; public Google/Apple signup is not configured.</Caption>
+        </Surface>
+        <Surface><Body>{a.status}</Body></Surface>
+        <Action label="Check connection again" variant="secondary" busy={a.loading} onPress={a.refresh} />
+        <Action label="Website connection status" variant="secondary" onPress={() => legal("/app/#app-connections")} />
+        <Caption>Shared API: {API_BASE}. Device-only history is not automatically uploaded or merged into an account.</Caption>
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+        <Action label="Explore the app first" accessibilityLabel="Explore the app without an account" variant="ghost" onPress={() => navigation.replace("Main")} />
+        <Surface style={{ alignItems: "center" }}>
+          <Caption>Need pilot access?</Caption>
+          <Pressable accessibilityRole="button" accessibilityLabel="Email for pilot access" onPress={() => Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com?subject=MONTE%20WO%20pilot%20access")}>
+            <Text style={{ color: P.accent, fontWeight: "700" }}>Contact VitaFlex Business Group</Text>
+          </Pressable>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 
@@ -1533,153 +1398,101 @@ function Library({ navigation, route }: any) {
     source !== "all" ||
     equipment !== "all" ||
     sort !== "az";
+  useV2Head({ title: "Find your next lift.", eyebrow: "MOVEMENT LIBRARY", subtitle: "Explore the movement. Choose your next session." });
   return (
-    <Screen wide>
-      <View style={s.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label>MOVEMENT LIBRARY / MAIN</Label>
-          <Title>Find your next lift.</Title>
-          <Text style={v.subtle}>
-            Explore the movement. Choose your next session.
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open muscle map"
-          style={v.iconButton}
-          onPress={() => navigation.navigate("MuscleMap")}
-        >
-          <ScanLine size={21} color={C.cyan} />
-        </Pressable>
-      </View>
-      <Card style={{ padding: 14 }}>
-        <View style={s.row}>
-          <View>
-            <Text style={v.sectionTitle}>
-              {catalog.exercises.length} exercises · {catalog.groups.length}{" "}
-              groups
-            </Text>
-            <Text style={v.subtle}>
-              {packCount} pack animations · {guideCount} written guides
-            </Text>
-          </View>
-          <BookOpen color={C.cyan} size={24} />
-        </View>
-        <Text style={v.subtle}>
-          {overlapCount} guides share a pack exercise. Duplicates are counted
-          once.
-        </Text>
-      </Card>
-      <View style={{ gap: 8 }}>
-        <Field
-          label="Search exercises or muscles"
-          value={query}
-          onChange={setQuery}
-        />
-        <Chips
-          items={[
-            { id: "all", name: "All sources" },
-            { id: "pack", name: "Pack animations" },
-            { id: "guides", name: "Written guides" },
-          ]}
-          value={source}
-          onChange={setSource}
-        />
-        <Chips
-          items={[{ id: "all", name: "All" }, ...catalog.groups]}
-          value={group}
-          onChange={setGroup}
-        />
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Equipment filter"
-            accessibilityState={{ expanded: equipmentOpen }}
-            onPress={() => setEquipmentOpen(!equipmentOpen)}
-            style={s.chip}
-          >
-            <Text style={s.chipText}>
-              Equipment ·{" "}
-              {equipment === "all"
-                ? "Any"
-                : equipmentGroups.find((e) => e.id === equipment)?.name}{" "}
-              {equipmentOpen ? "−" : "+"}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"Sort " + (sort === "az" ? "Z to A" : "A to Z")}
-            onPress={() => setSort(sort === "az" ? "za" : "az")}
-            style={s.chip}
-          >
-            <Text style={s.chipText}>{sort === "az" ? "A → Z" : "Z → A"}</Text>
-          </Pressable>
-          {filtered && (
+    <V2ScreenHost>
+      <ScreenV2 maxWidth={1040}>
+        <Surface style={{ gap: space.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Heading>{catalog.exercises.length} exercises · {catalog.groups.length} groups</Heading>
+              <Caption>{packCount} pack animations · {guideCount} written guides · {overlapCount} shared</Caption>
+            </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Reset filters"
-              onPress={reset}
-              style={[s.chip, { borderColor: "#375d7c" }]}
+              accessibilityLabel="Open muscle map"
+              onPress={() => navigation.navigate("MuscleMap")}
+              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, borderColor: P.hairline, backgroundColor: P.inkRaised }}
             >
-              <Text style={[s.chipText, { color: C.cyan }]}>Reset filters</Text>
+              <ScanLine size={20} color={P.accent} />
             </Pressable>
-          )}
-        </View>
-        {equipmentOpen && (
-          <Chips
-            items={equipmentGroups}
-            value={equipment}
-            onChange={setEquipment}
+          </View>
+          <Caption>Guides and animations are shown together without counting duplicates twice.</Caption>
+        </Surface>
+
+        <Surface style={{ gap: space.md }}>
+          <TextInput
+            accessibilityLabel="Search exercises or muscles"
+            placeholder="Search exercises or muscles"
+            placeholderTextColor={P.textMuted}
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+            style={{ minHeight: 46, borderWidth: 1, borderColor: P.hairlineStrong, borderRadius: radius.md, backgroundColor: P.inkRaised, paddingHorizontal: space.md, color: P.text, fontSize: 14 }}
           />
-        )}
-      </View>
-      <View style={s.row}>
-        <Text accessibilityLiveRegion="polite" style={v.subtle}>
-          {rows.length} matching exercises
-        </Text>
-        <Text style={v.subtle}>TAP A CARD TO EXPLORE</Text>
-      </View>
-      <ExerciseGrid
-        exercises={rows}
-        onOpen={(id) => navigation.navigate("Exercise", { id })}
-        apiBase={API_BASE}
-      />
-      {!rows.length && (
-        <Card>
-          <Text style={v.sectionTitle}>No matching movements.</Text>
-          <Body>
-            Try a shorter search or reset the muscle, source and equipment
-            filters.
-          </Body>
-          <Button title="Clear search and filters" secondary onPress={reset} />
-        </Card>
-      )}
-      <Card>
-        <Text style={v.sectionTitle}>Source pack inventory</Text>
-        <Body>
-          67 manifest rows → 57 unique exercises. The 10 repeated entries have
-          identical metadata and media. Animations are source-pack previews;
-          exercise-form and usage-rights review is not implied.
-        </Body>
-        <Text style={v.subtle}>
-          {`Pinned GitHub source: ${workoutLibrary.source.commit.slice(0, 7)}. `}
-          {packPreviewOrigin
-            ? "Media served by this local preview."
-            : "Media streams from the pinned public GitHub files."}{" "}
-          R2 has not been populated.
-        </Text>
-        <Button
-          title="Refresh shared catalog"
-          secondary
-          busy={op.busy}
-          onPress={() => op.run(a.refreshCatalog)}
+          <View style={{ gap: space.xs }}>
+            <Caption>CONTENT</Caption>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {[
+                { id: "all", name: "All sources" },
+                { id: "pack", name: "Pack animations" },
+                { id: "guides", name: "Written guides" },
+              ].map((item) => <Pill key={item.id} label={item.name} selected={source === item.id} onPress={() => setSource(item.id)} />)}
+            </View>
+          </View>
+          <View style={{ gap: space.xs }}>
+            <Caption>MUSCLE GROUP</Caption>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {[{ id: "all", name: "All" }, ...catalog.groups].map((item) => <Pill key={item.id} label={item.name} selected={group === item.id} onPress={() => setGroup(item.id)} />)}
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <Pill
+              label={`Equipment · ${equipment === "all" ? "Any" : equipmentGroups.find((e) => e.id === equipment)?.name || "Any"} ${equipmentOpen ? "−" : "+"}`}
+              selected={equipment !== "all"}
+              onPress={() => setEquipmentOpen(!equipmentOpen)}
+            />
+            <Pill label={sort === "az" ? "Sort Z to A" : "Sort A to Z"} onPress={() => setSort(sort === "az" ? "za" : "az")} />
+            {filtered ? <Pill label="Reset filters" onPress={reset} /> : null}
+          </View>
+          {equipmentOpen ? (
+            <View style={{ gap: space.xs }}>
+              <Caption>EQUIPMENT</Caption>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {equipmentGroups.map((item) => <Pill key={item.id} label={item.name} selected={equipment === item.id} onPress={() => setEquipment(item.id)} />)}
+              </View>
+            </View>
+          ) : null}
+        </Surface>
+
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: P.textSecondary, fontSize: 13 }}>{rows.length} matching exercises</Text>
+          <Caption>TAP A CARD TO EXPLORE</Caption>
+        </View>
+        <ExerciseGrid
+          exercises={rows}
+          onOpen={(id) => navigation.navigate("Exercise", { id })}
+          apiBase={API_BASE}
         />
-        <Text style={v.subtle}>
-          {a.catalogStatus}. New pack-only IDs remain browsing-only until
-          registered with the shared workout backend.
-        </Text>
-      </Card>
-    </Screen>
+        {!rows.length ? (
+          <Surface>
+            <Heading>No matching movements.</Heading>
+            <Caption>Try a shorter search or reset the muscle, source and equipment filters.</Caption>
+            <Action label="Clear search and filters" variant="secondary" onPress={reset} />
+          </Surface>
+        ) : null}
+        <Surface>
+          <SectionHead label="SOURCE PACK INVENTORY" />
+          <Body>67 manifest rows → 57 unique exercises. The 10 repeated entries have identical metadata and media. Animations are source-pack previews; exercise-form and usage-rights review is not implied.</Body>
+          <Caption>
+            {`Pinned GitHub source: ${workoutLibrary.source.commit.slice(0, 7)}. `}
+            {packPreviewOrigin ? "Media served by this local preview." : "Media streams from the pinned public GitHub files."} R2 has not been populated.
+          </Caption>
+          <Action label="Refresh shared catalog" variant="secondary" busy={op.busy} onPress={() => op.run(a.refreshCatalog)} />
+          <Caption>{a.catalogStatus}. New pack-only IDs remain browsing-only until registered with the shared workout backend.</Caption>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function PublicExerciseVideo({
@@ -1761,21 +1574,16 @@ function Exercise({ route }: any) {
   const a = useApp(),
     e = a.exerciseCatalog.exercises.find((e) => e.id === route.params.id);
   const [failed, setFailed] = useState(false);
+  useV2Head({ title: e?.name || "Exercise not found.", eyebrow: e?.equipment?.toUpperCase() || "MOVEMENT GUIDE", subtitle: e?.muscles?.join(" · ") || "" });
   if (!e)
     return (
-      <Screen>
-        <Notice text="Exercise not found." error />
-      </Screen>
+      <V2ScreenHost><ScreenV2><Notice text="Exercise not found." error /></ScreenV2></V2ScreenHost>
     );
   const uri = mediaUri(e, API_BASE),
     registered = a.trainingCatalog.exercises.some((x) => x.id === e.id);
   return (
-    <Screen>
-      <PageHeader
-        eyebrow={e.equipment.toUpperCase()}
-        title={e.name}
-        subtitle={e.muscles.join(" · ")}
-      />
+    <V2ScreenHost>
+    <ScreenV2>
       {e.pack ? (
         <PackAnimation pack={e.pack} />
       ) : uri && !failed ? (
@@ -1876,7 +1684,8 @@ function Exercise({ route }: any) {
       {!registered && (
         <Notice text="Browse-only exercise: its ID is not registered in the current shared workout backend. Saving it to a workout is not enabled. No database import has been run." />
       )}
-    </Screen>
+    </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function Performance({ navigation }: any) {
@@ -2372,61 +2181,37 @@ function Account({ navigation }: any) {
   );
 }
 function Reviews({ navigation }: any) {
-  const a = useApp(),
-    op = useOperation(),
-    [rows, setRows] = useState<any[]>([]);
-  async function load() {
-    setRows(await request("/strength/admin/queue"));
-  }
-  useEffect(() => {
-    if (a.me && ["reviewer", "admin"].includes(a.me.actor.role)) op.run(load);
-  }, []);
+  const a = useApp(), op = useOperation(), [rows, setRows] = useState<any[]>([]);
+  async function load() { setRows(await request("/strength/admin/queue")); }
+  useEffect(() => { if (a.me && ["reviewer", "admin"].includes(a.me.actor.role)) op.run(load); }, []);
+  useV2Head({ title: "Verification queue.", eyebrow: "AUTHORIZED REVIEWERS ONLY", subtitle: "Review evidence against its exact rulebook. No self-approval." });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="AUTHORIZED REVIEWERS ONLY"
-        title="Verification queue."
-        subtitle="Review evidence against its exact rulebook. No self-approval."
-      />
-      {!a.me || !["reviewer", "admin"].includes(a.me.actor.role) ? (
-        <Notice text="Reviewer authorization is required." error />
-      ) : (
-        <>
-          <Button
-            title="Refresh queue"
-            secondary
-            busy={op.busy}
-            onPress={() => op.run(load)}
-          />
-          {rows.map((r) => (
-            <Pressable
-              key={r.id}
-              style={s.card}
-              accessibilityRole="button"
-              accessibilityLabel={"Open evidence review " + String(r.id).slice(0, 8)}
-              onPress={() => navigation.navigate("Review", { record: r })}
-            >
-              <Label>
-                {r.state.toUpperCase()} · REVISION {r.revision}
-              </Label>
-              <Text style={s.heading}>
-                {disciplines.find((d) => d.id === r.discipline)?.name}
-              </Text>
-              <Body>
-                {JSON.parse(r.performance).load}{" "}
-                {JSON.parse(r.performance).unit} ·{" "}
-                {JSON.parse(r.performance).performedOn}
-              </Body>
-              <Text style={s.link}>Review evidence →</Text>
-            </Pressable>
-          ))}
-          {!rows.length && !op.busy && <Body>No decisions loaded.</Body>}
-        </>
-      )}
-      {op.message && <Notice text={op.message} error />}
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        {!a.me || !["reviewer", "admin"].includes(a.me.actor.role) ? (
+          <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>Reviewer authorization is required.</Body></Surface>
+        ) : (
+          <>
+            <Action label="Refresh queue" variant="secondary" busy={op.busy} onPress={() => op.run(load)} />
+            {rows.map((r) => (
+              <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={`Open evidence review ${String(r.id).slice(0, 8)}`} onPress={() => navigation.navigate("Review", { record: r })}>
+                <Surface>
+                  <Overline>{r.state.toUpperCase()} · REVISION {r.revision}</Overline>
+                  <Heading>{disciplines.find((d) => d.id === r.discipline)?.name}</Heading>
+                  <Body>{JSON.parse(r.performance).load} {JSON.parse(r.performance).unit} · {JSON.parse(r.performance).performedOn}</Body>
+                  <Caption style={{ color: P.accent }}>Review evidence →</Caption>
+                </Surface>
+              </Pressable>
+            ))}
+            {!rows.length && !op.busy ? <Caption>No decisions loaded.</Caption> : null}
+          </>
+        )}
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 function EvidenceVideo({ id }: { id: string }) {
   const player = useVideoPlayer(
     {
@@ -2446,87 +2231,35 @@ function EvidenceVideo({ id }: { id: string }) {
   );
 }
 function Review({ route, navigation }: any) {
-  const a = useApp(),
-    op = useOperation(),
-    r = route.params.record,
-    rule = JSON.parse(r.rulebook),
-    [checks, setChecks] = useState<Record<string, boolean>>({}),
-    [reason, setReason] = useState("");
+  const a = useApp(), op = useOperation(), r = route.params.record, rule = JSON.parse(r.rulebook),
+    [checks, setChecks] = useState<Record<string, boolean>>({}), [reason, setReason] = useState("");
   const self = a.me?.actor.id === r.athlete_id;
-  const items = [
-    ...rule.checks,
-    ...["identity", "date", "load", "bodyweight", "continuousVideo"].map(
-      (id) => ({ id, text: "Confirm " + id }),
-    ),
-  ];
+  const items = [...rule.checks, ...["identity", "date", "load", "bodyweight", "continuousVideo"].map((id) => ({ id, text: "Confirm " + id }))];
+  useV2Head({ title: "Review, not a shortcut.", eyebrow: "PRIVATE EVIDENCE", subtitle: r.rulebook_id });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="PRIVATE EVIDENCE"
-        title="Review, not a shortcut."
-        subtitle={r.rulebook_id}
-      />
-      <EvidenceVideo id={r.evidence_id} />
-      {self && <Notice text="You cannot review your own submission." error />}
-      <Card>
-        {items.map((c: any) => (
-          <Check
-            key={c.id}
-            checked={!!checks[c.id]}
-            text={c.text}
-            onChange={() => setChecks((v) => ({ ...v, [c.id]: !v[c.id] }))}
-          />
-        ))}
-        <Field
-          label="Decision reason · required"
-          value={reason}
-          onChange={setReason}
-          multiline
-        />
-        {["approved", "flagged", "rejected"].map((state) => (
-          <Button
-            key={state}
-            title={
-              state === "approved"
-                ? "Approve against published standard"
-                : state === "flagged"
-                  ? "Flag for follow-up"
-                  : "Reject evidence"
-            }
-            secondary={state !== "approved"}
-            disabled={
-              self ||
-              !reason.trim() ||
-              (state === "approved" && !items.every((c: any) => checks[c.id]))
-            }
-            busy={op.busy}
-            onPress={() =>
-              op.run(async () => {
-                await post("/strength/reviews", {
-                  performanceId: r.performance_id,
-                  evidenceId: r.evidence_id,
-                  expectedRevision: r.revision,
-                  state,
-                  checks: Object.fromEntries(
-                    items.map((c: any) => [c.id, !!checks[c.id]]),
-                  ),
-                  reason,
-                });
-                await a.refresh();
-                navigation.goBack();
-              })
-            }
-          />
-        ))}
-      </Card>
-      <Body>
-        The server checks authorization, self-approval, published standards and
-        stale revisions before accepting a decision.
-      </Body>
-      {op.message && <Notice text={op.message} error />}
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        <EvidenceVideo id={r.evidence_id} />
+        {self ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>You cannot review your own submission.</Body></Surface> : null}
+        <Surface>
+          <SectionHead label="REVIEW CHECKLIST" />
+          {items.map((c: any) => <Check key={c.id} checked={!!checks[c.id]} text={c.text} onChange={() => setChecks((v) => ({ ...v, [c.id]: !v[c.id] }))} />)}
+          <Field label="Decision reason · required" value={reason} onChange={setReason} multiline />
+          {(["approved", "flagged", "rejected"] as const).map((state) => {
+            const label = state === "approved" ? "Approve against published standard" : state === "flagged" ? "Flag for follow-up" : "Reject evidence";
+            return <Action key={state} label={label} variant={state === "approved" ? "primary" : "secondary"} disabled={self || !reason.trim() || (state === "approved" && !items.every((c: any) => checks[c.id]))} busy={op.busy} onPress={() => op.run(async () => {
+              await post("/strength/reviews", { performanceId: r.performance_id, evidenceId: r.evidence_id, expectedRevision: r.revision, state, checks: Object.fromEntries(items.map((c: any) => [c.id, !!checks[c.id]])), reason });
+              await a.refresh(); navigation.goBack();
+            })} />;
+          })}
+        </Surface>
+        <Caption>The server checks authorization, self-approval, published standards and stale revisions before accepting a decision.</Caption>
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 const Tab = createBottomTabNavigator(),
   Stack = createNativeStackNavigator();
 function Tabs() {
