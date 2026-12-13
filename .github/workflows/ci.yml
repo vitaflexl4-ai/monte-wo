@@ -45,9 +45,11 @@ jobs:
       - name: Generated files must match their sources (rebuild produced no diff)
         run: |
           if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::npm run build changed tracked files — commit the regenerated output (never edit generated HTML by hand):"
-            git status --porcelain
+            git status --porcelain > changed.txt
+            echo "::error::npm run build changed $(wc -l < changed.txt) tracked file(s): $(tr '\n' ' ' < changed.txt | head -c 700)"
+            echo "--- build changed tracked files (names above); a sample diff follows:"
             git diff --stat
+            git diff -U0 | head -c 4000
             exit 1
           fi
 
