@@ -1,8 +1,12 @@
 # MONTE WO — hosting on Vercel
 
-**Status: project created and configured; no production deployment has been made.** Production promotion stays a
+**Status: previews deploy successfully; no production deployment has been made.** Production promotion stays a
 manual owner action (`docs/release/RELEASE.md`). This file records exactly what exists and what it can and cannot
 serve, so nobody mistakes a preview for the product.
+
+First successful deployment: `dpl_6o61R961XJRXioQjGJUyrptuBzyJ` (`9d81af7`), 2026-12-13, READY in 3.5 s, staged
+preview alias `monte-wo-git-arena-d7113947-monte-wo-vitaflex.vercel.app`. Every deployment before it failed —
+see the history note below.
 
 ## What exists
 
@@ -61,3 +65,24 @@ so canonical URLs and the sitemap match the real origin.
 `tests/hosting.test.js` asserts that `vercel.json` stays static-only (no `api/` directory, no build command that
 could fork the output), that the header set matches the site's Cloudflare `_headers` intent, and that no secret or
 project identifier that is not already public leaks into the repository.
+
+## Deployment history note (2026-12-13)
+
+Every deployment of this project up to `9d81af7` ended in `ERROR` before the build started, with:
+
+```
+The `vercel.json` schema validation failed with the following message:
+should NOT have additional property `//`
+```
+
+`vercel.json` carried a `"//"` key holding the rationale for the hosting config, because JSON has no comments and
+Vercel's schema rejects unknown properties. The failure is a *config* error, so those runs show `ERROR` with no
+build log — easy to read as an outage rather than a schema violation.
+
+The rationale moved to `docs/release/VERCEL-NOTES.md`, and `tests/hosting.test.js` now pins the set of keys Vercel
+accepts, so an unknown property fails CI instead of a deployment.
+
+The other half of the same silence: `.github/workflows/vercel-preview.yml` guarded a step with
+`if: ${{ secrets.VERCEL_TOKEN != '' }}`, which GitHub does not allow. The whole workflow was rejected at parse time
+and produced runs with zero jobs, so the manual preview path had never been attempted either. The token is passed
+through `env` now and the script decides.
