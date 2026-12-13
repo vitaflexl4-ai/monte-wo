@@ -58,3 +58,18 @@ test('vercel: the host is documented as a static mirror, not the full product', 
     assert.match(doc, new RegExp(phrase, 'i'), phrase);
   assert.doesNotMatch(doc, /https:\/\/monte-wo.*\.vercel\.app.*production/, 'no claim of a live production URL');
 });
+
+test('vercel: vercel.json contains only properties the schema accepts', () => {
+  // Vercel validates this file before it builds. An unknown key fails the whole deployment with
+  // "should NOT have additional property …" — and because the failure is a config error, the run shows ERROR with no
+  // build logs, which is how every MONTE WO deployment failed unnoticed for a day. A "//" comment key was the cause.
+  const allowed = new Set([
+    '$schema', 'outputDirectory', 'framework', 'buildCommand', 'installCommand', 'cleanUrls', 'trailingSlash',
+    'headers', 'redirects', 'rewrites', 'regions', 'public', 'github', 'crons', 'trailingSlash', 'images',
+  ]);
+  const unknown = Object.keys(vercel).filter((k) => !allowed.has(k));
+  assert.deepEqual(unknown, [], `vercel.json has keys Vercel rejects: ${unknown.join(', ')} — put commentary in docs/release/VERCEL-NOTES.md`);
+  assert.equal('//' in vercel, false, 'JSON has no comments; Vercel rejects a "//" key');
+  // The rationale must still exist somewhere a human will find it.
+  assert.ok(existsSync(join(root, 'docs/release/VERCEL-NOTES.md')), 'the why lives in VERCEL-NOTES.md');
+});
