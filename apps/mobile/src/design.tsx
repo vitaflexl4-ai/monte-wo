@@ -219,7 +219,7 @@ export function Stepper({
       <View style={st.stepper}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label}`}
+          accessibilityLabel={`Decrease ${label.replace(/\s*·\s*/g, " ")}`}
           onPress={() => bump(-1)}
           style={({ pressed }) => [st.stepperBtn, pressed && { backgroundColor: P.hairline }]}
         >
@@ -240,7 +240,7 @@ export function Stepper({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label}`}
+          accessibilityLabel={`Increase ${label.replace(/\s*·\s*/g, " ")}`}
           onPress={() => bump(1)}
           style={({ pressed }) => [st.stepperBtn, pressed && { backgroundColor: P.hairline }]}
         >

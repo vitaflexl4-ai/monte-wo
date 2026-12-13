@@ -56,7 +56,7 @@ try {
 
   step = 'train: add an exercise';
   await page.getByRole('button', { name: /^Add an exercise$|^Add another exercise$/ }).click();
-  await page.getByLabel('Search exercises').fill('bench');
+  await page.getByRole('textbox',{name:'Search exercises',exact:true}).fill('bench');
   // The catalogue's own name is sentence case ("Bench press"); match it case-insensitively rather than pinning a
   // capitalisation the exercise library does not use.
   const addBench = page.getByRole('button', { name: /^Add bench press$/i });
@@ -64,8 +64,11 @@ try {
   await addBench.click();
 
   step = 'train: log a set';
-  await page.getByLabel('LOAD · KG').fill('100');
-  await page.getByLabel('REPS').fill('5');
+  // Exact textbox match: the stepper's −/+ buttons describe their action in their own accessible name, so a bare
+// getByLabel would be ambiguous between the field and its two buttons.
+  const field=(name)=>page.getByRole('textbox',{name,exact:true});
+  await field('LOAD · KG').fill('100');
+  await field('REPS').fill('5');
   await page.getByRole('button', { name: 'Log set' }).click();
   await page.getByText(/100 kg × 5/).first().waitFor({ timeout: 8000 });
   await page.getByText('REST', { exact: false }).first().waitFor({ timeout: 5000 });
