@@ -57,7 +57,9 @@ try {
   step = 'train: add an exercise';
   await page.getByRole('button', { name: /^Add an exercise$|^Add another exercise$/ }).click();
   await page.getByLabel('Search exercises').fill('bench');
-  const addBench = page.getByRole('button', { name: /^Add Bench Press$/ });
+  // The catalogue's own name is sentence case ("Bench press"); match it case-insensitively rather than pinning a
+  // capitalisation the exercise library does not use.
+  const addBench = page.getByRole('button', { name: /^Add bench press$/i });
   await addBench.waitFor({ timeout: 8000 });
   await addBench.click();
 
@@ -80,7 +82,7 @@ try {
   await page.getByText('SESSION SAVED').waitFor({ timeout: 15000 });
   const debrief = await page.evaluate(() => document.body.innerText);
   assert.match(debrief, /Your record starts here\.|Work logged\./);
-  assert.match(debrief, /What this is not|WHAT THIS IS NOT/i);
+  assert.match(debrief, /WHAT THIS IS NOT/i);
   assert.match(debrief, /does not earn a Discipline Rank/i);
   assert.doesNotMatch(debrief, /Official rank awarded|Verified rank earned|XP|streak restored/i);
   await page.getByRole('button', { name: 'Done' }).click();
@@ -89,7 +91,7 @@ try {
   await tab(page, 'Progress').click();
   await page.getByText(/TOP SET OVER TIME|TRAINING FREQUENCY/).first().waitFor({ timeout: 15000 });
   const progress = await page.evaluate(() => document.body.innerText);
-  assert.match(progress, /Bench Press/);
+  assert.match(progress, /Bench press/i);
   assert.match(progress, /No comparison with other people is made or implied/);
   assert.doesNotMatch(progress, /percentile|leaderboard|top \d+%/i);
 
@@ -104,7 +106,7 @@ try {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
   await tab(page, 'Progress').click();
-  await page.getByText('Bench Press').first().waitFor({ timeout: 15000 });
+  await page.getByText(/Bench press/i).first().waitFor({ timeout: 15000 });
 
   step = 'installability: standalone manifest with resolvable icons';
   const manifest = await page.request.get(APP + 'manifest.webmanifest');
@@ -120,9 +122,11 @@ try {
   const offline = await page.goto(APP, { waitUntil: 'load' });
   assert.equal(offline.status(), 200);
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  await page.getByRole('button', { name: 'Get Started', exact: true }).click();
+  // Already onboarded on this device: the app reopens inside, on the dashboard, with no account and no network.
+  await page.getByText('Welcome to the climb.', { exact: false }).first().waitFor({ timeout: 25000 });
+  assert.equal(await page.getByRole('button', { name: 'Get Started', exact: true }).count(), 0, 'no splash for a returning device');
   await tab(page, 'Progress').click();
-  await page.getByText('Bench Press').first().waitFor({ timeout: 15000 });
+  await page.getByText(/Bench press/i).first().waitFor({ timeout: 15000 });
   await context.setOffline(false);
 
   step = 'desktop viewport';
