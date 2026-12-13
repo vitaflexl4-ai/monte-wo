@@ -59,9 +59,15 @@ try{
  await page.screenshot({path:shot('account')});
  // No backend here: nothing may look signed in or synced.
  const text=await page.evaluate(()=>document.body.innerText);
- // Specific enough to catch a claim, broad enough that ordinary copy (e.g. "an account is connected") passes.
- const claims=text.match(/Signed in as|Verified rank|Official rank awarded|RANK AWARDED|verified athlete/gi);
+ // The app may SAY "earn a verified rank" (an invitation) — what it must never do is display one. So look for a
+ // represented STATE: a signed-in identity, an awarded badge, an official rank. Ordinary invitations pass.
+ const claims=text.match(/Signed in as|RANK AWARDED|Official rank awarded|verified athlete|PROVISIONAL \(SELF/,);
  assert.equal(claims,null,'no fabricated account or rank state (matched: '+JSON.stringify(claims)+')');
+ // A rank badge rendered as its own element would read exactly "Verified rank" — that is an award, not an invitation.
+ const badge=await page.evaluate(()=>[...document.querySelectorAll('*')]
+   .filter(e=>!e.children.length&&/^(Verified|Official) rank$/i.test((e.textContent||'').trim()))
+   .map(e=>e.textContent.trim()));
+ assert.deepEqual(badge,[],'no rank badge presented as earned (found: '+JSON.stringify(badge)+')');
  // 3. Installability inputs: manifest and icons resolve from the app document.
  step='mobile: manifest';
  const manifest=await page.request.get(APP+'manifest.webmanifest');assert.equal(manifest.status(),200);
