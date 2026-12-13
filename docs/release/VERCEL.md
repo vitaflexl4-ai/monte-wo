@@ -5,11 +5,12 @@ production deployment was explicitly created after the config failure was fixed;
 owner action (`docs/release/RELEASE.md`). This file records exactly what exists and what it can and cannot serve,
 so nobody mistakes the static host for the full Cloudflare-backed product.
 
-Current production: `dpl_Gb1UhukaomvrskSc4S3e3Gcz9wmX` (`4aac6a9`), READY and PROMOTED. Aliases include
+Current production: `dpl_D2LBBYWS7Xn6b88wgtUSEDs8ymqp` (`ff8f142`), READY and PROMOTED. Aliases include
 `monte-wo.vercel.app` and `monte-wo-vitaflex.vercel.app`; deployment URL:
-`https://monte-4hxkgdxp3-vitaflex.vercel.app`. The current production artifact was deployed from
+`https://monte-ffyx1xwoh-vitaflex.vercel.app`. The current production artifact was deployed from
 `arena/d7113947-monte-wo`; the configured production branch remains `main`, and project-level Git auto-deployments
-remain disabled. The `monte-wo.vercel.app` domain is verified and Vercel reports no DNS misconfiguration.
+remain disabled. The `monte-wo.vercel.app` domain is verified and Vercel reports no DNS misconfiguration. The Vercel
+root redirects to `/app/web/`, so this deployment opens the mobile app rather than the marketing homepage.
 
 First successful deployment: `dpl_6o61R961XJRXioQjGJUyrptuBzyJ` (`9d81af7`), 2026-12-13, READY in 3.5 s, staged
 preview alias `monte-wo-git-arena-d7113947-monte-wo-vitaflex.vercel.app`. Every deployment before it failed —
