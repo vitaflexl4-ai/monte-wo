@@ -87,3 +87,24 @@ dual-write window. This gets the benefits without destabilising the credential. 
 | Method limits visible | On a research page | **Next to the log** (Method Check) |
 | Rest-day penalty | Streak breaks in 3 days; restores sold | **None. "Resting is part of the plan."** |
 | Progress insight | Charts (deeper ones Pro) | Chart + trend + frequency + leaders, all free |
+
+---
+
+## Verification status — 2026-12-13
+
+The product journey is now **executed**, not just written. `tests/product-journey-browser.mjs` still needs Playwright
+Chromium, which cannot be installed in every environment; to close that gap `tests/product-journey-dom.test.js` runs the
+same journey against the real component tree in a DOM via `scripts/dom-harness/`. Writing it found four defects that
+static checks and the unrun browser test had missed:
+
+| # | Defect | Effect | Fix |
+| --- | --- | --- | --- |
+| 1 | "Add an exercise" never added the exercise — it only set an expanded id | The core loop was unreachable: no stepper, no way to log a set | `addExercise()` in `shared/live-session.js` (records a plan, *no* set) + wired into `LiveTrain` |
+| 2 | Onboarding state was never persisted | Every launch and every web reload dumped a returning athlete on the splash despite their session being saved | `apps/mobile/src/entered.ts` + restore before the navigator mounts |
+| 3 | A resumed session rendered every exercise collapsed | "Resumed where you left off" was a claim the screen did not honour | the last-trained exercise opens by default |
+| 4 | The anti-comparison statement was gated behind ≥3 sessions | A new athlete never saw the honesty guard; it was only promised to people who already trusted it | permanent footer on the Progress screen |
+
+Those four would have shipped. That is the argument for executing journeys rather than writing them.
+
+Suites at this commit: unit **357/357**, native 11/11, native-api 6/6, agent-api 12/12, agent-mcp 6/6, webapp 7/7,
+dashboard 9/9, `tsc --noEmit` clean, `npm run build` deterministic, `check:webapp` matches (86 files).

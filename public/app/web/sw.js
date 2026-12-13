@@ -2,8 +2,8 @@
    Not a workout sync engine: it never touches /api/, the website or the site-wide /sw.js caches.
    The BUILD id and BUNDLES list below are filled in by scripts/build_webapp.py from the export
    (bundle hash → a new cache per build; older app caches are deleted on activate). */
-const BUILD = '98b799174fd9076a';
-const BUNDLES = ["_expo/static/js/web/index-98b799174fd9076a4c1423bfe7d45751.js"];
+const BUILD = '80ac134bda6ebbab';
+const BUNDLES = ["_expo/static/js/web/index-80ac134bda6ebbab66434d04b21e235a.js"];
 const CACHE = 'mw-webapp-' + BUILD;
 const SCOPE = new URL('./', self.location.href).pathname;
 const PRECACHE = ['./', 'manifest.webmanifest', 'pwa.js'].concat(BUNDLES).map((p) => new URL(p, self.location.href).pathname);

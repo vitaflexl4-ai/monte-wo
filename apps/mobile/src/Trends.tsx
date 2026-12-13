@@ -132,9 +132,13 @@ export function Trends({ api, nameOf, onTrain }: { api: any; nameOf: (id: string
               <Text style={[T.caption, { color: P.textMuted }]}>flat</Text>
             </View>
           ))}
-          <Caption>Compared across your own sessions. No comparison with other people is made or implied.</Caption>
         </Surface>
       )}
+      {/* Permanent, not conditional. This is the screen's honesty guard and it must be present before an athlete has
+          enough history for the leaders block — otherwise the promise is only made to people who already trust it. */}
+      <Caption style={{ textAlign: "center" }}>
+        Compared across your own sessions. No comparison with other people is made or implied.
+      </Caption>
     </ScreenV2>
   );
 }

@@ -13,11 +13,18 @@ test('app: the next-step engine is imported from shared/, not re-implemented in 
   assert.doesNotMatch(app, /thresholdsUg|epley|RANK_IDS\s*\[/i);
 });
 
-test('app: the next step is rendered on Home, Ranks and the discipline screen', () => {
+test('app: the next step is rendered on the dashboard, Ranks and the discipline screen', () => {
   const app = read('apps/mobile/App.tsx');
-  assert.equal([...app.matchAll(/<NextStep\b/g)].length, 3);
-  assert.match(app, /<WeekStrip/);
-  assert.match(app, /<DisciplineScorecard/);
+  const dashboard = read('apps/mobile/src/HomeV2.tsx');
+  // The v2 dashboard owns Home now, so the count is 2 in App.tsx (Ranks, discipline) + 1 in HomeV2.
+  // Every count is explicit so removing the guidance from any screen fails loudly.
+  assert.equal([...app.matchAll(/<NextStep\b/g)].length, 2, 'Ranks and the discipline screen still guide the athlete');
+  assert.equal([...dashboard.matchAll(/<NextStep\b/g)].length, 1, 'the dashboard leads with the next step');
+  // The overlay text lives with the primitive so it cannot drift between screens.
+  assert.match(read('apps/mobile/src/NextStep.tsx'), /YOUR NEXT STEP/);
+  // WeekStrip is the dashboard's honest week view; DisciplineScorecard is the per-discipline DRAFT surface.
+  assert.match(dashboard, /<WeekStrip/, 'the dashboard shows the week without inventing a streak');
+  assert.match(app, /<DisciplineScorecard/, 'the discipline screen shows the DRAFT scorecard');
 });
 
 test('app: the UI never predicts a future rank or invents a target weight', () => {
@@ -42,12 +49,16 @@ test('app: tone check — the practice strip is not a punitive streak', () => {
   assert.match(ui, /Resting is part of the plan/);
 });
 
-test('core loop: previous performance prefill, one-tap repeat and a rest timer exist', () => {
-  const app = read('apps/mobile/App.tsx');
-  assert.match(app, /LAST TIME · /);
-  assert.match(app, /\+ Same set/);
-  assert.match(app, /setRestUntil\(Date\.now\(\) \+ 90_000\)/);
-  assert.match(app, /accessibilityLabel=\{`Rest timer/);
+test('core loop: previous-set prefill, one-tap repeat and a rest timer exist', () => {
+  // The live session screen (LiveTrain) is the only place sets are logged now, so the loop lives there.
+  // App.tsx used to hold a duplicate copy that could drift; it was removed rather than left to rot.
+  const live = read('apps/mobile/src/LiveTrain.tsx');
+  assert.match(live, /Use last session values/, 'the athlete can reuse last time\'s numbers');
+  assert.match(live, /Repeat the last set/, 'one tap repeats the set');
+  assert.match(live, /repeatLastSet/, 'the repeat goes through the shared engine, not a copy');
+  assert.match(live, /restLeft|Resting, \$\{restLeft\} seconds left/, 'a rest timer is visible');
+  assert.match(live, /setRestSeconds|restSeconds/, 'rest length comes from the session, not a hard-coded guess');
+  assert.match(live, /accessibilityLabel/, 'the loop is operable by assistive technology');
 });
 
 test('core loop: the weekly strip is factual — no currency, no streak loss, no XP', () => {

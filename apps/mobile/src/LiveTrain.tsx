@@ -5,6 +5,7 @@ import { ChevronRight, Plus, Repeat, Timer, Trash2, X } from "lucide-react-nativ
 import {
   startSession,
   putSet,
+  addExercise,
   removeSet,
   repeatLastSet,
   setRestSeconds,
@@ -38,7 +39,10 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
   const [banner, setBanner] = useState<string | null>(null);
   const [picker, setPicker] = useState(false);
   const [search, setSearch] = useState("");
+  // On resume, open the exercise that was last trained. A returning athlete must see what they logged, not a list of
+  // collapsed cards — otherwise "Resumed where you left off" is a claim the screen does not honour.
   const [expanded, setExpanded] = useState<string | null>(null);
+  const seededExpanded = useRef(false);
   const [rest, setRest] = useState<{ until: number; total: number } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -69,6 +73,14 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
   }, [rest]);
 
   const restLeft = rest ? Math.max(0, Math.ceil((rest.until - now) / 1000)) : 0;
+
+  useEffect(() => {
+    if (seededExpanded.current || !session?.exercises?.length) return;
+    seededExpanded.current = true;
+    // The last exercise with a logged set, else the last added one.
+    const withSets = [...session.exercises].reverse().find((e: any) => e.sets?.length);
+    setExpanded((withSets || session.exercises[session.exercises.length - 1]).exerciseId);
+  }, [session]);
 
   // Every mutation is persisted immediately, before any UI acknowledgement.
   const commit = async (next: LiveSession, message?: string) => {
@@ -103,6 +115,15 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
       setBanner(errorText(e));
       return false;
     }
+  };
+
+  // Adding a movement must actually add it to the session. It records no set, so it cannot invent a number.
+  const doAdd = async (id: string, name: string) => {
+    try {
+      const base = await ensure();
+      await commit(addExercise(base, id), `${name} ready. Log your first set.`);
+      setExpanded(id);
+    } catch (e) { setBanner(errorText(e)); }
   };
 
   const doRepeat = async (exerciseId: string) => {
@@ -258,9 +279,7 @@ export function LiveTrain({ api, onSave, onFinish, onOpenLibrary }: {
               onPress={async () => {
                 setPicker(false);
                 setSearch("");
-                await ensure();
-                setExpanded(e.id);
-                setBanner(`${e.name} ready. Log your first set.`);
+                await doAdd(e.id, e.name);
               }}
               style={({ pressed }) => [st.pickRow, pressed && { backgroundColor: P.inkCardAlt }]}
             >

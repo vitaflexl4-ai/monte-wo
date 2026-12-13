@@ -13,5 +13,10 @@
     "before": "cd8435e7291ebdd2c533d6f04abd2d55b5c3d9dca64c684d9ebda814f1f0fd05",
     "after": "1367fbd107ddc8e248779cb8b689998a9152b11be37f9898f7ad4bbedc364717",
     "reason": "Comments only, no active binding, resource ID or deployment setting: documents the INTEL_DB binding (main), corrects the historical comment that recommended reusing the waitlist DB for the Strength Index (APP_DB is the application binding) and documents the optional AGENT_DB binding + Agent API policy flags."
+  },
+  "package-lock.json": {
+    "before": "df23932df18342429556671f5ed8ff657b70f560f0bc726700455dd4981fedcd",
+    "after": "9575e767d9cd70e9389b8519c2368b32a353afe4344b083ecc496f6047f8227b",
+    "reason": "Two devDependencies only (esbuild for the DOM harness bundler, happy-dom for tests/product-journey-dom.test.js). No runtime dependency, no version of any existing package changed, no install script or lockfile resolution altered for shipped code. This is what makes the product journey executable where Playwright's browser binary cannot be installed."
   }
 }

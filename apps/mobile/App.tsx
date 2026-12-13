@@ -21,6 +21,7 @@ import {
   ScrollView,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { hasEntered, markEntered } from "./src/entered";
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -674,6 +675,11 @@ const v = StyleSheet.create({
   },
 });
 function Welcome({ navigation }: any) {
+  // Persist "entered" before navigating: an athlete who reloads must land back in the app, not on the splash.
+  const enter = async () => {
+    await markEntered();
+    navigation.replace("Main");
+  };
   return (
     <SafeAreaView
       style={[v.welcome, { width: "100%", maxWidth: 500, alignSelf: "center" }]}
@@ -698,7 +704,7 @@ function Welcome({ navigation }: any) {
             <View style={{ gap: 12, marginTop: 14 }}>
               <Button
                 title="Get Started"
-                onPress={() => navigation.replace("Main")}
+                onPress={enter}
               />
               <Button
                 title="Sign In"
@@ -869,292 +875,6 @@ function Ranks({ navigation }: any) {
       <Text style={v.subtle}>
         Website reference: /strength-ranks/ and /methodology/ describe the same nine ranks and draft standards.
       </Text>
-    </Screen>
-  );
-}
-function Home({ navigation }: any) {
-  const a = useApp();
-  return (
-    <Screen>
-      <View style={v.topbar}>
-        <Brand />
-        <View style={{ flexDirection: "row", gap: 9 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notification status"
-            style={v.iconButton}
-            onPress={() => navigation.navigate("Notifications")}
-          >
-            <Bell size={18} color="#a2c8e9" />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open account"
-            style={v.iconButton}
-            onPress={() => navigation.navigate("Account")}
-          >
-            <UserRound size={18} color={C.cyan} />
-          </Pressable>
-        </View>
-      </View>
-      <View style={{ gap: 5 }}>
-        <Text style={v.greeting}>
-          {a.me ? "Welcome back." : "Welcome to the climb."}
-        </Text>
-        <Text style={v.welcomeName}>Your strength. Your story.</Text>
-        <Text style={{ fontSize: 12, color: "#8cc7ec" }}>
-          Make the work count. One discipline at a time.
-        </Text>
-      </View>
-      <NextStep
-        next={a.nextAction}
-        onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))}
-      />
-      <Card style={{ padding: 0, borderColor: "#17558a", minHeight: 142 }}>
-        <ImageBackground
-          source={require("./assets/training-hero.jpg")}
-          style={{
-            position: "absolute",
-            right: -5,
-            top: -35,
-            width: 180,
-            height: 230,
-          }}
-          imageStyle={{ opacity: 0.46 }}
-        />
-        <View style={{ padding: 16, gap: 9, maxWidth: "72%" }}>
-          <Label>YOUR NEXT CHAPTER</Label>
-          <Text
-            style={{
-              color: C.text,
-              fontSize: 21,
-              lineHeight: 26,
-              fontWeight: "800",
-            }}
-          >
-            Show up. Lift.{"\n"}Leave a record.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Start training"
-            onPress={() => navigation.navigate("Train")}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-              marginTop: 5,
-            }}
-          >
-            <View
-              style={{
-                width: 27,
-                height: 27,
-                borderRadius: 8,
-                backgroundColor: "#087fff",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Plus size={18} color="white" />
-            </View>
-            <Text style={{ color: "#d3e9ff", fontWeight: "700", fontSize: 12 }}>
-              Start a workout
-            </Text>
-            <ArrowRight size={15} color={C.cyan} />
-          </Pressable>
-        </View>
-      </Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open workout pack library"
-        onPress={() =>
-          navigation.navigate("Library", { source: "pack", group: "all" })
-        }
-        style={[s.card, s.row, { padding: 13 }]}
-      >
-        <Image
-          source={workoutPosters["back-squat"]}
-          style={{ width: 47, height: 61, borderRadius: 8 }}
-          resizeMode="cover"
-        />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Label>YOUR WORKOUT LIBRARY</Label>
-          <Text style={v.sectionTitle}>
-            {workoutLibrary.records.length} exercise animations
-          </Text>
-          <Text style={v.subtle}>
-            8 categories · demo + loop · source packs
-          </Text>
-        </View>
-        <ChevronRight size={20} color={C.cyan} />
-      </Pressable>
-      <View style={s.row}>
-        <Text style={v.sectionTitle}>Your Discipline Ranks</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open the MONTE Climb Scale"
-          onPress={() => navigation.navigate("Ranks")}
-          style={[v.pill, { flexDirection: "row", alignItems: "center", gap: 4 }]}
-        >
-          <Mountain size={11} color={C.cyan} />
-          <Text style={v.pillText}>THE NINE RANKS</Text>
-        </Pressable>
-      </View>
-      <View style={s.grid}>
-        {disciplines.map((d) => {
-          const card = a.me?.disciplines?.find(
-            (c: any) => c.discipline === d.id,
-          );
-          const approved = card?.modelApproved && card?.ruleApproved;
-          const rank = approved ? card.verified || card.provisional : null;
-          const perf =
-            rank &&
-            a.me.performances?.find((p: any) => p.id === rank.performanceId);
-          const best = a.me ? null : heaviest(a.strength.performances, d.id);
-          return (
-            <Pressable
-              key={d.id}
-              accessibilityRole="button"
-              accessibilityLabel={d.name + " discipline"}
-              style={v.discipline}
-              onPress={() => navigation.navigate("Discipline", { id: d.id })}
-            >
-              <Glow />
-              <View
-                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
-              >
-                <LiftGlyph id={d.id} size={35} />
-                <Text
-                  style={{
-                    color: C.text,
-                    fontSize: 13,
-                    fontWeight: "700",
-                    flex: 1,
-                  }}
-                >
-                  {d.name}
-                </Text>
-              </View>
-              <View style={v.pill}>
-                <Text style={v.pillText}>
-                  {rank ? rankNames[rank.rankId] : "NO RANK YET"}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 21, fontWeight: "700", color: C.text }}>
-                {perf
-                  ? perf.data.load + " " + perf.data.unit
-                  : best
-                    ? best.data.load + " " + best.data.unit
-                    : "—"}
-              </Text>
-              <Text style={v.subtle}>
-                {rank?.status === "verified"
-                  ? "MONTE Verified"
-                  : rank
-                    ? "Provisional · self-reported"
-                    : best
-                      ? "Logged · standards awaiting approval"
-                      : "Tap to log a lift"}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={v.subtle}>
-        MONTE WO Strength Index™ · DRAFT — NOT OFFICIAL. No combined score or
-        overall rank. Standards must be approved before any rank is awarded.
-      </Text>
-      <RankLadder strip onPress={() => navigation.navigate("Ranks")} />
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable
-          style={v.quick}
-          accessibilityRole="button"
-          accessibilityLabel="Open muscle map"
-          onPress={() => navigation.navigate("MuscleMap")}
-        >
-          <ScanLine color={C.cyan} size={23} />
-          <Text style={v.sectionTitle}>Muscle map</Text>
-          <Text style={v.subtle}>Find your next movement ↗</Text>
-        </Pressable>
-        <Pressable
-          style={v.quick}
-          accessibilityRole="button"
-          accessibilityLabel="Log a performance"
-          onPress={() => navigation.navigate("Performance")}
-        >
-          <ShieldCheck color={C.cyan} size={23} />
-          <Text style={v.sectionTitle}>Log a performance</Text>
-          <Text style={v.subtle}>Measure it. Keep the proof ↗</Text>
-        </Pressable>
-      </View>
-      <Card>
-        <View style={s.row}>
-          <Text style={v.sectionTitle}>Your training, at a glance</Text>
-          <History size={17} color={C.cyan} />
-        </View>
-        <View style={{ flexDirection: "row", gap: 15 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={v.stat}>{a.localReady ? a.localWorkouts.length : "—"}</Text>
-            <Text style={v.subtle}>Sessions saved on this device</Text>
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={v.stat}>4</Text>
-            <Text style={v.subtle}>Independent disciplines</Text>
-          </View>
-        </View>
-      </Card>
-      <WeekStrip
-        todayIso={today()}
-        dates={[
-          ...a.localWorkouts.map((w) => w.performedOn),
-          ...a.strength.performances.map((x) => x.data.performedOn),
-        ]}
-      />
-      <View style={s.row}>
-        <Text style={v.sectionTitle}>Health connections</Text>
-        <Text style={v.subtle}>NOT CONNECTED</Text>
-      </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {[
-          [Flame, "Calories"],
-          [Timer, "Active minutes"],
-          [Heart, "Heart rate"],
-        ].map(([Icon, label]: any) => (
-          <Card key={label} style={{ flex: 1, padding: 11, gap: 8 }}>
-            <Icon size={18} color={C.muted} />
-            <Text style={{ color: C.text, fontSize: 23 }}>—</Text>
-            <Text style={v.tiny}>{label}</Text>
-          </Card>
-        ))}
-      </View>
-      <Pressable
-        style={[s.card, s.row]}
-        accessibilityRole="button"
-        accessibilityLabel="Open nutrition guidance"
-        onPress={() => navigation.navigate("Nutrition")}
-      >
-        <Utensils size={24} color={C.cyan} />
-        <View style={{ flex: 1 }}>
-          <Text style={v.sectionTitle}>Fuel your training</Text>
-          <Body>Explore the existing nutrition tools.</Body>
-        </View>
-        <ChevronRight size={18} color={C.cyan} />
-      </Pressable>
-      {!a.me && (
-        <View style={{ gap: 10 }}>
-          <Button
-            title="Sign in to sync your training"
-            onPress={() => navigation.navigate("SignIn")}
-          />
-          <Text style={[v.subtle, { textAlign: "center" }]}>
-            Everything above works on this device without an account · account sync requires pilot enrollment.
-          </Text>
-        </View>
-      )}
-      <View style={v.footer}>
-        <Brand />
-        <Text style={v.tagline}>MEASURE. PROVE. RANK. CLIMB.</Text>
-      </View>
     </Screen>
   );
 }
@@ -1464,255 +1184,251 @@ function TrendsHost({ navigation }: any) {
     for (const e of a.exerciseCatalog.exercises) map.set(e.id, e.name);
     return (id: string) => map.get(id) || id;
   }, [a.trainingCatalog, a.exerciseCatalog]);
-  return <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />
+      {/* The account-inspection surface lives one tap from here: it is where a device workout can be copied to a
+          signed-in account, which the Progress tab deliberately never does on its own. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Open account history"
+        onPress={() => navigation.navigate("AccountArchive")}
+        style={{ paddingHorizontal: 20, paddingBottom: 24, paddingTop: 4 }}
+      >
+        <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Account history & copies</Text>
+      </Pressable>
+    </View>
+  );
 }
-function Train({ navigation }: any) {
+function AccountArchive({ navigation }: any) {
+  const catalog = useApp().exerciseCatalog;
   const a = useApp(),
-    op = useOperation();
-  // An optional external media manifest is browsing-only; saving uses the
-  // canonical backend exercise IDs, not unregistered third-party records.
-  const catalog = process.env.EXPO_PUBLIC_EXERCISE_CATALOG_URL
-    ? bundledCatalog
-    : a.trainingCatalog;
-  const [id, setId] = useState(() => Crypto.randomUUID()),
-    [title, setTitle] = useState("Training session"),
-    [date, setDate] = useState(today()),
-    [selected, setSelected] = useState("bench-press"),
-    [load, setLoad] = useState(""),
-    [reps, setReps] = useState(""),
-    [unit, setUnit] = useState<"kg" | "lb">("kg"),
-    [entries, setEntries] = useState<Workout["exercises"]>([]),
-    [search, setSearch] = useState(""),
-    [restUntil, setRestUntil] = useState(0),
-    [restLeft, setRestLeft] = useState(0);
-  // Previous performance for the selected exercise, read from this device's saved sessions (minimal-tap
-  // recording: the athlete should never have to remember last week's weight for the exercise in front of them).
-  const previous = useMemo(() => {
-    for (const w of a.localWorkouts) {
-      const found = w.exercises.find((e) => e.exerciseId === selected);
-      if (found?.sets.length) return { performedOn: w.performedOn, sets: found.sets };
-    }
-    return null;
-  }, [a.localWorkouts, selected]);
-  // Beeps are not shipped; the rest timer is visual and can be cleared at any time.
-  useEffect(() => {
-    if (!restUntil) return;
-    const tick = () => setRestLeft(Math.max(0, Math.ceil((restUntil - Date.now()) / 1000)));
-    tick();
-    const h = setInterval(tick, 500);
-    return () => clearInterval(h);
-  }, [restUntil]);
-  useEffect(() => {
-    if (restUntil && restLeft === 0) setRestUntil(0);
-  }, [restLeft, restUntil]);
-  function payload(): Workout {
-    return validateWorkout({id, title, performedOn: date, exercises: entries},
-      new Set(catalog.exercises.map(e => e.id)), today());
-  }
-  function resetSession() {
-    setEntries([]);
-    setId(Crypto.randomUUID());
-    setLoad(""); setReps(""); setDate(today());
-  }
-  function add() {
-    if (op.busy) return;
-    try {
-      if (!/^\d+$/.test(reps)) throw Error("Enter 1–1000 whole repetitions.");
-      const set = validateSet({load, reps: Number(reps), unit});
-      const found = entries.find(e => e.exerciseId === selected);
-      if (found && found.sets.length >= 20) throw Error("Maximum 20 sets per exercise. Finish this workout before adding more.");
-      if (!found && entries.length >= 30) throw Error("Maximum 30 exercises per workout.");
-      setEntries(previous => {
-        const next = previous.map(e => ({...e, sets: [...e.sets]}));
-        const existing = next.find(e => e.exerciseId === selected);
-        if (existing) existing.sets.push(set);
-        else next.push({exerciseId: selected, sets: [set]});
-        return next;
-      });
-      setRestUntil(Date.now() + 90_000);
-      op.setMessage("Set added · rest 1:30. Tap the timer to clear it early.");
-    } catch (error) { op.setMessage(errorMessage(error)); }
-  }
+    op = useOperation(),
+    [tab, setTab] = useState("device");
   return (
     <Screen>
-      <PageHeader
-        eyebrow="TRAINING LOG"
-        title="Every set counts."
-        subtitle="Workout volume is a training record—not a rank qualification."
+      <PageHeader eyebrow="YOUR RECORD" title="History, with context." />
+      <Chips
+        items={[
+          { id: "device", name: "On this device" },
+          { id: "workouts", name: "Account workouts" },
+          { id: "performances", name: "Performances" },
+        ]}
+        value={tab}
+        onChange={setTab}
       />
-      <Notice text="Finish and save to keep this workout on this device. Unfinished sets are not persisted. Device history is not account-synced or encrypted by MONTE WO; anyone using this device can view it. Uninstalling the app or clearing browser storage can erase it." />
-      <Notice text={a.localStatus} />
-<View style={{gap: 14}} pointerEvents={op.busy ? "none" : "auto"} accessibilityElementsHidden={op.busy} importantForAccessibility={op.busy ? "no-hide-descendants" : "auto"}>
-      <Card>
-        <Field editable={!op.busy} label="Session name" value={title} onChange={setTitle} />
-        <Field editable={!op.busy} label="Date · YYYY-MM-DD" value={date} onChange={setDate} />
-        <Field editable={!op.busy} label="Find an exercise" value={search} onChange={setSearch} />
-        <Chips
-          items={catalog.exercises
-            .filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
-            .map((e) => ({ id: e.id, name: e.name }))}
-          value={selected}
-          onChange={setSelected}
-        />
-        <Chips
-          items={[
-            { id: "kg", name: "kg" },
-            { id: "lb", name: "lb" },
-          ]}
-          value={unit}
-          onChange={(v) => setUnit(v as "kg" | "lb")}
-        />
-        <View style={s.row}>
-          <View style={{ flex: 1 }}>
-            <Field editable={!op.busy}
-              label={"Load · " + unit}
-              value={load}
-              onChange={setLoad}
-              keyboardType="decimal-pad"
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field editable={!op.busy}
-              label="Repetitions"
-              value={reps}
-              onChange={setReps}
-              keyboardType="number-pad"
-            />
-          </View>
-        </View>
-        {previous && (
-          <View style={v.prevBox}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={v.tiny}>LAST TIME · {previous.performedOn}</Text>
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: "600" }}>
-                {previous.sets
-                  .slice(0, 3)
-                  .map((x) => `${x.load}${x.unit}×${x.reps}`)
-                  .join("  ·  ")}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Use the last set values"
-              onPress={() => {
-                const last = previous.sets[previous.sets.length - 1];
-                setLoad(last.load);
-                setReps(String(last.reps));
-                setUnit(last.unit);
-                op.setMessage("Prefilled from your last saved set. Adjust, then add.");
-              }}
-              style={v.prevUse}
-            >
-              <Text style={{ color: C.cyan, fontWeight: "700", fontSize: 11 }}>USE</Text>
-            </Pressable>
-          </View>
-        )}
-        <Button title="Add set" secondary onPress={add} />
-        {restLeft > 0 && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Rest timer, ${restLeft} seconds left. Tap to clear.`}
-            onPress={() => setRestUntil(0)}
-            style={v.rest}
-          >
-            <Timer size={15} color={C.cyan} />
-            <Text style={{ color: C.text, fontWeight: "700", fontSize: 13 }}>
-              Rest · {Math.floor(restLeft / 60)}:{String(restLeft % 60).padStart(2, "0")}
-            </Text>
-            <Text style={v.tiny}>tap to clear</Text>
-          </Pressable>
-        )}
-      </Card>
-      {entries.map((e) => (
-        <Card key={e.exerciseId}>
-          <View style={s.row}>
-            <Text style={[s.heading, { flex: 1 }]}>
-              {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={"Repeat the last set of " + (catalog.exercises.find((x) => x.id === e.exerciseId)?.name || "this exercise")}
-              disabled={op.busy}
-              onPress={() => {
-                const last = e.sets[e.sets.length - 1];
-                try {
-                  const set = validateSet({ load: last.load, reps: last.reps, unit: last.unit });
-                  if (e.sets.length >= 20) throw Error("Maximum 20 sets per exercise.");
-                  setEntries((prev) =>
-                    prev.map((x) => x.exerciseId === e.exerciseId ? { ...x, sets: [...x.sets, set] } : x),
-                  );
-                  setRestUntil(Date.now() + 90_000);
-                  op.setMessage("Repeated the last set verbatim. Rest 1:30.");
-                } catch (error) { op.setMessage(errorMessage(error)); }
-              }}
-            >
-              <Text style={{ color: C.cyan, fontWeight: "700", fontSize: 12 }}>+ Same set</Text>
-            </Pressable>
-          </View>
-          {e.sets.map((set, i) => (
-            <View key={i} style={s.row}>
+      {tab === "device" ? (
+        <>
+          <Notice text={a.localStatus} />
+          <Body>Device-only history is shared by people using this installation. It stays separate from signed-in accounts, is not encrypted by MONTE WO, and never awards ranks. Deleting here does not delete account workouts.</Body>
+          <Button title="Refresh device history" secondary busy={op.busy} onPress={() => op.run(a.refreshLocal)} />
+          {!a.me && <Button title="Sign in to copy a workout" secondary onPress={() => navigation.navigate("SignIn")} />}
+          {a.localReady && !a.localWorkouts.length && <Notice text="No workouts saved on this device yet. Finish a session in Train to start your history." />}
+          {a.localWorkouts.map(w => (
+            <Card key={w.id}>
+              <Label>DEVICE COPY · NO AUTO-SYNC</Label>
+              <Text style={s.heading}>{w.title}</Text>
+              <Body>{w.performedOn} · {workoutSummary(w)}</Body>
+              <Body>{volumeLabel(w)}</Body>
+              {w.exercises.map(e => <Body key={e.exerciseId}>
+                {catalog.exercises.find(x => x.id === e.exerciseId)?.name || e.exerciseId}: {e.sets.map(set => `${set.load} ${set.unit} × ${set.reps}`).join(" · ")}
+              </Body>)}
+              <Body>Workout ID: {w.id}</Body>
+              <Button title="Save a copy to account" secondary busy={op.busy} disabled={!a.me || !a.available}
+                onPress={() => {
+                  const revision = getSessionRevision();
+                  confirm("Save this workout to your account?",
+                    `Send this one workout to account ${a.me?.actor?.id || "currently signed in"} at ${API_BASE}? The device copy stays here. No other device workouts will be uploaded and no rank will be awarded.`,
+                    () => op.run(async () => {
+                      await saveAccountWorkout(w, new Set(a.trainingCatalog.exercises.map(e => e.id)), revision);
+                      await a.refresh();
+                      op.setMessage("Account copy confirmed. The device record was kept. Refresh website account history using the same identity and API origin to compare. No rank was awarded.");
+                    }));
+                }} />
+              <Button title="Delete device workout" danger secondary busy={op.busy}
+                onPress={() => confirm("Delete this device workout?", "Removes it from local history and its recovery copy. Cloud account records are not changed.",
+                  () => op.run(async () => { await a.deleteLocal(w.id); }))} />
+            </Card>
+          ))}
+        </>
+      ) : !a.me && tab === "performances" ? (
+        <>
+          <Notice text={a.strengthStatus} />
+          <Body>Performances logged on this device, assessed by the shared MONTE WO engine. With draft standards no rank is awarded; records are kept so the history is transparent when a standard is approved.</Body>
+          {a.strengthReady && !a.strength.performances.length && (
+            <Notice text="No performances logged on this device yet. Use Home → Log a performance." />
+          )}
+          {a.strength.performances.map((p) => (
+            <Card key={p.id}>
+              <Label>{disciplineNameOf(p.data.discipline)} · DEVICE RECORD</Label>
+              <Text style={s.heading}>{loadLabel(p)}</Text>
               <Body>
-                Set {i + 1}: {set.load} {set.unit} × {set.reps}
+                {p.data.performedOn} · {p.data.resultType === "tested" ? "Tested single" : "Estimated 1RM"} · bodyweight {p.data.bodyweight} {p.data.bodyweightUnit}
               </Body>
-              <Pressable
-                disabled={op.busy}
-                accessibilityRole="button"
-                accessibilityLabel={"Remove set " + (i + 1)}
+              <Body>{p.assessment.explanation}</Body>
+              <Text style={s.small}>{p.assessment.rulebookId} · {p.assessment.modelId} · status: {p.assessment.status}</Text>
+              <Button
+                title="Delete device record"
+                danger
+                secondary
+                busy={op.busy}
                 onPress={() =>
-                  setEntries((prev) =>
-                    prev
-                      .map((x) =>
-                        x.exerciseId === e.exerciseId
-                          ? { ...x, sets: x.sets.filter((_, n) => n !== i) }
-                          : x,
-                      )
-                      .filter((x) => x.sets.length),
+                  confirm("Delete this device performance?", "Removes it from this device. No account record is changed.", () =>
+                    op.run(async () => {
+                      await a.removePerformanceLocal(p.id);
+                    }))
+                }
+              />
+            </Card>
+          ))}
+          <Button title="Log a performance" onPress={() => navigation.navigate("Performance")} />
+        </>
+      ) : !a.me ? (
+        <SignInCard navigation={navigation} />
+      ) : tab === "workouts" ? (
+        <>
+          <Body>Account: {a.me.actor?.id || "Signed in"} · API: {API_BASE}</Body>
+          <Body>These are account records, separate from device history. Use the same identity and API origin on the website. No automatic upload is performed.</Body>
+          <Button title="Refresh account workouts" secondary busy={a.loading || op.busy} onPress={() => op.run(a.refresh)} />
+          {!a.workouts.length && (
+            <Notice text="No workouts saved yet. Your next session starts the record." />
+          )}
+          {a.workouts.map((w) => (
+            <Card key={w.id}>
+              <View style={s.row}>
+                <Text style={s.heading}>{w.title}</Text>
+                <Text style={s.small}>{w.performedOn}</Text>
+              </View>
+              <Body>{workoutSummary(w)}</Body>
+              <Body>Workout ID: {w.id}</Body>
+              {w.exercises.map((e) => (
+                <Body key={e.exerciseId}>
+                  {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}:{" "}
+                  {e.sets
+                    .map((s) => `${s.load} ${s.unit} × ${s.reps}`)
+                    .join(" · ")}
+                </Body>
+              ))}
+              <Button
+                title="Delete workout"
+                danger
+                secondary
+                onPress={() =>
+                  confirm(
+                    "Delete this workout?",
+                    "This does not erase separately submitted performance or review history.",
+                    () =>
+                      op.run(async () => {
+                        await request("/workouts/" + w.id, {
+                          method: "DELETE",
+                        });
+                        await a.refresh();
+                      }),
                   )
                 }
-              >
-                <Text style={{ color: C.red }}>Remove</Text>
-              </Pressable>
-            </View>
+              />
+            </Card>
           ))}
-        </Card>
-      ))}
-
-</View>
-      <Body>Session volume: {volumeLabel({id, title, performedOn: date, exercises: entries})}</Body>
-      {op.message && <Notice text={op.message} />}
-      <Button
-        title="Finish & save on device"
-        busy={op.busy}
-        disabled={!a.localReady || !entries.length}
-        onPress={() => op.run(async () => {
-          await a.saveLocal(payload());
-          resetSession();
-          op.setMessage("Workout saved on this device. Reopen the app and check History → On this device. No account sync or rank was awarded.");
-        })}
-      />
-      {!a.localReady && <Button title="Retry device storage" secondary onPress={() => op.run(a.refreshLocal)} />}
-      <Button title="View saved workouts" secondary onPress={() => navigation.navigate("History")} />
-      <Button
-        title="Save workout to account"
-        secondary
-        busy={op.busy}
-        disabled={!a.me || !a.available || !entries.length}
-        onPress={() => op.run(async () => {
-          await saveAccountWorkout(payload(), new Set(catalog.exercises.map(e => e.id)), getSessionRevision());
-          resetSession();
-          await a.refresh();
-          op.setMessage("Workout saved to your account. It was not copied into device history. No rank was awarded.");
-        })}
-      />
-      {!a.me && <Button title="Sign in for account sync" secondary onPress={() => navigation.navigate("SignIn")} />}
-      <Button
-        title="Submit a discipline performance"
-        secondary
-        onPress={() => navigation.navigate("Performance")}
-      />
+          {a.next && (
+            <Button
+              title="Load older workouts"
+              secondary
+              busy={op.busy}
+              onPress={() => op.run(a.loadMore)}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          {!a.me.performances?.length && (
+            <Notice text="No performances submitted. Draft standards cannot grant official ranks." />
+          )}
+          {a.me.performances?.map((p: any) => (
+            <Card key={p.id}>
+              <Label>
+                {disciplines.find((d) => d.id === p.discipline)?.name}
+              </Label>
+              <Text style={s.heading}>
+                {p.data.load} {p.data.unit} × {p.data.reps}
+              </Text>
+              <Body>
+                {p.data.performedOn} ·{" "}
+                {p.data.resultType === "tested"
+                  ? "Tested single"
+                  : "Estimated performance"}
+              </Body>
+              <Body>
+                {a.me.results?.find((r: any) => r.performance_id === p.id)?.data
+                  ?.explanation || "Awaiting assessment"}
+              </Body>
+              <Button
+                title="Attach private MP4 evidence"
+                secondary
+                busy={op.busy}
+                onPress={() =>
+                  op.run(async () => {
+                    const picked = await DocumentPicker.getDocumentAsync({
+                      type: "video/mp4",
+                      copyToCacheDirectory: true,
+                    });
+                    if (picked.canceled) return;
+                    const asset = picked.assets[0];
+                    if ((asset.size || 0) > 20971520)
+                      throw Error("Evidence must be no larger than 20 MiB.");
+                    let body: any;
+                    let local: File | undefined;
+                    try {
+                      if (Platform.OS === "web") {
+                        body = asset.file;
+                        if (!body) throw Error("Cannot read selected file.");
+                      } else {
+                        local = new File(asset.uri);
+                        if (local.size > 20971520)
+                          throw Error(
+                            "Evidence must be no larger than 20 MiB.",
+                          );
+                        body = await local.bytes();
+                      }
+                      await request(
+                        "/strength/performances/" + p.id + "/evidence",
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "video/mp4" },
+                          body,
+                        },
+                      );
+                      await a.refresh();
+                      op.setMessage(
+                        "Evidence uploaded privately. This is pending review, not verification.",
+                      );
+                    } finally {
+                      if (local) {
+                        try {
+                          local.delete();
+                        } catch {}
+                      }
+                    }
+                  })
+                }
+              />
+            </Card>
+          ))}
+          {a.me.reviews?.map((r: any) => (
+            <Card key={r.id}>
+              <Label>
+                {r.state.toUpperCase()} · REVIEW {r.revision}
+              </Label>
+              <Body>{r.reason}</Body>
+              <Text style={s.small}>{r.createdAt}</Text>
+            </Card>
+          ))}
+        </>
+      )}
+      {op.message && <Notice text={op.message} error />}
     </Screen>
   );
 }
+
 function Library({ navigation, route }: any) {
   const a = useApp(),
     catalog = a.exerciseCatalog,
@@ -2094,234 +1810,6 @@ function Exercise({ route }: any) {
       {!registered && (
         <Notice text="Browse-only exercise: its ID is not registered in the current shared workout backend. Saving it to a workout is not enabled. No database import has been run." />
       )}
-    </Screen>
-  );
-}
-function HistoryScreen({ navigation }: any) {
-  const catalog = useApp().exerciseCatalog;
-  const a = useApp(),
-    op = useOperation(),
-    [tab, setTab] = useState("device");
-  return (
-    <Screen>
-      <PageHeader eyebrow="YOUR RECORD" title="History, with context." />
-      <Chips
-        items={[
-          { id: "device", name: "On this device" },
-          { id: "workouts", name: "Account workouts" },
-          { id: "performances", name: "Performances" },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      {tab === "device" ? (
-        <>
-          <Notice text={a.localStatus} />
-          <Body>Device-only history is shared by people using this installation. It stays separate from signed-in accounts, is not encrypted by MONTE WO, and never awards ranks. Deleting here does not delete account workouts.</Body>
-          <Button title="Refresh device history" secondary busy={op.busy} onPress={() => op.run(a.refreshLocal)} />
-          {!a.me && <Button title="Sign in to copy a workout" secondary onPress={() => navigation.navigate("SignIn")} />}
-          {a.localReady && !a.localWorkouts.length && <Notice text="No workouts saved on this device yet. Finish a session in Train to start your history." />}
-          {a.localWorkouts.map(w => (
-            <Card key={w.id}>
-              <Label>DEVICE COPY · NO AUTO-SYNC</Label>
-              <Text style={s.heading}>{w.title}</Text>
-              <Body>{w.performedOn} · {workoutSummary(w)}</Body>
-              <Body>{volumeLabel(w)}</Body>
-              {w.exercises.map(e => <Body key={e.exerciseId}>
-                {catalog.exercises.find(x => x.id === e.exerciseId)?.name || e.exerciseId}: {e.sets.map(set => `${set.load} ${set.unit} × ${set.reps}`).join(" · ")}
-              </Body>)}
-              <Body>Workout ID: {w.id}</Body>
-              <Button title="Save a copy to account" secondary busy={op.busy} disabled={!a.me || !a.available}
-                onPress={() => {
-                  const revision = getSessionRevision();
-                  confirm("Save this workout to your account?",
-                    `Send this one workout to account ${a.me?.actor?.id || "currently signed in"} at ${API_BASE}? The device copy stays here. No other device workouts will be uploaded and no rank will be awarded.`,
-                    () => op.run(async () => {
-                      await saveAccountWorkout(w, new Set(a.trainingCatalog.exercises.map(e => e.id)), revision);
-                      await a.refresh();
-                      op.setMessage("Account copy confirmed. The device record was kept. Refresh website account history using the same identity and API origin to compare. No rank was awarded.");
-                    }));
-                }} />
-              <Button title="Delete device workout" danger secondary busy={op.busy}
-                onPress={() => confirm("Delete this device workout?", "Removes it from local history and its recovery copy. Cloud account records are not changed.",
-                  () => op.run(async () => { await a.deleteLocal(w.id); }))} />
-            </Card>
-          ))}
-        </>
-      ) : !a.me && tab === "performances" ? (
-        <>
-          <Notice text={a.strengthStatus} />
-          <Body>Performances logged on this device, assessed by the shared MONTE WO engine. With draft standards no rank is awarded; records are kept so the history is transparent when a standard is approved.</Body>
-          {a.strengthReady && !a.strength.performances.length && (
-            <Notice text="No performances logged on this device yet. Use Home → Log a performance." />
-          )}
-          {a.strength.performances.map((p) => (
-            <Card key={p.id}>
-              <Label>{disciplineNameOf(p.data.discipline)} · DEVICE RECORD</Label>
-              <Text style={s.heading}>{loadLabel(p)}</Text>
-              <Body>
-                {p.data.performedOn} · {p.data.resultType === "tested" ? "Tested single" : "Estimated 1RM"} · bodyweight {p.data.bodyweight} {p.data.bodyweightUnit}
-              </Body>
-              <Body>{p.assessment.explanation}</Body>
-              <Text style={s.small}>{p.assessment.rulebookId} · {p.assessment.modelId} · status: {p.assessment.status}</Text>
-              <Button
-                title="Delete device record"
-                danger
-                secondary
-                busy={op.busy}
-                onPress={() =>
-                  confirm("Delete this device performance?", "Removes it from this device. No account record is changed.", () =>
-                    op.run(async () => {
-                      await a.removePerformanceLocal(p.id);
-                    }))
-                }
-              />
-            </Card>
-          ))}
-          <Button title="Log a performance" onPress={() => navigation.navigate("Performance")} />
-        </>
-      ) : !a.me ? (
-        <SignInCard navigation={navigation} />
-      ) : tab === "workouts" ? (
-        <>
-          <Body>Account: {a.me.actor?.id || "Signed in"} · API: {API_BASE}</Body>
-          <Body>These are account records, separate from device history. Use the same identity and API origin on the website. No automatic upload is performed.</Body>
-          <Button title="Refresh account workouts" secondary busy={a.loading || op.busy} onPress={() => op.run(a.refresh)} />
-          {!a.workouts.length && (
-            <Notice text="No workouts saved yet. Your next session starts the record." />
-          )}
-          {a.workouts.map((w) => (
-            <Card key={w.id}>
-              <View style={s.row}>
-                <Text style={s.heading}>{w.title}</Text>
-                <Text style={s.small}>{w.performedOn}</Text>
-              </View>
-              <Body>{workoutSummary(w)}</Body>
-              <Body>Workout ID: {w.id}</Body>
-              {w.exercises.map((e) => (
-                <Body key={e.exerciseId}>
-                  {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}:{" "}
-                  {e.sets
-                    .map((s) => `${s.load} ${s.unit} × ${s.reps}`)
-                    .join(" · ")}
-                </Body>
-              ))}
-              <Button
-                title="Delete workout"
-                danger
-                secondary
-                onPress={() =>
-                  confirm(
-                    "Delete this workout?",
-                    "This does not erase separately submitted performance or review history.",
-                    () =>
-                      op.run(async () => {
-                        await request("/workouts/" + w.id, {
-                          method: "DELETE",
-                        });
-                        await a.refresh();
-                      }),
-                  )
-                }
-              />
-            </Card>
-          ))}
-          {a.next && (
-            <Button
-              title="Load older workouts"
-              secondary
-              busy={op.busy}
-              onPress={() => op.run(a.loadMore)}
-            />
-          )}
-        </>
-      ) : (
-        <>
-          {!a.me.performances?.length && (
-            <Notice text="No performances submitted. Draft standards cannot grant official ranks." />
-          )}
-          {a.me.performances?.map((p: any) => (
-            <Card key={p.id}>
-              <Label>
-                {disciplines.find((d) => d.id === p.discipline)?.name}
-              </Label>
-              <Text style={s.heading}>
-                {p.data.load} {p.data.unit} × {p.data.reps}
-              </Text>
-              <Body>
-                {p.data.performedOn} ·{" "}
-                {p.data.resultType === "tested"
-                  ? "Tested single"
-                  : "Estimated performance"}
-              </Body>
-              <Body>
-                {a.me.results?.find((r: any) => r.performance_id === p.id)?.data
-                  ?.explanation || "Awaiting assessment"}
-              </Body>
-              <Button
-                title="Attach private MP4 evidence"
-                secondary
-                busy={op.busy}
-                onPress={() =>
-                  op.run(async () => {
-                    const picked = await DocumentPicker.getDocumentAsync({
-                      type: "video/mp4",
-                      copyToCacheDirectory: true,
-                    });
-                    if (picked.canceled) return;
-                    const asset = picked.assets[0];
-                    if ((asset.size || 0) > 20971520)
-                      throw Error("Evidence must be no larger than 20 MiB.");
-                    let body: any;
-                    let local: File | undefined;
-                    try {
-                      if (Platform.OS === "web") {
-                        body = asset.file;
-                        if (!body) throw Error("Cannot read selected file.");
-                      } else {
-                        local = new File(asset.uri);
-                        if (local.size > 20971520)
-                          throw Error(
-                            "Evidence must be no larger than 20 MiB.",
-                          );
-                        body = await local.bytes();
-                      }
-                      await request(
-                        "/strength/performances/" + p.id + "/evidence",
-                        {
-                          method: "POST",
-                          headers: { "Content-Type": "video/mp4" },
-                          body,
-                        },
-                      );
-                      await a.refresh();
-                      op.setMessage(
-                        "Evidence uploaded privately. This is pending review, not verification.",
-                      );
-                    } finally {
-                      if (local) {
-                        try {
-                          local.delete();
-                        } catch {}
-                      }
-                    }
-                  })
-                }
-              />
-            </Card>
-          ))}
-          {a.me.reviews?.map((r: any) => (
-            <Card key={r.id}>
-              <Label>
-                {r.state.toUpperCase()} · REVIEW {r.revision}
-              </Label>
-              <Body>{r.reason}</Body>
-              <Text style={s.small}>{r.createdAt}</Text>
-            </Card>
-          ))}
-        </>
-      )}
-      {op.message && <Notice text={op.message} error />}
     </Screen>
   );
 }
@@ -3118,6 +2606,24 @@ class Boundary extends React.Component<PropsWithChildren, { failed: boolean }> {
   }
 }
 export default function App() {
+  // Restore "this device has entered" before the navigator mounts. `null` means we are still reading it, which is a
+  // different state from "no" — mounting Welcome first and then jumping would flash the splash at a returning athlete.
+  const [entered, setEntered] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    hasEntered().then((v) => { if (alive) setEntered(v); }).catch(() => setEntered(false));
+    return () => { alive = false; };
+  }, []);
+  if (entered === null) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <View style={{ flex: 1, backgroundColor: "#00040a", alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color={P.accent} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
@@ -3156,7 +2662,7 @@ export default function App() {
                 }}
               >
                 <Stack.Navigator
-                  initialRouteName="Welcome"
+                  initialRouteName={entered ? "Main" : "Welcome"}
                   screenOptions={{
                     animation: Platform.OS === "web" ? "default" : "slide_from_right",
                     animationDuration: 220,
@@ -3226,6 +2732,11 @@ export default function App() {
                     name="Profile"
                     component={Profile}
                     options={{ title: "Athlete profile" }}
+                  />
+                  <Stack.Screen
+                    name="AccountArchive"
+                    component={AccountArchive}
+                    options={{ title: "Account history" }}
                   />
                   <Stack.Screen
                     name="Reviews"

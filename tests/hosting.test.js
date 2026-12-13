@@ -1,0 +1,60 @@
+// Hosting guardrails (Vercel + Cloudflare). Vercel mirrors the committed static site; it must never grow a second
+// build, a serverless API, or a secret. The Cloudflare deployment stays the only place with server code.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = new URL('../', import.meta.url).pathname;
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const vercel = JSON.parse(read('vercel.json'));
+
+test('vercel: serves the committed public/ directory with no second build', () => {
+  assert.equal(vercel.outputDirectory, 'public');
+  assert.equal(vercel.framework, null);
+  assert.equal(vercel.buildCommand, '', 'an empty build command keeps Vercel byte-identical to Cloudflare');
+  assert.equal(vercel.installCommand, '', 'no install means no dependency drift on the host');
+});
+
+test('vercel: there is no serverless API on the static host', () => {
+  for (const dir of ['api', 'functions', 'server'])
+    assert.equal(existsSync(join(root, dir, 'vercel')), false, `${dir}/vercel must not exist`);
+  assert.equal(existsSync(join(root, 'vercel.json')) && JSON.stringify(vercel).includes('"functions"'), false, 'no functions block');
+  // The only server code in the repo is Cloudflare-specific and must not be copied into a Vercel route.
+  assert.match(read('docs/release/VERCEL.md'), /not available/);
+});
+
+test('vercel: security headers are present and at least as strict as the Cloudflare set', () => {
+  const all = vercel.headers.flatMap((h) => h.headers.map((x) => `${x.key}: ${x.value}`)).join('\n');
+  for (const header of ['X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy: strict-origin-when-cross-origin', 'Permissions-Policy: camera=(), microphone=(), geolocation=()']) {
+    assert.match(all, new RegExp(header.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), header);
+  }
+  assert.match(all, /Strict-Transport-Security: max-age=\d+/);
+  assert.match(all, /Cache-Control: public, max-age=31536000, immutable/, 'hashed assets are cached forever');
+  assert.match(all, /X-Robots-Tag: noindex/, 'the app shell stays out of search indexes, as on Cloudflare');
+  const sw = vercel.headers.find((h) => h.source === '/sw.js');
+  assert.ok(sw, 'the service worker has its own rule');
+  assert.equal(sw.headers.find((x) => x.key === 'Cache-Control').value, 'no-cache', 'a stale service worker would strand users on an old bundle');
+});
+
+test('vercel: no secrets, tokens or private project identifiers are committed', () => {
+  const text = read('vercel.json');
+  for (const shape of [/sk_(live|test)_/, /gh[pousr]_[A-Za-z0-9]{30,}/, /-----BEGIN/, /eyJhbGciOi/, /mwa_[0-9a-f]{16}_/])
+    assert.doesNotMatch(text, shape);
+  assert.doesNotMatch(text, /SUPABASE_SERVICE|RESEND_API_KEY|service_role/i);
+});
+
+test('vercel: the public site the host serves actually exists and is generated', () => {
+  assert.ok(existsSync(join(root, 'public/index.html')), 'public/ must be built and committed');
+  const routes = ['index.html', 'app/web/index.html', 'downloads/index.html', 'strength-lab/index.html', 'methodology/index.html', 'strength-ranks/index.html', 'tools/index.html'];
+  for (const route of routes) assert.ok(statSync(join(root, 'public', route)).isFile(), `public/${route} is served`);
+  // Generated output must not be a symlink or a directory listing.
+  assert.ok(readdirSync(join(root, 'public')).length > 10);
+});
+
+test('vercel: the host is documented as a static mirror, not the full product', () => {
+  const doc = read('docs/release/VERCEL.md');
+  for (const phrase of ['no production deployment has been made', 'static mirror', 'On this device', 'owner action'])
+    assert.match(doc, new RegExp(phrase, 'i'), phrase);
+  assert.doesNotMatch(doc, /https:\/\/monte-wo.*\.vercel\.app.*production/, 'no claim of a live production URL');
+});

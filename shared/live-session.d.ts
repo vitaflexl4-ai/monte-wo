@@ -28,6 +28,7 @@ export class SessionError extends Error { code: string }
 export function startSession(input: { id: string; performedOn: string; title?: string }): LiveSession;
 export function restoreSession(raw: unknown): LiveSession;
 export function putSet(session: LiveSession, input: { exerciseId: string; set: SessionSet; index?: number | null }): LiveSession;
+export function addExercise(session: LiveSession, exerciseId: string): LiveSession;
 export function removeSet(session: LiveSession, exerciseId: string, index: number): LiveSession;
 export function repeatLastSet(session: LiveSession, exerciseId: string): LiveSession;
 export function setRestSeconds(session: LiveSession, seconds: number): LiveSession;

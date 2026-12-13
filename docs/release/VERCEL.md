@@ -1,0 +1,63 @@
+# MONTE WO — hosting on Vercel
+
+**Status: project created and configured; no production deployment has been made.** Production promotion stays a
+manual owner action (`docs/release/RELEASE.md`). This file records exactly what exists and what it can and cannot
+serve, so nobody mistakes a preview for the product.
+
+## What exists
+
+| Item | Value |
+| --- | --- |
+| Vercel team | `vitaflex` (`team_ZwSwbkoHeaBV7kNEngZUWCKA`) |
+| Project | `monte-wo` (`prj_VFLcVU6GKsh5IMK9yxKWgvoVuJlt`) |
+| Git link | `vitaflexl4-ai/monte-wo`, production branch `main` |
+| Framework preset | none (static) |
+| Build/install command | none — Vercel serves the committed `public/` directory |
+| Output directory | `public` |
+| Auto-deployments | **disabled** at project level; deployments are created deliberately |
+| Config | `vercel.json` at the repository root (headers, cache policy, redirects) |
+
+## Why there is no Vercel build
+
+`public/` is **generated and committed** (`npm run build` → `scripts/build_*.py`), and CI fails if it drifts from
+its sources. Running a second build on Vercel would create a second, independent way for the site to be produced —
+and two artifacts that can disagree. Serving the committed output makes Vercel and the Cloudflare Pages deployment
+byte-identical by construction. This is a deliberate choice, not an omission.
+
+## What Vercel serves, and what it cannot
+
+| Route | On Vercel | Note |
+| --- | --- | --- |
+| `/`, `/tools/*`, `/strength-lab/*`, `/exercises/*`, `/methodology/*`, `/strength-ranks/*` | ✅ fully static | the whole public website |
+| `/app/web/` (the Expo/React Native app, web export) | ✅ fully static | installable PWA, works offline via its service worker |
+| `/downloads/` | ✅ static page + GitHub release links | release assets stay on GitHub, not Vercel |
+| `/api/*` (waitlist, Strength Index, mobile account sync) | ❌ **not available** | these are Cloudflare Pages Functions + D1 |
+
+**The consequence must stay visible:** on Vercel the app shows *"On this device"* for sync and account services stay
+off. The app already handles an unavailable backend honestly (`src/api.ts` → `request('/config')`), so nothing breaks
+— but Vercel is a **static mirror**, not the full product. Account sync, waitlist signup and rank verification run
+only on the Cloudflare deployment.
+
+## Security headers
+
+Set in `vercel.json`: `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`,
+`Permissions-Policy` (camera/mic/geolocation denied), HSTS with preload, immutable caching for `/assets/*`,
+`noindex` on the app shell (matching the Cloudflare `_headers`), and `no-cache` for the service worker so an
+update is never served stale.
+
+## Deploying (owner action)
+
+```sh
+# preview only — never promote to production without explicit approval
+gh workflow run vercel-preview.yml        # or: npx vercel deploy --preview
+```
+
+Production promotion, custom domains and DNS are owner-only actions and are intentionally **not** configured.
+Adding a domain (`montewo.com` or similar) also requires updating `content/website/site.json` `publicOrigin`
+so canonical URLs and the sitemap match the real origin.
+
+## Keeping the two hosts honest
+
+`tests/hosting.test.js` asserts that `vercel.json` stays static-only (no `api/` directory, no build command that
+could fork the output), that the header set matches the site's Cloudflare `_headers` intent, and that no secret or
+project identifier that is not already public leaks into the repository.

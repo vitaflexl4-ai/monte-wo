@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
-  startSession, restoreSession, putSet, removeSet, repeatLastSet, setRestSeconds,
+  startSession, restoreSession, putSet, addExercise, removeSet, repeatLastSet, setRestSeconds, MAX_EXERCISES,
   totalSets, totalVolumeKg, isSessionEmpty, toWorkoutRecord, sessionSummary, SessionError,
 } from '../shared/live-session.js';
 import { validateWorkout } from '../shared/workouts.js';
@@ -107,4 +107,41 @@ test('baseline: live-session is hash-pinned like other shared contracts', () => 
   const baseline = JSON.parse(readFileSync(new URL('../docs/website/baseline.json', import.meta.url), 'utf8'));
   assert.equal(baseline[p], createHash('sha256').update(readFileSync(new URL('../' + p, import.meta.url))).digest('hex'),
     `${p} changed: update only that entry in docs/website/baseline.json`);
+});
+
+test('adding an exercise records a plan, not a performance', () => {
+  const start = startSession({ id: '11111111-1111-4111-8111-111111111111', performedOn: '2026-12-11' });
+  const one = addExercise(start, 'bench');
+  assert.equal(one.exercises.length, 1);
+  assert.equal(one.exercises[0].exerciseId, 'bench');
+  assert.deepEqual(one.exercises[0].sets, [], 'no set appears without being logged');
+  // An exercise with no sets must never be counted as work done.
+  assert.equal(totalSets(one), 0);
+  assert.equal(totalVolumeKg(one), 0);
+  assert.equal(isSessionEmpty(one), true, 'adding a movement does not make a session saveable');
+  assert.throws(() => toWorkoutRecord(one), /empty session/i);
+});
+
+test('adding the same exercise twice is idempotent', () => {
+  const one = addExercise(startSession({ id: '22222222-2222-4222-8222-222222222222', performedOn: '2026-12-11' }), 'bench');
+  const again = addExercise(one, 'bench');
+  assert.equal(again.exercises.length, 1, 'no duplicate rows');
+  assert.deepEqual(again, one);
+});
+
+test('addExercise validates and bounds input', () => {
+  const s0 = startSession({ id: '33333333-3333-4333-8333-333333333333', performedOn: '2026-12-11' });
+  assert.throws(() => addExercise(s0, ''), /invalid exercise/);
+  assert.throws(() => addExercise(s0, 'x'.repeat(101)), /invalid exercise/);
+  let many = s0;
+  for (let i = 0; i < MAX_EXERCISES; i++) many = addExercise(many, 'ex-' + i);
+  assert.equal(many.exercises.length, MAX_EXERCISES);
+  assert.throws(() => addExercise(many, 'one-too-many'), /too many exercises/);
+});
+
+test('adding an exercise does not mutate the input session', () => {
+  const s0 = startSession({ id: '44444444-4444-4444-8444-444444444444', performedOn: '2026-12-11' });
+  const copy = JSON.parse(JSON.stringify(s0));
+  addExercise(s0, 'squat');
+  assert.deepEqual(s0, copy);
 });

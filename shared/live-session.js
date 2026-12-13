@@ -76,6 +76,19 @@ export function putSet(session, { exerciseId, set, index = null }) {
   return next;
 }
 
+/**
+ * Add an exercise to the session with NO sets. Adding a movement is a plan, not a performance: nothing is recorded
+ * as done until a set is logged, so this cannot inflate a count, a volume or a trend. Idempotent by exercise.
+ */
+export function addExercise(session, exerciseId) {
+  check(typeof exerciseId === "string" && exerciseId.length > 0 && exerciseId.length <= 100, "invalid-exercise");
+  const next = clone(session);
+  if (next.exercises.some((e) => e.exerciseId === exerciseId)) return next;
+  check(next.exercises.length < MAX_EXERCISES, "too-many-exercises");
+  next.exercises.push({ exerciseId, sets: [] });
+  return next;
+}
+
 export function removeSet(session, exerciseId, index) {
   const next = clone(session);
   const entry = next.exercises.find((e) => e.exerciseId === exerciseId);

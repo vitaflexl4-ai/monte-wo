@@ -55,9 +55,11 @@
     "test:journey": "node tests/product-journey-browser.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.5.3",
     "@playwright/test": "^1.50.0",
-    "wrangler": "^4.0.0",
-    "@capacitor/cli": "8.5.3"
+    "esbuild": "^0.25.0",
+    "happy-dom": "^20.0.0",
+    "wrangler": "^4.0.0"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",
