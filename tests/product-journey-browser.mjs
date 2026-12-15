@@ -56,7 +56,7 @@ try {
   await page.getByRole('textbox', { name: 'Weight (kg)', exact: true }).fill('100');
   await page.getByRole('textbox', { name: 'Reps', exact: true }).fill('5');
   await page.getByRole('button', { name: 'Finish workout', exact: true }).click();
-  await page.getByText('Planned Workout', { exact: true }).waitFor({ timeout: 15000 });
+  await page.getByText('Planned Workout', { exact: true }).first().waitFor({ timeout: 15000 });
 
   step = 'personal progress stays descriptive, not a rank';
   await tab(page, 'Ranks').click();
