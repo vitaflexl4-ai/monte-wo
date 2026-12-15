@@ -10,7 +10,7 @@
       Every URL below is RELATIVE so the export works at /app/web/ on the site and at / in local QA.
     -->
     <meta name="description" content="The MONTE WO training app in your browser: workout library, muscle map, four independent Discipline Ranks. Same app as the Android build; installable on Android, iOS and desktop." />
-    <meta name="theme-color" content="#090c13" />
+    <meta name="theme-color" content="#080B12" />
     <meta name="color-scheme" content="dark" />
     <meta name="application-name" content="MONTE WO" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -41,28 +41,28 @@
       }
     </style>
     <style id="mw-webapp-chrome">
-      body { margin: 0; background: #090c13; color: #e8eef7; }
+      body { margin: 0; background: #080B12; color: #F4F6FA; }
       /* Loading state shown until the app mounts (removed by pwa.js). */
-      #mw-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #090c13; color: #e8eef7; font: 500 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; z-index: 2; }
-      #mw-splash .mw-splash-brand { font-size: 28px; font-weight: 800; letter-spacing: 0.22em; }
-      #mw-splash .mw-splash-brand b { color: #4fa3ff; }
-      #mw-splash .mw-splash-note { color: #8fa3bf; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
-      #mw-splash .mw-splash-bar { width: 140px; height: 3px; border-radius: 3px; background: #1a2333; overflow: hidden; }
-      #mw-splash .mw-splash-bar i { display: block; width: 40%; height: 100%; background: #4fa3ff; animation: mw-splash-slide 1.1s ease-in-out infinite alternate; }
+      #mw-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #080B12; color: #F4F6FA; font: 500 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; z-index: 2; }
+      #mw-splash .mw-splash-brand { color: #1673F9; font-size: 28px; font-weight: 800; letter-spacing: 0.22em; }
+      #mw-splash .mw-splash-brand b { color: #E32636; }
+      #mw-splash .mw-splash-note { color: #B5BFCC; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+      #mw-splash .mw-splash-bar { width: 140px; height: 3px; border-radius: 3px; background: #263244; overflow: hidden; }
+      #mw-splash .mw-splash-bar i { display: block; width: 40%; height: 100%; background: #1673F9; animation: mw-splash-slide 1.1s ease-in-out infinite alternate; }
       @keyframes mw-splash-slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
       /* Install banner (only when the browser reports the app as installable, or iOS Safari outside standalone). */
-      #mw-install { position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #111a28; color: #e8eef7; border-bottom: 1px solid #27364d; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+      #mw-install { position: fixed; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; background: #121821; color: #F4F6FA; border-bottom: 1px solid #263244; font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
       #mw-install p { flex: 1; margin: 0; }
-      #mw-install button { font: inherit; border-radius: 999px; padding: 6px 12px; border: 1px solid #27364d; background: transparent; color: #aad9ff; cursor: pointer; }
-      #mw-install button.mw-install-action { background: #4fa3ff; border-color: #4fa3ff; color: #06101c; font-weight: 700; }
-      #mw-install button:focus-visible { outline: 2px solid #aad9ff; outline-offset: 2px; }
+      #mw-install button { font: inherit; border-radius: 999px; padding: 6px 12px; border: 1px solid #263244; background: transparent; color: #B5BFCC; cursor: pointer; }
+      #mw-install button.mw-install-action { background: #0A63DE; border-color: #0A63DE; color: #FFFFFF; font-weight: 700; }
+      #mw-install button:focus-visible { outline: 2px solid #1673F9; outline-offset: 2px; }
     </style>
     <script src="pwa.js" defer></script>
   </head>
 
   <body>
     <noscript>
-      <p style="padding:24px;font:500 15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">MONTE WO needs JavaScript to run. Enable it, or use the free tools at <a href="/tools/" style="color:#4fa3ff">/tools/</a>.</p>
+      <p style="padding:24px;font:500 15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">MONTE WO needs JavaScript to run. Enable it, or use the free tools at <a href="/tools/" style="color:#1673F9">/tools/</a>.</p>
     </noscript>
     <div id="mw-splash" aria-live="polite">
       <div class="mw-splash-brand">MONTE <b>WO</b></div>
@@ -71,6 +71,6 @@
     </div>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/app/web/_expo/static/js/web/index-d0e68a7d060ed1892a1a2bb2271cea53.js" defer></script>
+  <script src="/app/web/_expo/static/js/web/entry-82401236d5f76dc9f8b144963f243691.js" defer></script>
 </body>
 </html>

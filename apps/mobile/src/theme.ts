@@ -1,37 +1,40 @@
-// MONTE WO design system v2 — "The Climb".
+// MONTE WO design system v3 — "Black Steel + Cobalt".
 //
-// One visual language for every surface: obsidian ground, contour-line structure, a single electric accent for
-// action, and warm gold reserved ONLY for something actually earned. Nothing here awards or implies a rank;
-// gold appears only on data the athlete produced.
-//
-// Tokens are the source of truth. Screens must not introduce ad-hoc hex values or one-off type scales.
+// The dark neutral base lets the supplied cobalt/red MONTE WO mark lead. Cobalt carries interactive state; the
+// logo red is a restrained brand accent. Green, amber and coral remain reserved for semantic feedback.
+// Tokens are the source of truth; screens should not introduce one-off palette values.
 import { Platform, TextStyle } from "react-native";
 
 export const palette = {
-  // ground
-  ink: "#04070D",
-  inkRaised: "#080D16",
-  inkCard: "#0B1220",
-  inkCardAlt: "#0E1626",
-  hairline: "#1B2839",
-  hairlineStrong: "#27384E",
-  // text
-  text: "#F2F6FF",
-  textSecondary: "#AFBED3",
-  textMuted: "#7C8CA3",
-  textFaint: "#56647A",
-  // action
-  accent: "#3BC9FF",
-  accentStrong: "#0A84FF",
-  accentInk: "#062135",
-  accentHair: "#1D5B85",
-  // meaning (used sparingly, never decoratively)
-  earned: "#F5B85A", // gold — only for something the athlete actually achieved
+  // matte charcoal surfaces
+  ink: "#080B12",
+  inkRaised: "#101721",
+  inkCard: "#121821",
+  inkCardAlt: "#1A2230",
+  hairline: "#263244",
+  hairlineStrong: "#344257",
+  // clear, cool-neutral text
+  text: "#F4F6FA",
+  textSecondary: "#B5BFCC",
+  textMuted: "#8793A3",
+  textFaint: "#687486",
+  // MONTE WO cobalt — readable on charcoal; stronger blue is reserved for white-label buttons
+  accent: "#1673F9",
+  accentText: "#408FFF",
+  accentStrong: "#0A63DE",
+  accentInk: "#FFFFFF",
+  accentHair: "#2A5B9A",
+  accentSurface: "#102543",
+  brandRed: "#E32636",
+  brandRedText: "#FF6B75",
+  // semantic feedback
+  earned: "#F3B548",
   earnedInk: "#241A08",
-  positive: "#54E0A8",
-  caution: "#F2C24E",
-  danger: "#FF5D73",
-  draft: "#C79A4A",
+  positive: "#3ECF8E",
+  positiveInk: "#052018",
+  caution: "#F3B548",
+  danger: "#FF6B75",
+  draft: "#F3B548",
   draftInk: "#20180A",
 } as const;
 

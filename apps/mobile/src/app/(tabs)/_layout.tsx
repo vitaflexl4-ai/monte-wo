@@ -1,0 +1,43 @@
+import React from "react";
+import { Image, Pressable, Text, View } from "react-native";
+import { Tabs, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Apple, Dumbbell, Flame, House, Plus, Trophy, UserRound, UsersRound } from "lucide-react-native";
+import { R } from "../../rebuild/ui";
+import { thisWeekCount, useAppData } from "../../rebuild/state";
+
+function AppHeader() {
+  const router = useRouter();
+  const { data, startWorkout } = useAppData();
+  const count = thisWeekCount(data.sessions);
+  return <View style={{ minHeight: 76, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: R.bg, borderBottomWidth: 1, borderBottomColor: R.line, flexDirection: "row", alignItems: "center", gap: 10 }}>
+    <View style={{ width: 54, height: 44, alignItems: "center", justifyContent: "center" }}><Image source={require("../../../assets/brand-emblem.webp")} resizeMode="contain" accessibilityLabel="MONTE WO emblem" style={{ width: 52, height: 30 }} /></View>
+    <View style={{ flex: 1, minWidth: 100, gap: 2 }}><Text style={{ color: R.text, fontSize: 15, fontWeight: "900", letterSpacing: 0.2 }}>MONTE WO</Text><Text style={{ color: R.dim, fontSize: 10 }}>LOCAL TRAINING · {data.displayName.toUpperCase()}</Text></View>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8 }}><Flame size={18} color={count ? R.gold : R.dim} /><Text style={{ color: count ? R.text : R.muted, fontWeight: "800", fontSize: 14 }}>{count}</Text><Text style={{ color: R.dim, fontSize: 10 }}>this week</Text></View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Start an empty workout" onPress={() => { startWorkout(); router.push("/session"); }} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: R.blue, alignItems: "center", justifyContent: "center" }}><Plus size={22} color={R.buttonText} strokeWidth={3} /></Pressable>
+  </View>;
+}
+
+export default function TabLayout() {
+  const insets = useSafeAreaInsets();
+  return <View style={{ flex: 1, backgroundColor: R.bg }}><AppHeader /><Tabs initialRouteName="workout" screenOptions={({ route }) => ({
+    headerShown: false,
+    sceneStyle: { backgroundColor: R.bg },
+    tabBarStyle: { height: 65 + insets.bottom, paddingTop: 7, paddingBottom: Math.max(insets.bottom, 8), backgroundColor: R.surface3, borderTopColor: R.line, borderTopWidth: 1 },
+    tabBarActiveTintColor: R.blue,
+    tabBarInactiveTintColor: R.dim,
+    tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginTop: 1 },
+    tabBarIcon: ({ color, size }) => {
+      const icons: Record<string, React.ComponentType<any>> = { workout: Dumbbell, index: House, ranks: Trophy, nutrition: Apple, friends: UsersRound, profile: UserRound };
+      const Icon = icons[route.name] || House;
+      return <Icon color={color} size={size || 21} />;
+    },
+  })}>
+    <Tabs.Screen name="workout" options={{ title: "Workout" }} />
+    <Tabs.Screen name="index" options={{ title: "Home" }} />
+    <Tabs.Screen name="ranks" options={{ title: "Ranks" }} />
+    <Tabs.Screen name="nutrition" options={{ title: "Nutrition" }} />
+    <Tabs.Screen name="friends" options={{ title: "Friends" }} />
+    <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+  </Tabs></View>;
+}

@@ -1,0 +1,464 @@
+import React, { useState } from "react";
+import { Image, Linking, Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useRouter } from "expo-router";
+import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
+import { Button, Copy, EmptyState, Field, Heading, Panel, R, Screen, Section, Tag } from "./ui";
+import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, sumWater } from "./model.js";
+import { estimateOneRepMax, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData } from "./state";
+import { workoutPosters } from "../workout-posters";
+import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
+import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
+import { nutritionApiBase } from "./nutrition-api-base";
+import rankCatalog from "../generated/ranks.json";
+import exerciseCatalog from "../generated/exercises.json";
+import workoutLibrary from "../generated/workout-library.json";
+import { PremiumFigure, PremiumMuscleMap } from "../PremiumMuscleMap";
+import type { BodyView, MuscleRegion } from "../muscle-map";
+
+const movementCatalog = [
+  ...(exerciseCatalog as any).exercises.map((item: any) => ({ name: item.name, group: item.group, aliases: item.aliases || [] })),
+  ...(workoutLibrary as any).records.map((item: any) => ({ name: item.manifest.name_en, group: item.manifest.category, aliases: [] })),
+  { name: "Squat", group: "Legs", aliases: [] },
+  { name: "Biceps Curl", group: "Arms", aliases: [] },
+  { name: "Deadlift", group: "Legs", aliases: [] },
+  { name: "Bench Press", group: "Chest", aliases: [] },
+];
+
+const rankArtwork: Record<string, number> = { debitan: require("../../assets/ranks/debitan.webp"), bati: require("../../assets/ranks/bati.webp"), solid: require("../../assets/ranks/solid.webp"), fo: require("../../assets/ranks/fo.webp"), avanse: require("../../assets/ranks/avanse.webp"), met: require("../../assets/ranks/met.webp"), chanpyon: require("../../assets/ranks/chanpyon.webp"), titan: require("../../assets/ranks/titan.webp"), lejand: require("../../assets/ranks/lejand.webp") };
+const posterIds: Record<string, string> = { "Seated Cable Row": "seated-cable-row", "Lat Pulldown": "lat-pulldown", "Barbell Shrug": "dumbbell-shrug", "Biceps Curl": "barbell-curl", Squat: "back-squat", Deadlift: "deadlift", "Lying Leg Curl": "standing-leg-curl", "Calf Raise": "calf-raise", "Bench Press": "bench-press", "Overhead Press": "overhead-press", "Incline Dumbbell Press": "incline-dumbbell-press", "Triceps Pushdown": "triceps-pushdown" };
+function ExerciseArt({ name, size = 38 }: { name: string; size?: number }) {
+  const image = workoutPosters[posterIds[name]];
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: R.surface3, borderWidth: 1, borderColor: R.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>{image ? <Image source={image} resizeMode="cover" style={{ width: size, height: size }} /> : <Dumbbell size={size * 0.45} color={R.blue} />}</View>;
+}
+
+function Intro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail?: string }) {
+  return <View style={{ gap: 5, marginBottom: 2 }}><Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>{eyebrow.toUpperCase()}</Text><Heading size={25}>{title}</Heading>{detail ? <Copy>{detail}</Copy> : null}</View>;
+}
+function Metric({ icon, label, value, tone = R.blue }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
+  return <Panel pad={13} style={{ flex: 1, minWidth: 120, gap: 5 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: R.muted, fontSize: 12 }}>{label}</Text></View><Text style={{ color: tone, fontSize: 23, fontWeight: "900" }}>{value}</Text></Panel>;
+}
+function ActionRow({ icon, title, detail, onPress, accent = R.blue }: { icon: React.ReactNode; title: string; detail: string; onPress: () => void; accent?: string }) {
+  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ opacity: pressed ? 0.82 : 1 }]}><Panel style={{ flexDirection: "row", alignItems: "center", gap: 13, minHeight: 72 }}><View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: `${accent}20`, alignItems: "center", justifyContent: "center" }}>{icon}</View><View style={{ flex: 1, gap: 3 }}><Text style={{ color: R.text, fontSize: 16, fontWeight: "800" }}>{title}</Text><Text style={{ color: R.muted, fontSize: 12 }}>{detail}</Text></View><ChevronRight size={19} color={R.dim} /></Panel></Pressable>;
+}
+function Segments({ items, value, onChange }: { items: string[]; value: string; onChange: (value: string) => void }) {
+  return <View style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: R.line, gap: 3 }}>{items.map((item) => <Pressable key={item} onPress={() => onChange(item)} accessibilityRole="tab" accessibilityState={{ selected: value === item }} style={{ flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderBottomWidth: value === item ? 2 : 0, borderBottomColor: R.blue }}><Text style={{ color: value === item ? R.blue : R.muted, fontWeight: value === item ? "800" : "500", fontSize: 13 }}>{item}</Text></Pressable>)}</View>;
+}
+function SimpleModal({ visible, title, children, onClose }: React.PropsWithChildren<{ visible: boolean; title: string; onClose: () => void }>) {
+  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.75)", justifyContent: "center", padding: 18 }}><Panel style={{ width: "100%", maxWidth: 520, alignSelf: "center", maxHeight: "90%", padding: 20 }}><View style={{ flexDirection: "row", alignItems: "center" }}><Heading size={19} style={{ flex: 1 }}>{title}</Heading><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={10}><X color={R.muted} size={22} /></Pressable></View>{children}</Panel></View></Modal>;
+}
+
+export function WorkoutScreen() {
+  const router = useRouter();
+  const { data, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
+  const [trackerTab, setTrackerTab] = useState("Tracker");
+  const [planOpen, setPlanOpen] = useState(false);
+  const [routineOpen, setRoutineOpen] = useState(false);
+  const [planName, setPlanName] = useState("My training plan");
+  const [routineName, setRoutineName] = useState("");
+  const [routineExercises, setRoutineExercises] = useState("Squat, Bench Press, Seated Cable Row");
+  const [planRoutineId, setPlanRoutineId] = useState(STARTER_ROUTINES[0].id);
+  const [message, setMessage] = useState("");
+  const { width } = useWindowDimensions();
+  const cols = width > 940;
+  const begin = (routine?: Routine) => { startWorkout(routine); router.push("/session"); };
+  const savePlan = async () => {
+    try { await createPlan(planName, planRoutineId); setPlanOpen(false); setTrackerTab("My Plan"); setMessage("Plan saved on this device."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not saved."); }
+  };
+  const saveRoutine = async () => {
+    const exercises = routineExercises.split(",").map((name) => name.trim()).filter(Boolean);
+    try { await addRoutine(routineName, exercises); setRoutineOpen(false); setRoutineName(""); setRoutineExercises("Squat, Bench Press, Seated Cable Row"); setMessage("Routine saved on this device."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Routine was not saved."); }
+  };
+  const generate = async () => {
+    const routine = data.routines[data.sessions.length % data.routines.length] || STARTER_ROUTINES[0];
+    try { await createPlan(`${routine.name} · Suggested`, routine.id); setTrackerTab("My Plan"); setMessage("A suggested session was built from your routine library and saved locally."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Suggestion was not saved."); }
+  };
+  return <Screen>
+    <Segments items={["Tracker", "My Plan", "Programs"]} value={trackerTab} onChange={setTrackerTab} />
+    {trackerTab === "Tracker" ? <>
+      <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
+      {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Remove plan" variant="outline" onPress={() => void clearPlan()} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={() => setPlanOpen(true)} />}
+      <Section title="New Workout" />
+      <View style={{ gap: 10, flexDirection: cols ? "row" : "column" }}>
+        <View style={{ flex: 1 }}><ActionRow icon={<Dumbbell color={R.blue} size={24} />} title="Start Empty Workout" detail="Build your session as you go" onPress={() => begin()} /></View>
+        <View style={{ flex: 1 }}><ActionRow icon={<Zap color={R.green} size={24} />} title="Generate Workout" detail="Create a suggestion from your saved routines" onPress={() => void generate()} accent={R.green} /></View>
+      </View>
+      <Section title="Routines" action="＋ Add" onAction={() => setRoutineOpen(true)} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><ChevronDown size={16} color={R.muted} /><Text style={{ color: R.text, fontWeight: "800", fontSize: 14 }}>Starter & My Routines</Text><Text style={{ color: R.dim, fontWeight: "700" }}>{data.routines.length}</Text></View>
+      <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} wide={cols} />)}</View>
+    </> : trackerTab === "My Plan" ? <>
+      <Intro eyebrow="Workout plan" title={data.plan?.name || "No plan yet"} detail={data.plan ? "A local plan you can start when you're ready." : "Build a simple repeatable plan from your routine templates."} />
+      {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={() => setPlanOpen(true)} /><Button label="Remove plan" variant="ghost" onPress={() => void clearPlan()} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={() => setPlanOpen(true)} />}
+    </> : <LimitlessProgramScreen onStart={begin} />}
+    <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
+    <SimpleModal visible={planOpen} title="Create a workout plan" onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text>{data.routines.slice(0, 5).map((routine) => <Pressable key={routine.id} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
+    <SimpleModal visible={routineOpen} title="Add a routine" onClose={() => setRoutineOpen(false)}><Copy>Choose your movement names. Separate entries with commas; you can log sets when you start the workout.</Copy><Field label="Routine name" value={routineName} onChange={setRoutineName} placeholder="For example, Full body" /><Field label="Movements · comma-separated" value={routineExercises} onChange={setRoutineExercises} placeholder="Squat, Push-up, Row" /><Copy>{routineExercises.split(",").map((item) => item.trim()).filter(Boolean).length} movements · up to 20 unique names</Copy><Button label="Save routine" onPress={() => void saveRoutine()} disabled={!routineName.trim()} /></SimpleModal>
+  </Screen>;
+}
+function RoutineCard({ routine, onStart, wide }: { routine: Routine; onStart: () => void; wide: boolean }) {
+  return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />
+  </Panel>;
+}
+
+function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => void }) {
+  const [selectedDay, setSelectedDay] = useState(1);
+  const day = LIMITLESS_SPLIT.days.find((item) => item.number === selectedDay);
+  const isRestDay = selectedDay === LIMITLESS_SPLIT.restDay.number;
+  const routine = day ? routineForProgramDay(day.number) : null;
+  return <>
+    <Intro eyebrow="Free for now" title={LIMITLESS_SPLIT.title} detail={LIMITLESS_SPLIT.subtitle} />
+    <Panel style={{ borderColor: R.gold, gap: 8 }}><Tag tone="green">FREE FOR NOW · NO PAYWALL</Tag><Heading size={17}>{LIMITLESS_SPLIT.tagline}</Heading><Copy>{LIMITLESS_SPLIT.credit}</Copy><Copy>Six training days followed by a planned rest day. Adjust exercises and loads to your experience; the rep targets are guides from the supplied program.</Copy></Panel>
+    <Section title="Choose a day" />
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+      {[...LIMITLESS_SPLIT.days, LIMITLESS_SPLIT.restDay].map((item) => {
+        const selected = selectedDay === item.number;
+        const rest = item.number === LIMITLESS_SPLIT.restDay.number;
+        return <Pressable key={item.number} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedDay(item.number)} style={{ minWidth: 68, flexGrow: 1, borderRadius: 12, padding: 10, alignItems: "center", borderWidth: 1, borderColor: selected ? R.blue : R.line, backgroundColor: selected ? R.blueDark : R.surface2 }}><Text style={{ color: selected ? R.blue : R.muted, fontSize: 11, fontWeight: "900" }}>{rest ? "REST" : `DAY ${item.number}`}</Text><Text numberOfLines={1} style={{ color: R.text, fontSize: 12, fontWeight: "700" }}>{item.title}</Text></Pressable>;
+      })}
+    </View>
+    {isRestDay ? <Panel style={{ gap: 8 }}><Tag tone="gold">DAY 7 · REST</Tag><Heading size={18}>Rest and recover</Heading><Copy>The supplied split designates Day 7 as the rest day before starting the next cycle.</Copy></Panel> : day ? <>
+      <Panel style={{ gap: 5 }}><Tag tone="blue">DAY {day.number} · {day.title.toUpperCase()}</Tag><Heading size={18}>{day.focus}</Heading><Copy>{day.exercises.length} movements · {day.exercises.reduce((sum, exercise) => sum + exercise.targets.length, 0)} prescribed sets</Copy></Panel>
+      {day.exercises.map((exercise) => <Panel key={exercise.name} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><ExerciseArt name={exercise.name} size={38} /><View style={{ flex: 1, gap: 3 }}><Heading size={15}>{exercise.name}</Heading><Copy>{formatPrescription(exercise.targets)} reps</Copy>{exercise.note ? <Text style={{ color: R.dim, fontSize: 11 }}>{exercise.note}</Text> : null}</View></Panel>)}
+      <Button label={`Start Day ${day.number} workout`} onPress={() => { if (routine) onStart(routine); }} icon={<Dumbbell size={17} color={R.buttonText} />} />
+    </> : null}
+    <Copy style={{ fontSize: 11, textAlign: "center" }}>This is a creator-provided plan. MONTE WO does not claim to have medically reviewed or independently validated the program.</Copy>
+  </>;
+}
+
+function TrainingCalendar({ sessions }: { sessions: import("./state").Session[] }) {
+  const today = localDateKey() || "";
+  const [monthShift, setMonthShift] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(today);
+  const month = new Date(new Date().getFullYear(), new Date().getMonth() + monthShift, 1);
+  const monthDays = calendarGrid(month.getFullYear(), month.getMonth());
+  const workoutDays = new Map<string, number>();
+  for (const session of sessions) {
+    const key = localDateKey(session.completedAt);
+    if (key) workoutDays.set(key, (workoutDays.get(key) || 0) + 1);
+  }
+  const daySessions = sessions.filter((session) => localDateKey(session.completedAt) === selectedDay);
+  const moveMonth = (direction: number) => {
+    const next = new Date(month.getFullYear(), month.getMonth() + direction, 1);
+    setMonthShift((value) => value + direction);
+    setSelectedDay(localDateKey(next) || today);
+  };
+  const selectedDate = selectedDay ? new Date(`${selectedDay}T12:00:00`) : new Date();
+  return <Panel style={{ gap: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1 }}><Tag tone="blue">TRAINING MEMORIES</Tag><Heading size={18} style={{ marginTop: 5 }}>{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</Heading></View><Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => moveMonth(-1)} hitSlop={10}><ChevronLeft color={R.muted} size={22} /></Pressable><Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => moveMonth(1)} hitSlop={10}><ChevronRight color={R.muted} size={22} /></Pressable></View>
+    <View style={{ flexDirection: "row" }}>{["M", "T", "W", "T", "F", "S", "S"].map((day, i) => <Text key={`${day}-${i}`} style={{ width: "14.285%", color: R.dim, textAlign: "center", fontSize: 11, fontWeight: "800", paddingVertical: 5 }}>{day}</Text>)}</View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{monthDays.map((key, index) => {
+      if (!key) return <View key={`empty-${index}`} style={{ width: "14.285%", height: 39 }} />;
+      const day = Number(key.slice(-2));
+      const count = workoutDays.get(key) || 0;
+      const selected = key === selectedDay;
+      const isToday = key === today;
+      return <Pressable key={key} accessibilityRole="button" accessibilityLabel={`${new Date(`${key}T12:00:00`).toLocaleDateString()}${count ? `, ${count} workouts` : ", no workouts"}`} accessibilityState={{ selected }} onPress={() => setSelectedDay(key)} style={{ width: "14.285%", height: 39, alignItems: "center", justifyContent: "center" }}><View style={{ width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: selected ? R.blueDark : R.surface3, borderWidth: isToday ? 1 : 0, borderColor: R.blue }}><Text style={{ color: selected ? R.blue : R.text, fontSize: 12, fontWeight: selected || isToday ? "900" : "500" }}>{day}</Text></View>{count > 0 ? <View style={{ position: "absolute", bottom: 1, width: 4, height: 4, borderRadius: 2, backgroundColor: R.green }} /> : null}</Pressable>;
+    })}</View>
+    <View style={{ height: 1, backgroundColor: R.line }} />
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><CalendarDays size={17} color={R.blue} /><Text style={{ color: R.text, fontWeight: "800", flex: 1 }}>{selectedDate.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</Text><Tag tone={daySessions.length ? "green" : "muted"}>{daySessions.length} SESSION{daySessions.length === 1 ? "" : "S"}</Tag></View>
+    {daySessions.length ? daySessions.slice(0, 3).map((session) => <View key={session.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Dumbbell size={15} color={R.blue} /><Text style={{ color: R.muted, flex: 1, fontSize: 13 }}>{session.name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>{session.logs.reduce((n, log) => n + log.sets.length, 0)} sets</Text></View>) : <Copy style={{ fontSize: 12 }}>No saved session on this day. Markers appear only for workouts you log.</Copy>}
+  </Panel>;
+}
+
+function WeeklyMovementMap({ sessions }: { sessions: import("./state").Session[] }) {
+  const [view, setView] = useState<BodyView>("f");
+  const summary = summarizeMovementSets(sessions, movementCatalog);
+  const groups = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Cardio"];
+  const maximum = Math.max(1, ...groups.map((group) => summary.counts[group] || 0));
+  const regionGroup: Record<MuscleRegion, string> = { arms: "Arms", back: "Back", legs: "Legs", core: "Core", chest: "Chest" };
+  const intensity = Object.fromEntries(Object.entries(regionGroup).map(([region, group]) => [region, Math.sqrt((summary.counts[group] || 0) / maximum)])) as Partial<Record<MuscleRegion, number>>;
+  return <Panel style={{ gap: 12 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><View style={{ flex: 1 }}><Tag tone="blue">LAST 7 DAYS</Tag><Heading size={18} style={{ marginTop: 5 }}>Movement balance</Heading></View><Text style={{ color: R.blue, fontWeight: "900" }}>{summary.totalSets} sets</Text></View>
+    <Segments items={["Front", "Back"]} value={view === "f" ? "Front" : "Back"} onChange={(next) => setView(next === "Front" ? "f" : "b")} />
+    <View style={{ height: 225, maxWidth: 390, width: "100%", alignSelf: "center" }}><PremiumFigure view={view} selected={null} active={null} intensity={intensity} onSelect={() => {}} onHover={() => {}} /></View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>{groups.map((group) => {
+      const count = summary.counts[group] || 0;
+      const width = Math.round((count / maximum) * 100);
+      return <View key={group} style={{ width: "47%", flexGrow: 1, gap: 4 }}><View style={{ flexDirection: "row", justifyContent: "space-between" }}><Text style={{ color: R.muted, fontSize: 11 }}>{group}</Text><Text style={{ color: R.text, fontSize: 11, fontWeight: "800" }}>{count}</Text></View><View style={{ height: 5, borderRadius: 4, backgroundColor: R.surface3, overflow: "hidden" }}><View style={{ height: 5, width: `${width}%`, backgroundColor: count ? R.blue : R.line, borderRadius: 4 }} /></View></View>;
+    })}</View>
+    <Copy style={{ fontSize: 11 }}>{summary.sessionCount} saved workout{summary.sessionCount === 1 ? "" : "s"} · counts are logged sets by primary exercise category, not muscle activation or rank.{summary.unmappedSets ? ` ${summary.unmappedSets} set${summary.unmappedSets === 1 ? "" : "s"} from custom/unmatched movements are kept separate.` : ""}</Copy>
+  </Panel>;
+}
+
+export function HomeScreen() {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const { data, startWorkout } = useAppData();
+  const [sub, setSub] = useState("For You");
+  const week = thisWeekCount(data.sessions);
+  const featured = data.plan || STARTER_ROUTINES[2];
+  const begin = () => { startWorkout(featured); router.push("/session"); };
+  return <Screen>
+    <Segments items={["For You", "Feed", "Discovery"]} value={sub} onChange={setSub} />
+    {sub === "Feed" ? <><Intro eyebrow="Social feed" title="Train with your people" detail="The feed needs connected accounts; it isn't simulated in this build." /><EmptyState title="Feed not connected" body="No fake activity or placeholder athletes. Connect account and social services to enable a real feed." action="See local workouts" onAction={() => setSub("For You")} /></> : sub === "Discovery" ? <>
+      <Intro eyebrow="Discover" title="Explore the training toolkit" detail="Move between training, nutrition tools, and the MONTE WO Strength Index." />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {[{ icon: <Trophy color={R.gold} size={24} />, title: "Discipline Ranks", detail: "Four independent disciplines", tab: "Ranks" }, { icon: <Apple color={R.green} size={24} />, title: "Nutrition", detail: "Tools and setup status", tab: "Nutrition" }, { icon: <Activity color={R.blue} size={24} />, title: "Training history", detail: `${data.sessions.length} saved sessions`, tab: "Workout" }, { icon: <UsersRound color={R.brandRed} size={24} />, title: "Friends", detail: "Social is not connected", tab: "Friends" }].map((item) => <View key={item.title} style={{ flexBasis: "48%", flexGrow: 1 }}><Panel style={{ minHeight: 150, alignItems: "center", justifyContent: "center", gap: 9 }}><View style={{ width: 48, height: 48, backgroundColor: R.surface3, borderRadius: 15, alignItems: "center", justifyContent: "center" }}>{item.icon}</View><Heading size={16}>{item.title}</Heading><Copy style={{ textAlign: "center" }}>{item.detail}</Copy></Panel></View>)}
+      </View>
+    </> : <>
+      <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 9 }}><Image source={require("../../assets/monte-wo-logo.webp")} resizeMode="contain" accessibilityLabel="MONTE WO — Leve. Klase. Monte Wo. Lift. Rank. Climb High." style={{ width: Math.min(width - 104, 300), height: Math.min(width - 104, 300) * 0.722, alignSelf: "center" }} /><Tag tone="brand">YOUR TRAINING JOURNEY</Tag><Heading size={21}>Every session is a step forward.</Heading><Copy>Build a routine, log your work, and see your own progress—without invented streaks or unearned ranks.</Copy><Button compact label="Open workout tracker" onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} /></Panel>
+      <Section title="Getting Started" />
+      <Panel style={{ backgroundColor: R.surface2, borderColor: R.line, minHeight: 130, justifyContent: "space-between" }}><View style={{ gap: 4 }}><Heading size={18}>Welcome to MONTE WO</Heading><Copy>Create your first routine and record a workout when you are ready.</Copy></View><Tag tone="green">ON THIS DEVICE</Tag></Panel>
+      <Section title="Today's Workout" action="Open tracker" onAction={() => router.push("/(tabs)/workout")} />
+      <Pressable accessibilityRole="button" onPress={begin}><Panel style={{ backgroundColor: R.surface2, borderColor: R.blue, minHeight: 130, justifyContent: "space-between" }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}><View style={{ gap: 4 }}><Tag tone="blue">{data.plan ? "PLANNED" : "STARTER PICK"}</Tag><Heading size={20}>{featured.name}</Heading><Copy>{featured.exercises.length} movements · start when ready</Copy></View><ExerciseArt name={featured.exercises[0] || "Bench Press"} size={58} /></View><Text style={{ color: R.text, textAlign: "right", fontWeight: "800" }}>Start Workout ▸</Text></Panel></Pressable>
+      <Section title="Training Snapshot" />
+      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}><Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions logged" value={`${data.sessions.length}`} /><Metric icon={<CalendarDays size={16} color={R.blue} />} label="This week" value={`${week}`} tone={R.blue} /><Metric icon={<Activity size={16} color={R.green} />} label="Local status" value="Saved" tone={R.green} /></View>
+      <TrainingCalendar sessions={data.sessions} />
+      <WeeklyMovementMap sessions={data.sessions} />
+      <Panel style={{ gap: 8 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><Heart size={18} color={R.red} /><Heading size={17}>Recovery check-in</Heading></View><Copy>No wearable or recovery service is connected. Use your own energy, sleep, and soreness as a guide; rest when needed.</Copy></Panel>
+    </>}
+  </Screen>;
+}
+
+const RANK_SECTIONS = ["Your Rank", "Bodygraph", "Leagues", "Gallery", "Calculator", "Analysis"];
+const DISCIPLINES = [
+  { name: "Squat", exercises: ["Squat", "Back Squat", "Front Squat"] },
+  { name: "Bench Press", exercises: ["Bench Press", "Barbell Bench Press"] },
+  { name: "Deadlift", exercises: ["Deadlift", "Conventional Deadlift"] },
+  { name: "Biceps Curl", exercises: ["Biceps Curl", "Barbell Curl", "Dumbbell Curl"] },
+];
+export function RanksScreen() {
+  const { data } = useAppData();
+  const [view, setView] = useState("Your Rank");
+  const [bodyView, setBodyView] = useState<BodyView>("f");
+  const [selectedMuscle, setSelectedMuscle] = useState<MuscleRegion | null>(null);
+  const [load, setLoad] = useState("");
+  const [reps, setReps] = useState("5");
+  const estimate = estimateOneRepMax(Number(load), Number(reps));
+  const personalRecords = new Map(DISCIPLINES.map((discipline) => [discipline.name, bestLoggedEstimate(data.sessions, discipline.exercises)]));
+  const exerciseProgress = summarizeExerciseProgress(data.sessions);
+  return <Screen>
+    <Segments items={RANK_SECTIONS} value={view} onChange={setView} />
+    {view === "Your Rank" ? <>
+      <Intro eyebrow="MONTE Climb Scale" title="Your Discipline Ranks" detail="Ranks are separate by discipline. No overall rank, streak score, or transferable result." />
+      <Panel style={{ borderColor: R.gold }}><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE Standards await independent approval. This screen does not award ranks or present draft thresholds as official.</Copy></Panel>
+      <Panel><Heading size={17}>MONTE Climb Scale</Heading><Copy>Reference ladder only · nothing below is an achievement</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>{(rankCatalog as any[]).map((rank) => <View key={rank.id} style={{ width: "30%", alignItems: "center", gap: 4, paddingVertical: 5 }}><Image source={rankArtwork[rank.id]} resizeMode="contain" style={{ width: 54, height: 54 }} /><Text style={{ color: R.text, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{rank.name}</Text><Text style={{ color: R.dim, fontSize: 9 }}>RANK {String(rank.ordinal).padStart(2, "0")}</Text></View>)}</View></Panel>
+      {DISCIPLINES.map((discipline) => { const best = personalRecords.get(discipline.name); return <Panel key={discipline.name} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: R.surface3, alignItems: "center", justifyContent: "center" }}><Dumbbell color={R.blue} size={20} /></View><View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{best ? `Training estimate ${best.estimateKg} kg · from ${best.loadKg} kg × ${best.reps}` : "No matching training set recorded yet"}</Copy><Text style={{ color: R.dim, fontSize: 11 }}>Independent discipline · personal training data only</Text></View><Tag tone="muted">NOT RANKED</Tag></Panel>; })}
+      <Panel><Heading size={17}>Your workout record</Heading><Copy>{data.sessions.length} saved session{data.sessions.length === 1 ? "" : "s"}. Workout logs are not rank decisions.</Copy></Panel>
+    </> : view === "Calculator" ? <>
+      <Intro eyebrow="Training estimate" title="Estimate a one-rep max" detail="A training estimate only. It is not a Discipline Rank or a verified performance." />
+      <Panel><Field label="Weight lifted (kg)" value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 60" /><Field label="Repetitions (1–12)" value={reps} onChange={setReps} keyboardType="numeric" placeholder="5" /><View style={{ backgroundColor: R.surface3, borderRadius: 14, padding: 18, alignItems: "center", gap: 3 }}><Text style={{ color: R.muted, fontSize: 12 }}>ESTIMATED 1RM</Text><Text style={{ color: R.blue, fontSize: 32, fontWeight: "900" }}>{estimate ? `${estimate} kg` : "—"}</Text><Text style={{ color: R.dim, fontSize: 11 }}>Epley estimate · not an official result</Text></View></Panel>
+    </> : view === "Analysis" ? <>
+      <Intro eyebrow="Analysis" title="Your training activity" detail="Computed only from sessions you saved on this device." />
+      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}><Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions" value={`${data.sessions.length}`} /><Metric icon={<BarChart3 size={16} color={R.blue} />} label="Sets recorded" value={`${data.sessions.reduce((sum, s) => sum + s.logs.reduce((n, l) => n + l.sets.length, 0), 0)}`} tone={R.blue} /></View>
+      <Section title="Progress since last exposure" />
+      {exerciseProgress.length ? exerciseProgress.slice(0, 8).map((item) => {
+        const tone = item.trend === "up" ? R.green : item.trend === "down" ? R.gold : item.trend === "first" ? R.dim : R.blue;
+        const label = item.trend === "up" ? `EST. +${item.changeKg} kg` : item.trend === "down" ? `EST. −${Math.abs(item.changeKg || 0)} kg` : item.trend === "steady" ? "EST. ABOUT EVEN" : "FIRST LOG";
+        const values = item.exposures.map((exposure) => exposure.estimateKg);
+        const min = Math.min(...values), span = Math.max(0.1, Math.max(...values) - min);
+        return <Panel key={item.exercise} style={{ gap: 9 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Heading size={16} style={{ flex: 1 }}>{item.exercise}</Heading><Tag tone={item.trend === "up" ? "green" : item.trend === "down" ? "gold" : item.trend === "first" ? "muted" : "blue"}>{label}</Tag></View>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 34 }} accessibilityLabel={`${values.length} estimated performance points, oldest to newest`}>
+            {item.exposures.map((exposure, index) => <View key={`${exposure.completedAt}-${index}`} style={{ flex: 1, minWidth: 5, height: 7 + ((exposure.estimateKg - min) / span) * 25, borderRadius: 3, backgroundColor: index === item.exposures.length - 1 ? tone : R.blueDark }} />)}
+          </View>
+          <Copy>Latest top set {item.latest.loadKg} kg × {item.latest.reps} · Epley estimate {item.latest.estimateKg} kg · {new Date(item.latest.completedAt).toLocaleDateString()}</Copy>
+          {item.previous ? <Copy>Previous {item.previous.loadKg} kg × {item.previous.reps} · estimate {item.previous.estimateKg} kg · {new Date(item.previous.completedAt).toLocaleDateString()}</Copy> : <Copy>This is your first comparable logged set for this movement.</Copy>}
+        </Panel>;
+      }) : <EmptyState title="No comparable working sets yet" body="Log a set of 1–12 reps on a movement to build a private, personal progress view. No ranks or peer comparisons." />}
+      <Copy style={{ fontSize: 11 }}>Comparisons use the best Epley estimate from each exposure, up to six logged exposures. Estimates are approximate, depend on rep count, and are not verified strength or ranks.</Copy>
+      <Section title="Recent sessions" />
+      {data.sessions.length ? data.sessions.slice(0, 14).map((s) => <Panel key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><CalendarDays size={19} color={R.blue} /><View style={{ flex: 1 }}><Heading size={15}>{s.name}</Heading><Copy>{new Date(s.completedAt).toLocaleDateString()} · {s.logs.length} movements</Copy></View></Panel>) : <EmptyState title="No training history yet" body="Finish a workout to start building your local activity history." />}
+    </> : view === "Bodygraph" ? <>
+      <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Explore muscle groups, see where they are, and open a region for its movement guide." />
+      <View accessibilityRole="tablist" style={{ alignSelf: "flex-end", flexDirection: "row", padding: 4, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface }}>
+        {([{ id: "f" as const, label: "Front" }, { id: "b" as const, label: "Back" }]).map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: bodyView === item.id }} onPress={() => { setBodyView(item.id); setSelectedMuscle(null); }} style={{ minWidth: 74, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: bodyView === item.id ? R.blueDark : "transparent", borderWidth: bodyView === item.id ? 1 : 0, borderColor: R.line }}><Text style={{ color: bodyView === item.id ? R.text : R.muted, fontSize: 13, fontWeight: bodyView === item.id ? "800" : "600" }}>{item.label}</Text></Pressable>)}
+      </View>
+      <PremiumMuscleMap view={bodyView} selected={selectedMuscle} onSelect={(event) => setSelectedMuscle(event.muscle)} />
+      <Panel><Tag tone="muted">VISUAL GUIDE</Tag><Copy>{selectedMuscle ? "Select the highlighted region again to clear it. Region colors and example tiers are illustrative; they do not represent an awarded rank or a medical assessment." : "Tap a muscle region or its card to highlight it. The illustration is an educational movement guide, not a medical assessment or an awarded rank."}</Copy></Panel>
+    </> : <>
+      <Intro eyebrow={view} title={view === "Leagues" ? "Community leagues" : "Rank gallery"} detail="Community and user-submitted content need the account backend." />
+      <EmptyState title={`${view} are not connected`} body="No placeholder athletes, league standings, or achievements are shown. This area will load only real, consented account data when the service is ready." />
+    </>}
+  </Screen>;
+}
+export function NutritionScreen() {
+  const { data, addMeal, removeMeal, addWater, storageStatus } = useAppData();
+  const nutritionBase = nutritionApiBase();
+  const [foodQuery, setFoodQuery] = useState("");
+  const [foodResults, setFoodResults] = useState<FoodSearchItem[]>([]);
+  const [foodLoading, setFoodLoading] = useState(false);
+  const [foodMessage, setFoodMessage] = useState("");
+  const [mealDescription, setMealDescription] = useState("");
+  const [estimateLoading, setEstimateLoading] = useState(false);
+  const [estimateMessage, setEstimateMessage] = useState("");
+  const [estimateDraft, setEstimateDraft] = useState<{ name: string; calories: number; proteinG: number; carbsG: number; fatG: number } | null>(null);
+  const [mealOpen, setMealOpen] = useState(false);
+  const [mealName, setMealName] = useState("");
+  const [calories, setCalories] = useState("");
+  const [proteinG, setProteinG] = useState("");
+  const [carbsG, setCarbsG] = useState("");
+  const [fatG, setFatG] = useState("");
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const today = localDateKey() || "";
+  const totals = summarizeNutrition(data.meals, today);
+  const waterMl = sumWater(data.waterEntries, today);
+  const mealsToday = data.meals.filter((meal) => localDateKey(meal.loggedAt) === today);
+  const saveMeal = async () => {
+    setSaving(true); setMessage("");
+    const parseGrams = (value: string) => value.trim() ? Math.round(Number(value) * 10) / 10 : 0;
+    try {
+      await addMeal({ name: mealName, calories: calories.trim() ? Number(calories) : 0, proteinG: parseGrams(proteinG), carbsG: parseGrams(carbsG), fatG: parseGrams(fatG) });
+      setMealOpen(false); setMealName(""); setCalories(""); setProteinG(""); setCarbsG(""); setFatG(""); setMessage("Manual entry saved on this device.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Meal entry could not be saved."); }
+    finally { setSaving(false); }
+  };
+  const runFoodSearch = async () => {
+    setFoodLoading(true); setFoodMessage(""); setFoodResults([]);
+    try {
+      const result = await searchNutritionFoods(foodQuery, nutritionBase);
+      setFoodResults(result.foods);
+      setFoodMessage(result.foods.length ? `Sources checked: ${result.sources.join(" · ") || "none"}. ${result.errors.join(" ")}` : result.errors.join(" ") || "No foods matched. Try another search.");
+    } catch (error) {
+      setFoodMessage(error instanceof Error ? error.message : "Food search is temporarily unavailable.");
+    } finally { setFoodLoading(false); }
+  };
+  const addFoodResult = async (food: FoodSearchItem) => {
+    if (!food.complete || food.calories === null || food.proteinG === null || food.carbsG === null || food.fatG === null) return;
+    try {
+      await addMeal({ name: (food.brand ? `${food.name} · ${food.brand}` : food.name).slice(0, 80), calories: Math.round(food.calories), proteinG: food.proteinG, carbsG: food.carbsG, fatG: food.fatG, source: food.source, basis: food.basis, sourceUrl: food.sourceUrl });
+      setMessage(`${food.name} added from ${food.source}; confirm the serving basis.`);
+    } catch (error) { setFoodMessage(error instanceof Error ? error.message : "Food could not be added."); }
+  };
+  const askNutritionAi = async () => {
+    setEstimateLoading(true); setEstimateMessage(""); setEstimateDraft(null);
+    try {
+      const result = await requestNutritionEstimate(mealDescription, nutritionBase) as any;
+      const item = result?.estimate;
+      if (!result?.needsConfirmation || !item || typeof item.name !== "string" || !Number.isFinite(item.calories) || ![item.proteinG, item.carbsG, item.fatG].every((value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 500)) {
+        setEstimateMessage("The estimate service returned no reviewable result. Nothing was saved.");
+      } else {
+        setEstimateDraft({ name: item.name.slice(0, 80), calories: Math.round(item.calories), proteinG: item.proteinG, carbsG: item.carbsG, fatG: item.fatG });
+        setEstimateMessage("AI suggestion only · review it before adding to your log.");
+      }
+    } catch (error) {
+      setEstimateMessage(error instanceof Error ? error.message : "Nutrition AI is not connected yet. Nothing was estimated or saved.");
+    } finally { setEstimateLoading(false); }
+  };
+  const saveNutritionEstimate = async () => {
+    if (!estimateDraft) return;
+    try {
+      await addMeal({ ...estimateDraft, source: "AI-assisted estimate", basis: "Text estimate · user-confirmed; approximate" });
+      setEstimateDraft(null); setMealDescription(""); setEstimateMessage("Your reviewed estimate was saved on this device.");
+    } catch (error) { setEstimateMessage(error instanceof Error ? error.message : "Estimate could not be saved."); }
+  };
+  const recordWater = async (amount: number) => {
+    try { await addWater(amount); setMessage(`${amount} mL logged on this device.`); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Water entry could not be saved."); }
+  };
+  const deleteMeal = async (id: string) => {
+    try { await removeMeal(id); setMessage("Meal entry removed."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Meal entry could not be removed."); }
+  };
+  return <Screen>
+    <Intro eyebrow="Nutrition · this device" title="Fuel your training" detail="Search food records, review their serving basis, or enter meals yourself. Nutrition values vary by product and preparation; no personalized advice or calorie targets are provided." />
+    <Panel>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Apple size={18} color={R.green} /><Heading size={17}>Search foods</Heading></View>
+      <Copy>Search MONTE WO user-provided records, Open Food Facts products, and USDA FoodData Central foods when configured. Open Food Facts values are source-reported per 100 g; check the provider and serving before logging.</Copy>
+      <Field label="Food search" value={foodQuery} onChange={setFoodQuery} placeholder="e.g. plantain, oats, yogurt" maxLength={80} />
+      <Button compact label={foodLoading ? "Searching…" : "Search foods"} onPress={() => void runFoodSearch()} disabled={foodLoading || foodQuery.trim().length < 2} />
+      {foodMessage ? <Copy>{foodMessage}</Copy> : null}
+      {foodResults.map((food) => <Panel key={food.id} pad={12} style={{ gap: 7 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}><View style={{ flex: 1, gap: 2 }}><Heading size={14}>{food.name}</Heading>{food.brand ? <Copy>{food.brand}</Copy> : null}</View><Tag tone="muted">{food.source}</Tag></View>
+        <Copy>{food.complete ? `${Math.round(food.calories!)} kcal · P ${food.proteinG} g · C ${food.carbsG} g · F ${food.fatG} g` : "Nutrition values incomplete at source · cannot add as a complete calorie entry"}</Copy>
+        <Copy>{food.basis}</Copy>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Button compact label="Add to today" onPress={() => void addFoodResult(food)} disabled={!food.complete} />{food.sourceUrl ? <Text accessibilityRole="link" onPress={() => Linking.openURL(food.sourceUrl!).catch(() => {})} style={{ color: R.blue, fontSize: 12 }}>View source</Text> : <Copy style={{ fontSize: 11 }}>User-provided local record</Copy>}</View>
+      </Panel>)}
+      <Copy style={{ fontSize: 11 }}>Sources do not include every local dish, recipe, restaurant serving, or branded product. Source coverage and nutrient completeness vary. Your search terms are sent to the listed food providers and to MONTE WO’s USDA proxy when available.</Copy>
+    </Panel>
+    <Panel>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Zap size={18} color={R.gold} /><Heading size={17}>Describe a meal · AI estimate</Heading></View>
+      <Tag tone="gold">AI SERVICE NOT CONFIGURED</Tag>
+      <Copy>Describe ingredients and portions. The current server rejects estimates because no model is configured; it does not send this text to an AI provider or save it. Once connected, suggestions will require your review and confirmation and remain approximate, not medical advice.</Copy>
+      <Field label="Meal description" value={mealDescription} onChange={setMealDescription} placeholder="e.g. one cup rice, grilled chicken, and a small avocado" multiline maxLength={500} />
+      <Button compact label={estimateLoading ? "Checking…" : "Prepare AI estimate"} onPress={() => void askNutritionAi()} disabled={estimateLoading || mealDescription.trim().length < 3} />
+      {estimateMessage ? <Copy>{estimateMessage}</Copy> : null}
+      {estimateDraft ? <Panel pad={12} style={{ gap: 7 }}><Heading size={15}>{estimateDraft.name}</Heading><Copy>Approx. {estimateDraft.calories} kcal · P {estimateDraft.proteinG} g · C {estimateDraft.carbsG} g · F {estimateDraft.fatG} g</Copy><Tag tone="gold">AI SUGGESTION · REVIEW BEFORE SAVING</Tag><Button compact label="Confirm and add" onPress={() => void saveNutritionEstimate()} /></Panel> : null}
+    </Panel>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+      <Metric icon={<Apple size={16} color={R.green} />} label="Calories · entered" value={`${totals.calories}`} tone={R.green} />
+      <Metric icon={<Activity size={16} color={R.blue} />} label="Protein · g" value={`${totals.proteinG}`} />
+      <Metric icon={<Activity size={16} color={R.blue} />} label="Carbs · g" value={`${totals.carbsG}`} tone={R.blue} />
+      <Metric icon={<Activity size={16} color={R.gold} />} label="Fat · g" value={`${totals.fatG}`} tone={R.gold} />
+    </View>
+    <Panel style={{ gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><Droplets size={21} color={R.blue} /><View style={{ flex: 1 }}><Heading size={17}>Water · today</Heading><Copy>{waterMl.toLocaleString()} mL manually logged</Copy></View></View><View style={{ flexDirection: "row", gap: 9 }}><Button compact label="＋ 250 mL" onPress={() => void recordWater(250)} /><Button compact label="＋ 500 mL" variant="outline" onPress={() => void recordWater(500)} /></View></Panel>
+    <Section title="Today's food" action="＋ Add entry" onAction={() => setMealOpen(true)} />
+    <Copy>{totals.meals} logged entr{totals.meals === 1 ? "y" : "ies"}. Food-label values and portions can vary; totals are not measured results or targets.</Copy>
+    {mealsToday.length ? mealsToday.map((meal) => <Panel key={meal.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, gap: 4 }}><Heading size={15}>{meal.name}</Heading><Copy>{meal.calories} kcal · P {meal.proteinG} g · C {meal.carbsG} g · F {meal.fatG} g · {new Date(meal.loggedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Copy>{meal.source ? <Copy style={{ fontSize: 11 }}>{meal.source}{meal.basis ? ` · ${meal.basis}` : ""}</Copy> : null}</View><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${meal.name}`} onPress={() => void deleteMeal(meal.id)} hitSlop={10}><Trash2 size={18} color={R.muted} /></Pressable></Panel>) : <EmptyState title="Nothing logged today" body="Search a food source, use your own label, or enter a meal estimate. Check the serving basis before saving." action="Add food entry" onAction={() => setMealOpen(true)} />}
+    <Panel><Heading size={16}>Keep it grounded</Heading><Copy>Nutrition needs vary by person. Source values and AI suggestions can be incomplete or approximate; check labels and portions. This is not medical guidance, and the app does not set calorie or hydration goals.</Copy><Tag tone="muted">FOOD SEARCH SHARES QUERY WITH PROVIDERS · NO ACCOUNT SYNC</Tag></Panel>
+    <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
+    <SimpleModal visible={mealOpen} title="Add a food entry" onClose={() => setMealOpen(false)}><View style={{ gap: 11, marginTop: 14 }}><Copy>Enter values you already know. Blank numbers are saved as zero.</Copy><Field label="Food or meal name" value={mealName} onChange={setMealName} placeholder="e.g. Lunch" /><Field label="Calories (kcal)" value={calories} onChange={setCalories} keyboardType="numeric" placeholder="Optional" /><View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Field label="Protein (g)" value={proteinG} onChange={setProteinG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Carbs (g)" value={carbsG} onChange={setCarbsG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Fat (g)" value={fatG} onChange={setFatG} keyboardType="decimal-pad" placeholder="0" /></View></View>{message ? <Copy>{message}</Copy> : null}<View style={{ flexDirection: "row", gap: 9 }}><Button label="Save entry" onPress={() => void saveMeal()} disabled={saving || !mealName.trim()} /><Button label="Cancel" variant="outline" onPress={() => setMealOpen(false)} disabled={saving} /></View></View></SimpleModal>
+  </Screen>;
+}
+export function FriendsScreen() {
+  return <Screen><Intro eyebrow="Friends" title="Training is better together" detail="Connect with people you choose and share only what you intend." /><Panel style={{ alignItems: "center", paddingVertical: 26, gap: 10 }}><UsersRound size={34} color={R.brandRed} /><Heading size={19}>Friends are not connected yet</Heading><Copy style={{ textAlign: "center", maxWidth: 480 }}>No fake followers, social posts, or activity feed. Account and privacy controls must be ready before social features are enabled.</Copy><Tag tone="muted">ACCOUNT SERVICE PENDING</Tag></Panel><Panel><Heading size={16}>Your control comes first</Heading><Copy>Friend requests, profile visibility, blocks, and report tools will be required before any community feature goes live.</Copy></Panel></Screen>;
+}
+export function ProfileScreen() {
+  const { data, updateName, storageStatus } = useAppData();
+  const [name, setName] = useState(data.displayName);
+  const [message, setMessage] = useState("");
+  const saveName = async () => { try { await updateName(name); setMessage("Name saved on this device."); } catch (e) { setMessage(e instanceof Error ? e.message : "Name could not be saved."); } };
+  return <Screen><Intro eyebrow="Profile" title={`Welcome, ${data.displayName}.`} detail="Your training record belongs to you." /><Panel><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: R.blueDark, borderColor: R.blue, borderWidth: 2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: R.blue, fontSize: 18, fontWeight: "900" }}>{data.displayName.slice(0, 1).toUpperCase()}</Text></View><View><Heading size={17}>{data.displayName}</Heading><Copy>Local profile · no account connected</Copy></View></View><Field label="Display name" value={name} onChange={setName} placeholder="Your name" /><Button label="Save profile name" onPress={() => void saveName()} /></Panel><Panel><Heading size={17}>Your data</Heading><Copy>{data.sessions.length} workout session{data.sessions.length === 1 ? "" : "s"} · {data.routines.length} routine{data.routines.length === 1 ? "" : "s"}</Copy><Copy>{storageStatus}</Copy><Copy>Account sync and cloud backup are not available until the Monte-Wo backend is configured.</Copy></Panel><Panel><Tag tone="gold">STRENGTH INDEX RULES</Tag><Copy>Four independent disciplines. Draft standards are not official, and no rank is awarded from routine completion, streaks, or activity points.</Copy></Panel><Copy style={{ textAlign: "center", fontSize: 11 }}>MONTE WO · native and web app</Copy>{message ? <Text style={{ color: R.muted, textAlign: "center" }}>{message}</Text> : null}</Screen>;
+}
+
+export function SessionScreen() {
+  const router = useRouter();
+  const { active, finishWorkout, cancelWorkout } = useAppData();
+  const [logs, setLogs] = useState<SetLog[]>(() => (active?.exercises || []).map((exercise) => ({ exercise, sets: [] })));
+  const [newExercise, setNewExercise] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const loggedSets = logs.reduce((sum, log) => sum + log.sets.length, 0);
+  const finish = async () => {
+    setSaving(true); setError("");
+    try { await finishWorkout(logs); router.replace("/(tabs)/workout"); }
+    catch (e) { setError(e instanceof Error ? e.message : "Workout could not be saved."); }
+    finally { setSaving(false); }
+  };
+  const cancel = () => { cancelWorkout(); router.back(); };
+  if (!active) return <Screen><Intro eyebrow="Workout" title="No workout in progress" /><EmptyState title="Start a workout first" body="Choose an empty session or routine from the Workout tab." action="Back to Workout" onAction={() => router.replace("/(tabs)/workout")} /></Screen>;
+  const updateSet = (exerciseIndex: number, setIndex: number, patch: Partial<SetLog["sets"][number]>) => setLogs((current) => current.map((log, i) => i === exerciseIndex ? { ...log, sets: log.sets.map((set, j) => j === setIndex ? { ...set, ...patch } : set) } : log));
+  const addSet = (exerciseIndex: number) => {
+    if (loggedSets >= 100 || logs[exerciseIndex].sets.length >= 20) { setError("A workout supports up to 100 total sets and 20 sets per movement."); return; }
+    setError("");
+    const log = logs[exerciseIndex];
+    const prescription = active.prescriptions?.find((item) => item.exercise === log.exercise);
+    const target = prescription?.targets[Math.min(log.sets.length, prescription.targets.length - 1)];
+    setLogs((current) => current.map((item, i) => i === exerciseIndex ? { ...item, sets: [...item.sets, { reps: target?.min || item.sets.at(-1)?.reps || 8, loadKg: item.sets.at(-1)?.loadKg || 0 }] } : item));
+  };
+  const removeSet = (exerciseIndex: number, setIndex: number) => setLogs((current) => current.map((log, i) => i === exerciseIndex ? { ...log, sets: log.sets.filter((_, j) => j !== setIndex) } : log));
+  const addExercise = () => {
+    const exercise = newExercise.trim();
+    if (!exercise) return;
+    if (logs.length >= 40) { setError("A workout supports up to 40 movements."); return; }
+    if (logs.some((log) => log.exercise.toLocaleLowerCase() === exercise.toLocaleLowerCase())) { setError("That movement is already in this workout."); return; }
+    setLogs((current) => [...current, { exercise, sets: [] }]); setNewExercise(""); setError("");
+  };
+  return <Screen wide={false}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Pressable accessibilityRole="button" accessibilityLabel="Cancel workout" onPress={cancel}><X color={R.muted} size={23} /></Pressable><View style={{ flex: 1 }}><Intro eyebrow="Workout in progress" title={active.name} detail="Log the reps and weight for each set. Your session saves on this device when you finish." /></View><Clock3 color={R.blue} size={22} /></View>
+    {logs.map((log, index) => {
+      const prescription = active.prescriptions?.find((item) => item.exercise === log.exercise);
+      const nextTarget = prescription?.targets[Math.min(log.sets.length, prescription.targets.length - 1)];
+      const nextTargetLabel = nextTarget ? (nextTarget.min === nextTarget.max ? `${nextTarget.min}` : `${nextTarget.min}–${nextTarget.max}`) : "";
+      return <Panel key={`${log.exercise}-${index}`}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={log.exercise} size={36} /><Heading size={16} style={{ flex: 1 }}>{log.exercise}</Heading><Text style={{ color: R.muted, fontSize: 12 }}>{log.sets.length} set{log.sets.length === 1 ? "" : "s"}</Text></View>
+      {prescription ? <View style={{ gap: 3, marginTop: 7 }}><Copy>Program guide · {formatPrescription(prescription.targets)} reps</Copy>{prescription.note ? <Text style={{ color: R.dim, fontSize: 11 }}>{prescription.note}</Text> : null}</View> : null}
+      {log.sets.map((set, setIndex) => <View key={setIndex} style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+        <View style={{ width: 34, paddingBottom: 12 }}><Text style={{ color: R.dim, fontSize: 11, fontWeight: "800" }}>{String(setIndex + 1).padStart(2, "0")}</Text></View>
+        <View style={{ flex: 1 }}><Field label="Weight (kg)" value={set.loadKg ? String(set.loadKg) : ""} onChange={(v) => updateSet(index, setIndex, { loadKg: Math.min(1000, Math.max(0, Number(v) || 0)) })} keyboardType="decimal-pad" placeholder="0" /></View>
+        <View style={{ flex: 1 }}><Field label="Reps" value={String(set.reps)} onChange={(v) => updateSet(index, setIndex, { reps: Math.min(100, Math.max(1, Math.floor(Number(v) || 1))) })} keyboardType="numeric" placeholder="8" /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${setIndex + 1} of ${log.exercise}`} onPress={() => removeSet(index, setIndex)} hitSlop={8} style={{ paddingBottom: 13 }}><Trash2 size={17} color={R.dim} /></Pressable>
+      </View>)}
+      <Button compact label={`＋ Add set${nextTarget ? ` · ${nextTargetLabel} reps` : ""}`} onPress={() => addSet(index)} disabled={loggedSets >= 100 || log.sets.length >= 20} />
+    </Panel>;
+    })}
+    <Panel><Heading size={16}>Add exercise</Heading><Field label="Movement name" value={newExercise} onChange={setNewExercise} placeholder="For example, Push-up" /><Button compact label="Add movement" onPress={addExercise} disabled={!newExercise.trim() || logs.length >= 40} /></Panel>
+    {error ? <Text style={{ color: R.red }}>{error}</Text> : null}
+    <Copy>{loggedSets ? `${loggedSets} set${loggedSets === 1 ? "" : "s"} ready to save.` : "Log at least one set before saving this workout."}</Copy>
+    <Button label={saving ? "Saving…" : "Finish workout"} onPress={() => void finish()} disabled={saving || loggedSets === 0} icon={<Check size={18} color={R.buttonText} />} />
+    <Button label="Cancel workout" variant="ghost" onPress={cancel} disabled={saving} />
+  </Screen>;
+}
