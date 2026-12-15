@@ -1,6 +1,6 @@
 # MONTE WO app rebuild — current implementation
 
-The new app entry lives under `apps/mobile/src/app/` and its fresh feature implementation is in `apps/mobile/src/rebuild/`. It uses Expo Router with one React Native codebase for Android, iOS, and the Vercel-hosted web export. The previous `apps/mobile/App.tsx` is no longer the application entry point; it remains as legacy reference code while the rebuild continues.
+The new app entry lives under `apps/mobile/src/app/` and its fresh feature implementation is in `apps/mobile/src/rebuild/`. It uses Expo Router with one React Native codebase for Android, iOS, and the browser export at `/app/web/`, served by Cloudflare Pages. Vercel remains a static mirror and does not host the Cloudflare Functions/API. The previous `apps/mobile/App.tsx` is no longer the application entry point; it remains as legacy reference code while the rebuild continues.
 
 ## Implemented vertical slice
 

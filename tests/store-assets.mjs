@@ -1,6 +1,6 @@
 // MONTE WO — store asset DRAFTS, generated from the real app (public/app/web/, the same Expo code as the Android
 // and iOS builds) in Playwright Chromium:
-//   * phone screenshots at Google Play and App Store pixel sizes (Welcome, Home, Train, Explore, Progress, Profile),
+//   * phone screenshots at Google Play and App Store pixel sizes (Workout, Home, Ranks, Nutrition, Friends, Profile),
 //   * the Google Play feature graphic (1024x500) from docs/release/store-assets/feature-graphic.html,
 //   * a 1024x1024 app-icon PNG (upscaled from the approved 512 px emblem — replace with a 1024 px master if one exists).
 // Output: test-results/store-assets/** (CI artifact "store-assets"). These are drafts captured from the web build in
@@ -36,10 +36,10 @@ const SIZES=[
  {dir:'app-store-6.9in-1320x2868',width:440,height:956,scale:3},
  {dir:'app-store-6.5in-1284x2778',width:428,height:926,scale:3},
 ];
-const SCREENS=['welcome','home','train','explore','progress','profile'];
-// Tab labels as the app titles them (App.tsx: route "Library" is shown as Explore, route "History" as Progress,
-// route "Account" as Profile). The labels are what a player reads, so the screenshots must use them.
-const TAB_NAMES={home:'Home',train:'Train',explore:'Explore',progress:'Progress',profile:'Profile'};
+const SCREENS=['workout','home','ranks','nutrition','friends','profile'];
+// The first screenshot is the default Workout tab; the remaining screens use the app's real tab labels.
+const TAB_NAMES={home:'Home',ranks:'Ranks',nutrition:'Nutrition',friends:'Friends',profile:'Profile'};
+const SCREEN_HEADINGS={workout:'Planned Workout',home:'Every session is a step forward.',ranks:'Your Discipline Ranks',nutrition:'Fuel your training',friends:'Training is better together',profile:'Optional cloud backup'};
 const settle=()=>new Promise(r=>setTimeout(r,500));
 const annotate=(title,text)=>console.log(`::error title=${title}::${String(text).replace(/\r?\n/g,' ').slice(0,900)}`);
 const manifest={generatedAt:new Date().toISOString(),source:'public/app/web/ (apps/mobile web export) + docs/release/store-assets/feature-graphic.html',draft:true,files:[]};
@@ -54,16 +54,20 @@ try{
   await page.goto(APP,{waitUntil:'load'});
   await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
   await page.waitForFunction(()=>!document.getElementById('mw-splash'),null,{timeout:10000});
-  await page.getByText('Your Strength.',{exact:false}).first().waitFor({timeout:20000});
+  await page.getByText(SCREEN_HEADINGS.workout,{exact:true}).waitFor({timeout:20000});
+  const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
+  const workoutTab=page.getByRole('tab',{name:/^Workout/});
+  if(await workoutTab.getAttribute('aria-selected')!=='true')throw new Error('Workout must be the initial tab');
+  for(const t of Object.values(TAB_NAMES))await tabOf(t).waitFor({timeout:20000});
   await settle();
   const save=async name=>{const file=join(dir,`${String(SCREENS.indexOf(name)+1).padStart(2,'0')}-${name}.png`);await page.screenshot({path:file});
    manifest.files.push({file:file.slice(REPO.length),pixels:`${size.width*size.scale}x${size.height*size.scale}`,screen:name});};
-  await save('welcome');
-  await page.getByRole('button',{name:'Get Started',exact:true}).click();
-  const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
-  for(const t of Object.values(TAB_NAMES))await tabOf(t).waitFor({timeout:20000});
-  await settle();await save('home');
-  for(const screen of ['train','explore','progress','profile']){await tabOf(TAB_NAMES[screen]).click();await settle();await save(screen);}
+  await save('workout');
+  for(const screen of ['home','ranks','nutrition','friends','profile']){
+   await tabOf(TAB_NAMES[screen]).click();
+   await page.getByText(SCREEN_HEADINGS[screen],{exact:true}).waitFor({timeout:20000});
+   await settle();await save(screen);
+  }
   await ctx.close();
  }
  // Feature graphic 1024×500 @1x (Play requires exactly 1024×500, PNG or JPEG, no alpha needed).
