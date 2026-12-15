@@ -1,7 +1,7 @@
 // MONTE WO web app (public/app/web/ — the Expo/React Native app exported for the browser): does it actually
 // run? Serves public/ from a throwaway static server, loads /app/web/ in Playwright Chromium on a phone-sized
-// and a desktop viewport, walks Welcome → Get Started → the five tabs, checks the manifest, waits for the
-// service worker and reloads OFFLINE. No backend is running: the app must stay honest (no fake account state).
+// and a desktop viewport, exercises the local-first Workout screen and six tabs, checks the manifest, waits
+// for the service worker and reloads OFFLINE. No backend is running: account backup must remain device-only.
 // Needs a Playwright Chromium (`npx playwright install chromium`); CI runs it, the sandbox may not have it.
 // Failures are also emitted as GitHub `::error` annotations because job logs are not always reachable.
 import {chromium} from '@playwright/test';
@@ -32,7 +32,7 @@ const settle=()=>new Promise(r=>setTimeout(r,400));
 const withTimeout=(promise,ms,what)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(what+' timed out after '+ms+'ms')),ms))]);
 const annotate=(title,text)=>console.log(`::error title=${title}::${String(text).replace(/\r?\n/g,' ').slice(0,900)}`);
 try{
- // 1. Phone-sized: Welcome screen renders from the real bundle, splash disappears, no errors.
+ // 1. Phone-sized: the real rebuild app opens directly to the local Workout screen, with no onboarding gate.
  step='mobile: load';
  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const page=await mobile.newPage();watch(page);
@@ -40,23 +40,21 @@ try{
  step='mobile: app mounts';
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
  await page.waitForFunction(()=>!document.getElementById('mw-splash'),null,{timeout:10000});
- // React Navigation updates document.title with the focused screen; the HTML title itself is "MONTE WO".
- assert.match(await page.title(),/MONTE WO|Monte Wo|Welcome/i);
- step='mobile: welcome screen';
- await page.getByText('Your Strength.',{exact:false}).first().waitFor({timeout:20000});
- await page.getByText('Explore the app without an account.').waitFor();
- await page.screenshot({path:shot('welcome')});
- // 2. Get Started → the five tabs of the same app the Android build ships (bottom tabs render role="tab").
- step='mobile: get started';
- await page.getByRole('button',{name:'Get Started',exact:true}).click();
- // Tab labels as the app titles them (App.tsx: Library → "Explore", History → "Progress", Account → "Profile").
- const tabs=['Home','Train','Explore','Progress','Profile'];
+ assert.match(await page.title(),/MONTE WO|Monte Wo|Workout/i);
+ step='mobile: workout screen';
+ await page.getByText('Planned Workout',{exact:true}).waitFor({timeout:20000});
+ const tabs=['Workout','Home','Ranks','Nutrition','Friends','Profile'];
  const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
  for(const tab of tabs)await tabOf(tab).waitFor({timeout:20000});
- await page.screenshot({path:shot('home')});
+ assert.equal(await tabOf('Workout').getAttribute('aria-selected'),'true','Workout is the initial tab');
+ await page.screenshot({path:shot('workout')});
+ // 2. Walk every real tab in the rebuilt app; Profile must honestly stay device-only without a backend.
  for(const tab of tabs.slice(1)){step='mobile: tab '+tab;await tabOf(tab).click();await settle();
   assert.equal(await tabOf(tab).getAttribute('aria-selected'),'true',tab+' tab becomes selected');}
- await page.screenshot({path:shot('account')});
+ step='mobile: profile account state';
+ await page.getByText('Optional cloud backup',{exact:true}).waitFor({timeout:20000});
+ await page.getByText('DEVICE ONLY',{exact:true}).waitFor({timeout:20000});
+ await page.screenshot({path:shot('profile')});
  // No backend here: nothing may look signed in or synced.
  const text=await page.evaluate(()=>document.body.innerText);
  // The app may SAY "earn a verified rank" (an invitation) — what it must never do is display one. So look for a
@@ -83,11 +81,10 @@ try{
  await mobile.setOffline(true);
  const offline=await page.goto(APP,{waitUntil:'load'});assert.ok(offline&&offline.status()===200,'offline navigation served by the app worker');
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- // This page was reloaded after Get Started, so the device has already entered: the app must open ON THE DASHBOARD,
- // not show the Welcome screen again. Going back to the splash would be the visible break in "close it and lose
- // nothing", so this asserts the resume, and that the offline bundle really painted content rather than a spinner.
- await page.getByText('Welcome to the climb.',{exact:false}).first().waitFor({timeout:25000});
- assert.equal(await page.getByRole('button',{name:'Get Started',exact:true}).count(),0,'a returning device does not see the Welcome screen again');
+ // After the local-first app has loaded once, an offline reload must still show a working Workout screen,
+ // not strand the user at the splash or a blank browser page.
+ await page.getByText('Planned Workout',{exact:true}).waitFor({timeout:25000});
+ await page.getByRole('button',{name:/Start Empty Workout/}).waitFor({timeout:10000});
  await page.screenshot({path:shot('offline')});
  await mobile.setOffline(false);
  await mobile.close();
@@ -97,14 +94,15 @@ try{
  const wide=await desktop.newPage();watch(wide);
  assert.equal((await wide.goto(APP,{waitUntil:'load'})).status(),200);
  await wide.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- await wide.getByRole('button',{name:'Get Started',exact:true}).waitFor({timeout:20000});
+ await wide.getByText('Planned Workout',{exact:true}).waitFor({timeout:20000});
+ await wide.getByRole('tab',{name:/^Profile/}).waitFor({timeout:20000});
  await wide.screenshot({path:shot('desktop')});
  await desktop.close();
  // Offline reloads legitimately log failed fetches for /api/* and out-of-scope icons; anything else is a defect.
  step='defects';
  const defects=problems.filter(p=>!/\/api\/|net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(p));
  assert.deepEqual(defects,[],'no page errors, console errors or broken same-origin files');
- console.log('Web app browser smoke test passed: welcome → tabs, manifest + icons, worker scope '+scope+', offline reload, desktop. Screenshots in test-results/webapp-*.png');
+ console.log('Web app browser smoke test passed: local Workout screen + six tabs, device-only Profile, manifest + icons, worker scope '+scope+', offline reload, desktop. Screenshots in test-results/webapp-*.png');
 }catch(error){
  annotate('web app browser test failed at step: '+step,error && error.message || error);
  if(problems.length)annotate('web app browser test — page problems',problems.slice(0,12).join(' | '));
