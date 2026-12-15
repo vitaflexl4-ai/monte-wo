@@ -24,7 +24,7 @@
   // 2. Offline shell for this directory only (sw.js next to this file → scope = the app directory).
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.__MW_NATIVE) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () { /* offline support is optional */ });
+      navigator.serviceWorker.register('/app/web/sw.js', { scope: '/app/web/' }).catch(function () { /* offline support is optional */ });
     });
   }
 

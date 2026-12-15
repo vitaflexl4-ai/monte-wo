@@ -80,5 +80,19 @@
       "destination": "/app/web/",
       "permanent": false
     }
+  ],
+  "rewrites": [
+    { "source": "/app/web/workout", "destination": "/app/web/" },
+    { "source": "/app/web/workout/", "destination": "/app/web/" },
+    { "source": "/app/web/ranks", "destination": "/app/web/" },
+    { "source": "/app/web/ranks/", "destination": "/app/web/" },
+    { "source": "/app/web/nutrition", "destination": "/app/web/" },
+    { "source": "/app/web/nutrition/", "destination": "/app/web/" },
+    { "source": "/app/web/friends", "destination": "/app/web/" },
+    { "source": "/app/web/friends/", "destination": "/app/web/" },
+    { "source": "/app/web/profile", "destination": "/app/web/" },
+    { "source": "/app/web/profile/", "destination": "/app/web/" },
+    { "source": "/app/web/session", "destination": "/app/web/" },
+    { "source": "/app/web/session/", "destination": "/app/web/" }
   ]
 }

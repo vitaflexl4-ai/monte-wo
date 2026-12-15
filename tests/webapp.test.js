@@ -25,11 +25,11 @@ test('Web app: the export is complete, self-consistent and served from /app/web/
  assert.ok(Array.isArray(info.bundles)&&info.bundles.length>=1);
  for(const b of info.bundles){assert.match(b,/^_expo\/static\/js\/web\/[^/]+\.(js|css)$/);assert.ok(exists(WEB+b),b+' must exist');}
  const scripts=[...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(scripts,['pwa.js','/app/web/'+info.bundles.find(b=>b.endsWith('.js'))],'pwa.js (relative) + the hashed bundle under the site base path');
+ assert.deepEqual(scripts,['/app/web/pwa.js','/app/web/'+info.bundles.find(b=>b.endsWith('.js'))],'PWA helper + the hashed bundle stay under the app base path on deep links');
  const bundleFiles=readdirSync(file(WEB+'_expo/static/js/web')).filter(f=>/\.(js|css)$/.test(f));
  assert.deepEqual(bundleFiles.sort(),info.bundles.map(b=>b.split('/').pop()).sort(),'no stale bundles left in the export');
  assert.match(html,/<title>MONTE WO<\/title>/);assert.match(html,/<html lang="en">/);assert.match(html,/id="root"/);assert.match(html,/id="mw-splash"/);
- assert.match(html,/<link rel="manifest" href="manifest\.webmanifest"/);assert.match(html,/apple-mobile-web-app-capable" content="yes"/);assert.match(html,/apple-touch-icon" href="\/assets\/icon-180\.png"/);
+ assert.match(html,/<link rel="manifest" href="\/app\/web\/manifest\.webmanifest"/);assert.match(html,/apple-mobile-web-app-capable" content="yes"/);assert.match(html,/apple-touch-icon" href="\/assets\/icon-180\.png"/);
  assert.match(html,/name="theme-color" content="#080B12"/);assert.match(html,/name="robots" content="noindex"/,'the landing page /app/ is the indexable page, the app itself is not');
  // The website post-build must never touch the app document (own chrome, no marketing header).
  assert.ok(!html.includes('id="main-nav"'));assert.ok(!html.includes('/website.css'));assert.ok(!html.includes('og:title'));
@@ -60,6 +60,7 @@ test('Web app: service worker is filled from the export, isolated from the site 
 
 test('Web app: committed PWA files equal their sources in apps/mobile/public/ (export not stale)',()=>{
  assert.equal(read(WEB+'pwa.js'),read('apps/mobile/public/pwa.js'));
+ assert.ok(read(WEB+'pwa.js').includes("navigator.serviceWorker.register('/app/web/sw.js', { scope: '/app/web/' })"),'deep-linked routes register the worker at the app root');
  assert.equal(read(WEB+'manifest.webmanifest'),read('apps/mobile/public/manifest.webmanifest'));
  const expectedSw=read('apps/mobile/public/sw.js').replace('__MW_WEBAPP_BUILD__',info.build).replace('__MW_WEBAPP_BUNDLES__',JSON.stringify(info.bundles));
  assert.equal(sw,expectedSw);

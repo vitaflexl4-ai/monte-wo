@@ -7,7 +7,7 @@
     <!--
       MONTE WO web app template (apps/mobile/public/index.html). `expo export --platform web` fills the
       placeholders and appends the app bundle; scripts/build_webapp.py publishes the result at /app/web/.
-      Every URL below is RELATIVE so the export works at /app/web/ on the site and at / in local QA.
+      App chrome URLs stay anchored to /app/web/ so Expo Router deep links and trailing-slash rewrites load the same shell.
     -->
     <meta name="description" content="The MONTE WO training app in your browser: workout library, muscle map, four independent Discipline Ranks. Same app as the Android build; installable on Android, iOS and desktop." />
     <meta name="theme-color" content="#080B12" />
@@ -18,7 +18,7 @@
     <meta name="apple-mobile-web-app-title" content="MONTE WO" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="robots" content="noindex" />
-    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="manifest" href="/app/web/manifest.webmanifest" />
     <link rel="icon" href="/assets/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/assets/icon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/assets/icon-180.png" />
@@ -57,7 +57,7 @@
       #mw-install button.mw-install-action { background: #0A63DE; border-color: #0A63DE; color: #FFFFFF; font-weight: 700; }
       #mw-install button:focus-visible { outline: 2px solid #1673F9; outline-offset: 2px; }
     </style>
-    <script src="pwa.js" defer></script>
+    <script src="/app/web/pwa.js" defer></script>
   </head>
 
   <body>

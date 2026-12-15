@@ -7,15 +7,18 @@
 import {chromium} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {createReadStream, existsSync, statSync, mkdirSync} from 'node:fs';
+import {createReadStream, existsSync, statSync, mkdirSync, readFileSync} from 'node:fs';
 import {join, extname, normalize} from 'node:path';
 
 const ROOT=new URL('../public/',import.meta.url).pathname;
+const APP_SHELL_ROUTES=new Set(readFileSync(join(ROOT,'_redirects'),'utf8').split(/\r?\n/).map(line=>line.trim().split(/\s+/)).filter(([,destination,status])=>destination==='/app/web/'&&status==='200').map(([source])=>source));
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon','.txt':'text/plain'};
 const server=createServer((req,res)=>{
  let path=decodeURIComponent(new URL(req.url,'http://x').pathname);
+ const requestPath=path;
  if(path.endsWith('/'))path+='index.html';
- const file=normalize(join(ROOT,path));
+ let file=normalize(join(ROOT,path));
+ if(!existsSync(file)&&APP_SHELL_ROUTES.has(requestPath))file=join(ROOT,'app/web/index.html');
  if(!file.startsWith(ROOT)||!existsSync(file)||!statSync(file).isFile()){res.writeHead(404,{'Content-Type':'text/plain'});res.end('not found');return;}
  res.writeHead(200,{'Content-Type':TYPES[extname(file)]||'application/octet-stream','Cache-Control':'no-store'});createReadStream(file).pipe(res);
 });

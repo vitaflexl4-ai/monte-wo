@@ -18,6 +18,24 @@ test('vercel: serves the committed public/ directory and opens the mobile app at
   assert.ok(existsSync(join(root, 'public/app/web/index.html')), 'the redirect target is a committed app export');
 });
 
+test('vercel: Expo Router deep links reload through the static app shell', () => {
+  const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
+  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session']) {
+    assert.equal(rewrites.get(`/app/web/${route}`), '/app/web/');
+    assert.equal(rewrites.get(`/app/web/${route}/`), '/app/web/');
+  }
+  assert.equal(vercel.rewrites.some((rule) => rule.source.includes('(.*)')), false, 'static app assets must not be rewritten');
+});
+
+test('cloudflare Pages: known Expo Router paths rewrite to the app shell without a broad asset catch-all', () => {
+  const redirects = read('public/_redirects').split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session']) {
+    assert.ok(redirects.includes(`/app/web/${route} /app/web/ 200`), `${route} deep link must reload through the Expo shell`);
+    assert.ok(redirects.includes(`/app/web/${route}/ /app/web/ 200`), `${route}/ must reload through the same shell after Pages normalizes the URL`);
+  }
+  assert.equal(redirects.some((line) => line.startsWith('/app/web/* ')), false, 'hashed assets, manifest and service worker must bypass SPA rewrites');
+});
+
 test('vercel: there is no serverless API on the static host', () => {
   for (const dir of ['api', 'functions', 'server'])
     assert.equal(existsSync(join(root, dir, 'vercel')), false, `${dir}/vercel must not exist`);
