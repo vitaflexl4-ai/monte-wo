@@ -4,8 +4,9 @@
 -- Nothing here is decorative. Every constraint below either (a) prevents an athlete from proving a rank they did
 -- not earn, (b) prevents cross-athlete data exposure, or (c) preserves an audit trail that cannot be rewritten.
 --
--- STATUS: authored and reviewed, NOT YET APPLIED. The owner's Supabase organisation is at its free-plan project
--- limit (2 of 2). Until a project exists, this migration is inert. See docs/release/SUPABASE.md.
+-- STATUS: authored, NOT APPLIED. This broader baseline is not required by the standalone rebuild backup migration.
+-- D1 remains authoritative for verified strength and audit; do not apply this schema without a separate architecture
+-- review and explicit authorization. See docs/release/SUPABASE.md for the current bounded Supabase scope.
 --
 -- Apply with:  supabase db push        (or paste into the SQL editor as one transaction)
 
