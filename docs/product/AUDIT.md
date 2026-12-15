@@ -73,10 +73,11 @@ product should therefore be built as a superb *training tool* whose ceiling is a
 
 ## 6. Remaining limitations (stated, not hidden)
 
-- **Supabase / Postgres / Resend are not wired.** The app's authoritative backend is Cloudflare Pages Functions +
-  D1 (`server/mobile/api.js`), which already provides authenticated, idempotent workout sync. Migrating the
-  authoritative store to Supabase is an **architecture decision requiring owner approval** and a data migration —
-  not something to do silently inside a UI pass. See `docs/product/ROADMAP.md` §Stage 6.
+- **Supabase backup is schema-ready, not end-to-end live.** The standalone `0002_rebuild_local_sync.sql` schema is
+  applied to the selected project; its RLS table and RPCs were verified, with zero backup rows. Public app config is
+  not set, and no authenticated sync round-trip has been tested. The broader `0001_monte_wo.sql` baseline remains
+  unapplied. D1 remains the verified workout/audit authority; no existing records were moved. See
+  `docs/product/ROADMAP.md` §Stage 2b and `docs/release/SUPABASE.md`.
 - **No approved thresholds exist**, so no rank can be awarded by anyone yet. That is a governance act.
 - The Android **release** build still needs the owner's keystore; debug-signed test builds are the current state.
 - The browser journey suite could not be executed in this sandbox (Playwright Chromium cannot be downloaded
@@ -87,5 +88,5 @@ product should therefore be built as a superb *training tool* whose ceiling is a
 1. Approve the design system as the standard for every remaining screen (History, Ranks, Discipline, Profile are
    still on the old shell).
 2. Calibrate and independently approve one discipline's standard → makes the credential real.
-3. Decide the Supabase migration question explicitly (pros/cons in the roadmap).
+3. Configure the selected project's public app values and real redirect origins, then run an authenticated sync round-trip; keep the broader baseline as a separate architecture decision.
 4. Ship the store builds with the owner's signing material.

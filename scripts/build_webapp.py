@@ -13,9 +13,9 @@ Usage:
   python3 scripts/build_webapp.py --output DIR   # export somewhere else (local QA), nothing published
 
 Requires apps/mobile dependencies: `npm --prefix apps/mobile ci` (lockfile). No network is needed for the
-export itself (EXPO_OFFLINE=1). EXPO_PUBLIC_* variables of the calling shell are deliberately NOT passed
-through, so no origin, key or flag can leak into the committed bundle: on the web the app talks to the
-origin it is served from (same-origin /api/mobile/*), exactly like the website modules.
+export itself (EXPO_OFFLINE=1). EXPO_PUBLIC_* and MONTE_WO_SUPABASE_* variables from the calling shell are
+intentionally NOT passed through, so no API origin, Supabase key or signup flag is baked into the committed
+bundle. On web the app discovers public config via its same-origin Pages endpoint.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def fail(message: str) -> "NoReturn":  # type: ignore[name-defined]
 def export(out: Path) -> None:
     if not (APP / "node_modules" / "expo").exists():
         fail("apps/mobile dependencies are missing — run `npm --prefix apps/mobile ci` first")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("EXPO_PUBLIC_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("EXPO_PUBLIC_", "MONTE_WO_SUPABASE_"))}
     env.update({
         "MONTEWO_WEB_BASE_URL": BASE_URL,
         "CI": "1",

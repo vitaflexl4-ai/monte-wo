@@ -9,6 +9,7 @@
 //   MONTEWO_APP_VERSION           marketing version shown in the stores (semver, default 1.0.0)
 //   MONTEWO_ANDROID_VERSION_CODE  Google Play versionCode (positive integer, must only ever increase)
 //   MONTEWO_IOS_BUILD_NUMBER      App Store build number (positive integer, must only ever increase)
+//   MONTE_WO_SUPABASE_*           optional public URL/publishable key; sign-up requires an explicit true opt-in
 const webBaseUrl = (process.env.MONTEWO_WEB_BASE_URL || "").trim().replace(/\/+$/, "");
 
 function positiveInteger(raw: string | undefined, fallback: number): number {
@@ -32,6 +33,12 @@ function semver(raw: string | undefined, fallback: string): string {
 const version = semver(process.env.MONTEWO_APP_VERSION, "1.0.0");
 const androidVersionCode = positiveInteger(process.env.MONTEWO_ANDROID_VERSION_CODE, 1);
 const iosBuildNumber = String(positiveInteger(process.env.MONTEWO_IOS_BUILD_NUMBER, 1));
+// Supabase URL + publishable key are public client configuration. Never pass a secret/service-role key here.
+const supabaseUrl = (process.env.MONTE_WO_SUPABASE_URL || "").trim();
+const supabasePublishableKey = (process.env.MONTE_WO_SUPABASE_PUBLISHABLE_KEY || "").trim();
+const supabaseSignUpEnabled = process.env.MONTE_WO_SUPABASE_SIGNUP_ENABLED === "true";
+if (supabaseUrl && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl)) throw new Error("MONTE_WO_SUPABASE_URL must be a bare https://<project>.supabase.co URL");
+if (supabasePublishableKey && (!/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(supabasePublishableKey) || /service_role|sb_secret_/i.test(supabasePublishableKey))) throw new Error("MONTE_WO_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key; never provide a secret or service-role key");
 
 // Approved MONTE WO emblem artwork, with the app's shared Black Steel launch background.
 // The adaptive-icon foreground is re-padded for Android's safe zone by scripts/make-native-icons.cjs.
@@ -104,7 +111,8 @@ export default {
     extra: {
       eas: {
         projectId: "9df7e721-09d7-47a7-b74e-adae504dee37"
-      }
+      },
+      supabase: { url: supabaseUrl, publishableKey: supabasePublishableKey, signUpEnabled: supabaseSignUpEnabled }
     }
   }
 };

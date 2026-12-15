@@ -1,103 +1,82 @@
 # MONTE WO — Supabase (PostgreSQL) layer
 
-**Status: designed, authored, tested — NOT DEPLOYED.** No MONTE WO table exists in any database yet. This document
-exists so that nothing about that state is ambiguous.
+**Status: the bounded backup schema is applied to the selected Supabase project; the app is not configured or deployed to use it yet.** Standalone migration `0002_rebuild_local_sync.sql` is recorded in that project's migration history. Its table, RLS policy, RPCs, and empty row count were verified. Broader migration `0001_monte_wo.sql` remains unapplied. No user records were imported or uploaded. Supabase Auth sign-ups are disabled. This does not yet prove authenticated client sync works.
 
-## Why it is not live: a hard account limit, not a decision
+## What is in this branch
 
-I attempted to create a dedicated Supabase project and the API refused:
-
-> The following organization members have reached their maximum limits for the number of active free projects within
-> organizations where they are an administrator or owner: **vitaflexl4-ai (2 project limit)**.
-
-The organisation `lsnmlerdbamwwhcodcqf` ("vitaflexl4-ai's Org") already holds two projects:
-`flex-ai-auth` (inactive) and `vitaflexl4-ai's Project` (active). I inspected the active project and **it is a
-different product** — 55 tables for a personal-finance app (`accounts`, `expenses`, `budgets`, `savings_goals`,
-`statement_lines`, …) plus a bible-reading module. Creating MONTE WO tables inside it would mix two products in one
-database, one backup policy and one blast radius. I did not do that.
-
-**Options, for the owner to choose (this is a decision I must not make alone):**
-
-| Option | Effect | Cost |
+| Artifact | Purpose | Remote status |
 | --- | --- | --- |
-| A. Upgrade the org to Pro | a third project appears; MONTE WO gets its own isolated database | paid plan |
-| B. Pause/delete `flex-ai-auth` (already INACTIVE) | frees a slot; MONTE WO gets its own project | destroys that project's data if deleted |
-| C. Put MONTE WO in the existing active project under an `mw_` schema | no new project | **not recommended** — shared blast radius, shared backups, confusing RLS, two products in one Postgres |
+| `migrations/supabase/0001_monte_wo.sql` | Broader draft schema for profiles, workouts, governed strength records, goals, RLS and audit | Not applied; not required for backup; separate architecture review only |
+| `migrations/supabase/0002_rebuild_local_sync.sql` | Standalone additive rebuild-app backup for completed workouts and nutrition entries only | Applied to the selected project; table is empty and no records were synced |
+| `apps/mobile/src/supabase.js` | Public-key-only Auth/PostgREST boundary, session helpers and bounded owner-scoped sync calls | Local code only |
+| `apps/mobile/src/rebuild/state.tsx` | Local-first state, SecureStore on native, tab-scoped sessionStorage on web, manual merge/sync and cloud-copy deletion | Local code only |
+| `server/supabase-config.js` | Same-origin Pages config response containing only the public URL/key and signup-availability flag | Not configured in production |
+| `tests/supabase-client.test.js`, `tests/supabase-sync-model.test.js`, `tests/supabase-config.test.js`, `tests/supabase-rebuild-schema.test.js` | Client, merge behavior, public-config and static migration safety contracts | Local tests; not evidence of a live database |
 
-Once a project exists, applying this work is one command and needs no code change:
+## Project selection and authority boundary
+
+Access to the user-selected Supabase project is now restored. The project is active, the standalone `0002_rebuild_local_sync` migration is recorded, and the live table/RLS/RPC structure was checked. No `0001` objects were created. This setup does not change Slumy.
+
+The existing Cloudflare D1 system remains authoritative for verified strength results and audit history. The `mw_app_sync_records` table is only an optional account backup for the rebuild app's completed workouts and nutrition entries; it does not award ranks or replace D1. The broader `0001_monte_wo.sql` schema is not required by this feature and must not be applied without a separate architecture review and explicit authorization.
+
+## Local-first account and backup behavior
+
+- Workout, nutrition, routine, plan, water and display-name state remains on the device by default.
+- Creating an account or signing in does **not** upload local records. An athlete must explicitly choose **Sync workouts and food entries**.
+- Sync reads only the signed-in user's rows, validates the returned shapes, restores records with missing IDs locally, then uploads missing local IDs in batches. Existing IDs are never overwritten. Different contents under the same ID are reported as conflicts and left untouched.
+- Only completed rebuild-app workouts and nutrition entries are included. Routines, plans, water logs and display name stay local. Food-source provenance is retained with nutrition entries where present.
+- Local deletion does not delete the cloud copy. Signing out preserves the cloud copy. **Delete cloud backup** is separately confirmed, deletes only the signed-in user's backup, and leaves device records in place. It is not a sign-in-account deletion request.
+- Native auth sessions use Expo SecureStore. Web auth sessions are kept in tab-scoped `sessionStorage`; passwords and profile/provider metadata are not persisted by this adapter. This is not an HttpOnly-cookie design.
+- The app uses only a public Supabase publishable key plus the signed-in user's access token. Never put a service-role/secret key in Expo config, browser code, environment bundles, or this repository.
+
+## Registration remains owner-controlled
+
+The Profile screen supports email/password sign-in. New account creation is disabled in both the app and the selected Supabase project's Auth settings. The app flag must be explicitly set to the exact string `MONTE_WO_SUPABASE_SIGNUP_ENABLED=true`, and Supabase Auth sign-ups must also be deliberately enabled before registration can work. The current Auth site URL is `http://localhost:3000` and the redirect allow-list is empty; these need the real app origins before any email-confirmation flow is enabled. The app does not yet implement an email-confirmation deep-link callback, so users may need to return to the app and sign in after confirming.
+
+## Database safety model
+
+`0002_rebuild_local_sync.sql` is standalone and additive; it uses only Supabase's built-in Auth schema and roles. It stores only two record types in a dedicated table. The selected project has the migration recorded, RLS enabled with one owner-scoped SELECT policy, both RPCs present, and zero backup rows. Grant checks confirm anonymous access is denied, authenticated users cannot write/delete table rows directly, and only authenticated users can execute the two RPCs. Per-user behavior has not yet been exercised with a real signed-in account. Its safety boundary is:
+
+1. **RLS is enabled.** Authenticated users may select only their own rows through `auth.uid()`; anonymous access is revoked. There are no direct authenticated insert, update or delete grants.
+2. **Writes use narrow RPCs.** The insert-only merge RPC derives the athlete ID from `auth.uid()`, bounds batch/record sizes and payload shapes, is idempotent for identical payloads, and fails on an ID conflict instead of overwriting. The delete RPC has no target-user parameter and deletes only rows owned by `auth.uid()`.
+3. **The app cannot mutate the existing governed strength/audit system.** No rank, verified-performance, reviewer, D1, or audit data is synced by this feature.
+4. **Remote verification is bounded.** The migration ran; the table, RLS flag, owner SELECT policy, RPC existence, zero row count, and role grants were checked on the selected project. This does not prove PostgREST owner scoping or authenticated RPC behavior; test those with an approved account before announcing availability.
+
+## Remaining app setup
+
+The standalone backup schema is already installed on the selected project. Do not apply `0001_monte_wo.sql` as part of this feature; it is a broader, unused baseline and D1 remains authoritative. If setting up a different Supabase project later, review and apply only `0002_rebuild_local_sync.sql` to that explicitly selected target.
+
+For the **web** app, configure these Cloudflare Pages variables when the deployment owner provides the target environment:
+
+- `MONTE_WO_SUPABASE_URL` — bare `https://<project>.supabase.co` URL.
+- `MONTE_WO_SUPABASE_PUBLISHABLE_KEY` — public `sb_publishable_...` key, never a secret/service-role key.
+- `MONTE_WO_SUPABASE_SIGNUP_ENABLED` — leave `false` unless public account creation is approved and enabled in Supabase Auth.
+
+`GET /api/supabase/config` returns only those public configuration values (and whether the app should display sign-up); its response is `no-store`. For native app builds, inject the same public values at build time. These deployment values have not been set, so current deployed builds remain device-only. The Supabase Auth site URL still points at localhost and its redirect allow-list is empty; the production app origin is needed before email confirmation or deep-link redirects can be enabled. No service-role key is needed for account or backup requests.
+
+## Verification
+
+Run the client/config/schema contracts and mobile checks locally:
 
 ```sh
-supabase link --project-ref <new-ref>
-supabase db push            # applies migrations/supabase/0001_monte_wo.sql
+node --test tests/supabase-client.test.js tests/supabase-sync-model.test.js tests/supabase-config.test.js tests/supabase-rebuild-schema.test.js
+npm run typecheck --prefix apps/mobile
+npm run test:build-safety --prefix apps/mobile
+npm run export:web --prefix apps/mobile
 ```
 
-## What was built
+The schema tests audit the SQL text and, where the local PostgreSQL grammar parser is installed, parse the migration. The live table/RLS/RPC structure is verified, but this is not an end-to-end sync test. Do not report cloud backup as working until deployment config is set and authenticated owner-scoped read/write/delete behavior has been tested with an approved account.
 
-```
-migrations/supabase/0001_monte_wo.sql   the schema: 7 tables, 12 policies, 6 functions, 4 triggers
-apps/mobile/src/supabase.js             the client boundary (+ supabase.d.ts)
-tests/supabase-schema.test.js           11 structural security assertions
-tests/supabase-client.test.js            8 client-contract assertions
-```
+## Rollback for `0002` only
 
-### Design decisions worth defending
-
-1. **The database cannot award a rank.** A workout or a performance is a *claim*. Only a row in `mw_reviews`, written
-   by an athlete who is not the claimant, can produce a verified result. This is enforced by a trigger, not by
-   application code, so a compromised client cannot grant itself a rank.
-2. **Append-only where history matters.** `mw_performances`, `mw_reviews` and `mw_audit` reject `UPDATE` and `DELETE`
-   with a trigger. A correction is a new row pointing at the row it corrects via `correction_of`. This matches the
-   existing D1 implementation and the repository's append-only rule in `AGENTS.md`.
-3. **RLS on every table, scoped to `auth.uid()`.** No policy targets `anon` or `public`. `mw_audit` has RLS enabled
-   with **no policies at all**, which denies every client by construction; the only writer is a `SECURITY DEFINER`
-   function with a pinned `search_path`.
-4. **Integer grams, never floats.** Bodyweight and load are stored as `bigint` grams so a ranking input never drifts.
-   Pounds are converted with the exact factor `453.59237`.
-5. **Idempotent offline sync.** `mw_save_workout(uuid, …)` takes a client-generated id. An identical re-send returns
-   `alreadySaved: true`; a *different* payload under the same id raises a conflict instead of silently overwriting.
-   Losing or rewriting an athlete's history is the worst possible outcome, so it is the loudest failure.
-6. **Reps are capped at 10 and typed.** A "tested" result must be a single; an "estimated" result must be 2–10 reps.
-   Beyond 10 reps an estimate is not credible, so the database will not store one.
-7. **Goals are met by saved sets, never by badges.** `mw_goal_progress` computes the real best top set. Its response
-   carries the line *"Met by a saved training set. A rank still requires a reviewed performance."*
-
-### Deliberately absent
-
-- XP, coins, quests, streaks-as-rewards — see the rejected list in `docs/product/ROADMAP.md`.
-- Public leaderboards and any cross-athlete read path. There is no policy that lets one athlete read another's rows.
-- Public registration. Auth is invite/beta only until the owner opens it; RLS does not imply open signup.
-- A `profiles` table mirroring `auth.users` for anything public. Athletes are not discoverable.
-
-## Verification without a database
-
-The migration is parsed with the real PostgreSQL grammar (`pglast`) and audited structurally: RLS coverage, absence
-of `anon` policies, `auth.uid()` scoping, append-only triggers, the self-review prohibition, `SECURITY DEFINER`
-hardening, and the conflict-vs-duplicate behaviour of `mw_save_workout`. **These tests prove the properties, not the
-execution.** The first real run against PostgreSQL may still surface a driver-level problem; that is why the file
-begins with `begin;` and ends with `commit;`, so a partial apply is impossible.
-
-## Rollback
-
-The migration is one transaction. To reverse it:
+This is destructive to the optional cloud backup; it does not remove local device records. Use only after confirming the target and accepting that all cloud copies in this table will be erased:
 
 ```sql
 begin;
-drop table if exists public.mw_goals, public.mw_audit, public.mw_reviews, public.mw_reviewers,
-  public.mw_performances, public.mw_workouts, public.mw_profiles cascade;
-drop function if exists public.mw_save_workout(uuid, date, text, jsonb);
-drop function if exists public.mw_goal_progress(uuid);
+drop function if exists public.mw_delete_app_sync_records();
+drop function if exists public.mw_sync_app_records(jsonb);
+drop table if exists public.mw_app_sync_records;
 commit;
 ```
 
-## Secrets
-
-None are in this repository. The client ships only the **public anon key** and the project URL, both injected at
-build time (`MONTE_WO_SUPABASE_URL`, `MONTE_WO_SUPABASE_ANON_KEY`). The `service_role` key is never sent to a client
-and `apps/mobile/src/supabase.js` actively refuses to transmit anything containing it — a test asserts this.
-
-## Relationship to the existing Cloudflare/D1 backend
-
-Unchanged. The decision in `docs/product/ROADMAP.md` §2b stands: D1 remains the system of record for strength and
-audit records; Supabase is introduced for identity (Auth/Resend), goals and templates, and would only become
-authoritative for training records after a planned dual-write cutover with parity checks. Nothing here cuts over
-anything by itself.
+Do not use this rollback as a substitute for the in-app **Delete cloud backup** action when only one athlete's copy should be removed.

@@ -57,11 +57,20 @@ verified-performance submissions per 100 athletes; 4-week retention of athletes 
   anecdote. Breadth only after depth.
 - **Notifications that exist to pull users back.** We send a notification only when there is something true to say.
 
-## Stage 2b — The Supabase question (recommended answer: not yet, and here is why)
+## Stage 2b — Bounded Supabase addition; no wholesale migration
 
-The mission asks for Supabase/PostgreSQL as the authoritative store. Today the authoritative store is **D1** and it
-already gives us: authenticated sync, idempotency by workout ID, append-only audit for strength records, and a
-zero-cost operating model. Moving it is a genuine engineering project with real risks:
+The user authorized a bounded Supabase addition for optional email/password auth and an **explicit, user-triggered**
+backup of completed rebuild-app workouts and nutrition entries. Standalone `0002_rebuild_local_sync.sql` is now applied
+to the selected project; its RLS table and RPCs exist and the table is empty. The broader `0001_monte_wo.sql` baseline
+remains unapplied. Supabase Auth signup is disabled; deployed app config and production redirect URLs are still
+outstanding, so no authenticated sync has been exercised and no records were uploaded. The app remains local-first;
+signing in does not upload, and D1 remains authoritative for verified strength and audit records. This does not
+authorize wholesale history migration, Resend, account-backed plans/social features, or production deployment. See
+`docs/release/SUPABASE.md`.
+
+The mission also discusses Supabase/PostgreSQL as a possible authoritative store. Today the authoritative store is
+**D1** and it already gives us: authenticated sync, idempotency by workout ID, append-only audit for strength
+records, and a zero-cost operating model. Moving it is a genuine engineering project with real risks:
 
 | Factor | D1 + Pages Functions (today) | Supabase/Postgres (proposed) |
 | --- | --- | --- |
@@ -72,10 +81,10 @@ zero-cost operating model. Moving it is a genuine engineering project with real 
 | Migration risk | — | Every existing session token, audit row and evidence record |
 | RLS | N/A (server-side authorization) | **Requires careful policy design** — a wrong policy is a data breach |
 
-**Recommendation:** adopt Supabase in a *bounded* way first — **Auth + Resend for account email**, with Postgres
-as the store for *new* tables only (goals, templates, coach links), while the immutable strength/audit records stay
-where their integrity guarantees are already proven. Then migrate the workout table in a planned cutover with a
-dual-write window. This gets the benefits without destabilising the credential. **Needs your approval either way.**
+**Longer-term recommendation:** keep verified strength/audit on D1 and introduce Postgres only table-by-table after
+security review. The bounded backup described above is the only Supabase product scope authorized here. Goals,
+templates, coach links, Resend, social/account plans, a dual-write window, or any move of existing workouts still
+require a separate decision; do not infer approval for them from the local backup implementation.
 
 ## Stage 2c — What "better than Liftoff" means, measurably
 

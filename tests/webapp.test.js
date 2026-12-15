@@ -93,7 +93,7 @@ test('Web app: apps/mobile sources are wired for the site base path and the web 
  assert.ok(api.includes('new URL("./", window.location.href).href'),'web redirect = the directory the app is served from');
  assert.ok(!api.includes('API_BASE + "/mobile/"'),'the old /mobile/ return URL no longer exists');
  assert.ok(api.includes('? window.location.origin'),'web API base stays same-origin');
- const build=read('scripts/build_webapp.py');assert.match(build,/BASE_URL = "\/app\/web"/);assert.match(build,/if not k\.startswith\("EXPO_PUBLIC_"\)/,'shell EXPO_PUBLIC_* never leak into the export');
+ const build=read('scripts/build_webapp.py');assert.match(build,/BASE_URL = "\/app\/web"/);assert.match(build,/if not k\.startswith\(\("EXPO_PUBLIC_", "MONTE_WO_SUPABASE_"\)\)/,'runtime API and Supabase config must not be embedded in the static export');
  assert.match(build,/EXPO_OFFLINE/);assert.match(read('.gitignore'),/apps\/mobile\/web-build\//);
  assert.match(read('package.json'),/"build:webapp": "python3 scripts\/build_webapp\.py"/);assert.match(read('package.json'),/"check:webapp": "python3 scripts\/build_webapp\.py --check"/);
 });

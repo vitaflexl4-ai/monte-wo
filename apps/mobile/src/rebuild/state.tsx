@@ -1,7 +1,29 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
+import * as SecureStore from "expo-secure-store";
+import * as Crypto from "expo-crypto";
+import Constants from "expo-constants";
 import { File, Paths } from "expo-file-system";
 import { countThisWeek, estimateOneRepMax, isValidWaterAmount, normalizeNutritionInput, normalizeRoutineInput, normalizeWorkoutLogs } from "./model.js";
+import { nutritionApiBase } from "./nutrition-api-base";
+import { mergeCloudRows, MEAL_CAP, SESSION_CAP } from "./sync-model.js";
+import {
+  deleteAppSyncRecords,
+  fetchAppSyncRecords,
+  getAuthUser,
+  parseSession,
+  readConfig,
+  refreshSession,
+  saveAppSyncBatch,
+  serializeSession,
+  SESSION_KEY,
+  sessionUsable,
+  signInWithPassword,
+  signOut as supabaseSignOut,
+  signUpWithPassword,
+  type SupabaseConfig,
+  type SupabaseSession,
+} from "../supabase.js";
 export { estimateOneRepMax };
 
 export type NutritionEntry = { id: string; name: string; calories: number; proteinG: number; carbsG: number; fatG: number; loggedAt: string; source?: string; basis?: string; sourceUrl?: string };
@@ -15,6 +37,8 @@ export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[] };
 type AppData = { revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
+type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
+type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
 export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-pull", name: "Pull", source: "starter", exercises: ["Seated Cable Row", "Lat Pulldown", "Barbell Shrug", "Biceps Curl"] },
@@ -24,6 +48,7 @@ export const STARTER_ROUTINES: Routine[] = [
 const EMPTY: AppData = { revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", meals: [], waterEntries: [] };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
+const SYNC_BATCH = 100;
 
 async function readData(): Promise<AppData> {
   try {
@@ -50,12 +75,12 @@ async function readData(): Promise<AppData> {
           const waterEntries = parsed.waterEntries === undefined ? [] : parsed.waterEntries;
           const sessions = parsed.sessions.map((item: any) => {
             const logs = normalizeWorkoutLogs(item?.logs);
-            if (!item || typeof item.id !== "string" || typeof item.name !== "string" || item.name.length > 80 || typeof item.completedAt !== "string" || !Number.isFinite(Date.parse(item.completedAt)) || !logs || logs.reduce((sum, log) => sum + log.sets.length, 0) < 1) return null;
+            if (!item || typeof item.id !== "string" || item.id.length > 128 || typeof item.name !== "string" || item.name.length > 80 || typeof item.completedAt !== "string" || !Number.isFinite(Date.parse(item.completedAt)) || !logs || logs.reduce((sum, log) => sum + log.sets.length, 0) < 1) return null;
             return { id: item.id, name: item.name, completedAt: item.completedAt, logs };
           });
-          const validMeal = (item: any) => item && typeof item.id === "string" && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
+          const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
-          if (sessions.length > 5000 || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > 5000 || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
+          if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
           valid.push({ revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", meals, waterEntries });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
@@ -80,6 +105,17 @@ type ContextValue = {
   storageStatus: string;
   storageWritable: boolean;
   active: Active | null;
+  accountReady: boolean;
+  accountAvailable: boolean;
+  accountSignUpEnabled: boolean;
+  accountEmail: string | null;
+  accountStatus: string;
+  accountBusy: boolean;
+  createAccount: (email: string, password: string) => Promise<void>;
+  signInToAccount: (email: string, password: string) => Promise<void>;
+  signOutOfAccount: () => Promise<void>;
+  syncAccountData: () => Promise<SyncSummary>;
+  deleteCloudBackup: () => Promise<void>;
   createPlan: (name: string, routineId: string) => Promise<void>;
   clearPlan: () => Promise<void>;
   addRoutine: (name: string, exercises: string[]) => Promise<void>;
@@ -93,6 +129,43 @@ type ContextValue = {
 };
 const Context = createContext<ContextValue | null>(null);
 
+function appConfig(): SupabaseConfig | null {
+  const extra = (Constants.expoConfig?.extra as any)?.supabase || {};
+  return readConfig({ url: extra.url, publishableKey: extra.publishableKey, signUpEnabled: extra.signUpEnabled });
+}
+
+async function readStoredAuthSession(): Promise<SupabaseSession | null> {
+  try {
+    const raw = Platform.OS === "web" ? window.sessionStorage.getItem(SESSION_KEY) : await SecureStore.getItemAsync(SESSION_KEY);
+    return parseSession(raw);
+  } catch { return null; }
+}
+
+async function writeStoredAuthSession(session: SupabaseSession | null): Promise<void> {
+  if (Platform.OS === "web") {
+    if (!session) window.sessionStorage.removeItem(SESSION_KEY);
+    else {
+      const value = serializeSession(session);
+      if (!value) throw new Error("Account session could not be stored safely.");
+      window.sessionStorage.setItem(SESSION_KEY, value);
+    }
+    return;
+  }
+  if (!session) await SecureStore.deleteItemAsync(SESSION_KEY);
+  else {
+    const value = serializeSession(session);
+    if (!value) throw new Error("Account session could not be stored safely.");
+    await SecureStore.setItemAsync(SESSION_KEY, value);
+  }
+}
+
+async function boundedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try { return await fetch(input, { ...init, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
+
 export function AppProvider({ children }: PropsWithChildren) {
   const [data, setData] = useState<AppData>(EMPTY);
   const dataRef = useRef<AppData>(EMPTY);
@@ -102,6 +175,15 @@ export function AppProvider({ children }: PropsWithChildren) {
   const writableRef = useRef(true);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [active, setActive] = useState<Active | null>(null);
+  const [supabaseConfig, setSupabaseConfig] = useState<SupabaseConfig | null>(() => appConfig());
+  const supabaseConfigRef = useRef<SupabaseConfig | null>(supabaseConfig);
+  const authSessionRef = useRef<SupabaseSession | null>(null);
+  const [accountReady, setAccountReady] = useState(false);
+  const [accountAvailable, setAccountAvailable] = useState(!!supabaseConfig);
+  const [accountSignUpEnabled, setAccountSignUpEnabled] = useState(!!supabaseConfig?.signUpEnabled);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const [accountStatus, setAccountStatus] = useState("Checking optional account backup…");
+  const [accountBusy, setAccountBusy] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -123,21 +205,95 @@ export function AppProvider({ children }: PropsWithChildren) {
     return () => { mounted = false; };
   }, []);
 
-  function commit(update: (current: AppData) => AppData): Promise<void> {
+  useEffect(() => {
+    let mounted = true;
+    async function initializeAccount() {
+      let config = appConfig();
+      if (!config && Platform.OS === "web") {
+        try {
+          const response = await boundedFetch(`${nutritionApiBase()}/api/supabase/config`, { method: "GET", credentials: "omit", cache: "no-store" });
+          if (response.ok) {
+            const publicConfig = await response.json();
+            if (publicConfig?.available === true) config = readConfig({ url: publicConfig.url, publishableKey: publicConfig.publishableKey, signUpEnabled: publicConfig.signUpEnabled });
+          }
+        } catch { /* local-only mode remains available when the config route is offline */ }
+      }
+      if (!mounted) return;
+      supabaseConfigRef.current = config;
+      setSupabaseConfig(config);
+      setAccountAvailable(!!config);
+      setAccountSignUpEnabled(!!config?.signUpEnabled);
+      if (!config) {
+        setAccountStatus("Optional cloud backup is not configured. Your records stay on this device.");
+        setAccountReady(true);
+        return;
+      }
+      let session = await readStoredAuthSession();
+      if (!session) {
+        setAccountStatus("Optional cloud backup is ready. Sign in only if you want an account copy.");
+        setAccountReady(true);
+        return;
+      }
+      if (!sessionUsable(session)) {
+        try {
+          session = await refreshSession(config, session.refresh_token, boundedFetch);
+          await writeStoredAuthSession(session);
+        } catch (error) {
+          if ([400, 401, 403].includes((error as any)?.status)) {
+            session = null;
+            await writeStoredAuthSession(null).catch(() => undefined);
+          } else {
+            authSessionRef.current = session;
+            setAccountStatus("Account check needs an internet connection. Local data remains available; sign in again if sync is needed.");
+            setAccountReady(true);
+            return;
+          }
+        }
+      }
+      if (session && sessionUsable(session)) {
+        try {
+          const user = await getAuthUser(config, session.access_token, boundedFetch);
+          authSessionRef.current = session;
+          setAccountEmail(user.email);
+          setAccountStatus("Signed in. Nothing uploads until you choose Sync.");
+        } catch (error) {
+          if ([400, 401, 403].includes((error as any)?.status)) {
+            await writeStoredAuthSession(null).catch(() => undefined);
+            setAccountStatus("Your account session expired. Sign in again to sync.");
+          } else {
+            authSessionRef.current = session;
+            setAccountStatus("Account could not be checked offline. Local data remains available; sync when connected.");
+          }
+        }
+      } else {
+        setAccountStatus("Sign in to enable optional cloud backup. Your local data was not uploaded.");
+      }
+      if (mounted) setAccountReady(true);
+    }
+    void initializeAccount();
+    return () => { mounted = false; };
+  }, []);
+
+  function enqueueCommit<T>(prepare: (current: AppData) => { data: AppData; result: T }): Promise<T> {
     const operation = queue.current.then(async () => {
       if (!writableRef.current) throw new Error("Local data could not be read safely. Changes are blocked to protect existing records.");
       const current = dataRef.current;
-      const next = { ...update(current), revision: current.revision + 1 };
+      const prepared = prepare(current);
+      const next = { ...prepared.data, revision: current.revision + 1 };
       await writeData(next);
       dataRef.current = next;
       setData(next);
       setStorageStatus(Platform.OS === "web" ? "Saved on this browser" : "Saved on this device");
+      return prepared.result;
     }).catch((error) => {
       setStorageStatus(error instanceof Error ? error.message : "Could not save locally. Keep the app open and try again.");
       throw error;
     });
     queue.current = operation.then(() => undefined, () => undefined);
     return operation;
+  }
+  function commit(update: (current: AppData) => AppData): Promise<void> {
+    return enqueueCommit((current) => ({ data: update(current), result: undefined }));
   }
   function createPlan(name: string, routineId: string) {
     return commit((current) => {
@@ -157,7 +313,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
   function startWorkout(routine?: Routine) {
     const chosen = routine || { id: "empty", name: "Empty Workout", exercises: [] };
-    setActive({ id: `session-${Date.now()}`, name: chosen.name, exercises: chosen.exercises, prescriptions: chosen.prescriptions });
+    setActive({ id: `session-${Crypto.randomUUID()}`, name: chosen.name, exercises: chosen.exercises, prescriptions: chosen.prescriptions });
   }
   function cancelWorkout() { setActive(null); }
   function finishWorkout(logs: SetLog[]) {
@@ -165,7 +321,10 @@ export function AppProvider({ children }: PropsWithChildren) {
     const normalizedLogs = normalizeWorkoutLogs(logs);
     if (!normalizedLogs || normalizedLogs.reduce((sum, log) => sum + log.sets.length, 0) < 1) return Promise.reject(new Error("Log at least one valid set before finishing the workout."));
     const session: Session = { id: active.id, name: active.name, completedAt: new Date().toISOString(), logs: normalizedLogs };
-    return commit((current) => ({ ...current, sessions: [session, ...current.sessions] })).then(() => setActive(null));
+    return commit((current) => {
+      if (current.sessions.length >= SESSION_CAP) throw new Error("Workout history is full. Remove older sessions before adding another.");
+      return { ...current, sessions: [session, ...current.sessions] };
+    }).then(() => setActive(null));
   }
   function updateName(name: string) {
     return commit((current) => ({ ...current, displayName: name.trim().slice(0, 48) || "Athlete" }));
@@ -173,9 +332,9 @@ export function AppProvider({ children }: PropsWithChildren) {
   function addMeal(input: Omit<NutritionEntry, "id" | "loggedAt">) {
     const normalized = normalizeNutritionInput(input);
     if (!normalized) return Promise.reject(new Error("Enter a name and valid nutrition estimates (calories 0–5000, macros 0–500 g)."));
-    const entry: NutritionEntry = { ...normalized, id: `meal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, loggedAt: new Date().toISOString() };
+    const entry: NutritionEntry = { ...normalized, id: `meal-${Crypto.randomUUID()}`, loggedAt: new Date().toISOString() };
     return commit((current) => {
-      if (current.meals.length >= 5000) throw new Error("Meal history is full. Remove older entries before adding another.");
+      if (current.meals.length >= MEAL_CAP) throw new Error("Meal history is full. Remove older entries before adding another.");
       return { ...current, meals: [entry, ...current.meals] };
     });
   }
@@ -191,7 +350,133 @@ export function AppProvider({ children }: PropsWithChildren) {
     });
   }
 
-  const value = useMemo(() => ({ data, ready, storageStatus, storageWritable, active, createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, updateName, addMeal, removeMeal, addWater }), [data, ready, storageStatus, storageWritable, active]);
+  async function createAccount(email: string, password: string): Promise<void> {
+    const config = supabaseConfigRef.current;
+    if (!config) throw new Error("Account backup is not configured. Your local records are unchanged.");
+    if (!config.signUpEnabled) throw new Error("New account creation is currently disabled. Sign in with an existing account or contact the MONTE WO team.");
+    setAccountBusy(true);
+    try {
+      const result = await signUpWithPassword(config, email, password, boundedFetch);
+      if (!result.session) {
+        setAccountEmail(null);
+        setAccountStatus("Check your email to confirm the account, then sign in here. Nothing has been uploaded.");
+        return;
+      }
+      const user = await getAuthUser(config, result.session.access_token, boundedFetch);
+      await writeStoredAuthSession(result.session);
+      authSessionRef.current = result.session;
+      setAccountEmail(user.email);
+      setAccountStatus("Account created and signed in. Local data stays here until you choose Sync.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Account could not be created.";
+      setAccountStatus(message);
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
+
+  async function signInToAccount(email: string, password: string): Promise<void> {
+    const config = supabaseConfigRef.current;
+    if (!config) throw new Error("Account backup is not configured. Your local records are unchanged.");
+    setAccountBusy(true);
+    try {
+      const session = await signInWithPassword(config, email, password, boundedFetch);
+      const user = await getAuthUser(config, session.access_token, boundedFetch);
+      await writeStoredAuthSession(session);
+      authSessionRef.current = session;
+      setAccountEmail(user.email);
+      setAccountStatus("Signed in. Nothing uploads until you choose Sync.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Sign-in failed.";
+      setAccountStatus(message);
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
+
+  async function signOutOfAccount(): Promise<void> {
+    const config = supabaseConfigRef.current;
+    const session = authSessionRef.current;
+    authSessionRef.current = null;
+    setAccountEmail(null);
+    setAccountBusy(true);
+    try {
+      await writeStoredAuthSession(null);
+      try { if (config && session) await supabaseSignOut(config, session.access_token, boundedFetch); }
+      catch { setAccountStatus("Signed out on this device. Remote revocation could not be confirmed; local data is unchanged."); return; }
+      setAccountStatus("Signed out. Local records remain on this device; the cloud copy is unchanged.");
+    } finally { setAccountBusy(false); }
+  }
+
+  async function ensureFreshAccountSession(): Promise<{ config: SupabaseConfig; session: SupabaseSession }> {
+    const config = supabaseConfigRef.current;
+    let session = authSessionRef.current;
+    if (!config || !session) throw new Error("Sign in before continuing. Local records are unchanged.");
+    if (sessionUsable(session)) return { config, session };
+    try {
+      session = await refreshSession(config, session.refresh_token, boundedFetch);
+      const user = await getAuthUser(config, session.access_token, boundedFetch);
+      await writeStoredAuthSession(session);
+      authSessionRef.current = session;
+      setAccountEmail(user.email);
+      return { config, session };
+    } catch (error) {
+      if ([400, 401, 403].includes((error as any)?.status)) {
+        authSessionRef.current = null;
+        setAccountEmail(null);
+        await writeStoredAuthSession(null).catch(() => undefined);
+        setAccountStatus("Your account session expired. Sign in again to continue.");
+      }
+      throw error;
+    }
+  }
+
+  async function syncAccountData(): Promise<SyncSummary> {
+    setAccountBusy(true);
+    setAccountStatus("Reading your private backup…");
+    try {
+      const { config, session } = await ensureFreshAccountSession();
+      const remote = await fetchAppSyncRecords(config, session.access_token, boundedFetch) as CloudRow[];
+      // Merge on the serialized local write queue so a workout logged during the network read is never lost.
+      const merge = await enqueueCommit((current) => {
+        const result = mergeCloudRows(current, remote);
+        return { data: result.data, result };
+      });
+      let uploaded = 0;
+      for (let offset = 0; offset < merge.toUpload.length; offset += SYNC_BATCH) {
+        const batch = merge.toUpload.slice(offset, offset + SYNC_BATCH);
+        const result = await saveAppSyncBatch(config, session.access_token, batch, boundedFetch);
+        if (!result || !Number.isInteger(result.saved) || !Number.isInteger(result.alreadySaved)) throw new Error("Supabase returned an invalid sync receipt. Local records remain saved on this device.");
+        uploaded += result.saved;
+      }
+      const summary = { uploaded, downloaded: merge.downloaded, conflicts: merge.conflicts };
+      const parts = [`${uploaded} uploaded`, `${summary.downloaded} restored`];
+      if (summary.conflicts) parts.push(`${summary.conflicts} same-ID conflict${summary.conflicts === 1 ? "" : "s"} left untouched`);
+      setAccountStatus(`Sync complete: ${parts.join(" · ")}. Local records remain available offline.`);
+      return summary;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Sync could not finish.";
+      setAccountStatus(`Sync stopped: ${message} Local records remain on this device.`);
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
+
+  async function deleteCloudBackup(): Promise<void> {
+    setAccountBusy(true);
+    try {
+      const { config, session } = await ensureFreshAccountSession();
+      await deleteAppSyncRecords(config, session.access_token, boundedFetch);
+      setAccountStatus("Cloud backup deleted. Your local workouts and food entries remain on this device.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Cloud backup could not be deleted.";
+      setAccountStatus(`Cloud backup was not confirmed deleted: ${message}`);
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
+
+  const value = useMemo(() => ({
+    data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy,
+    createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup,
+    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, updateName, addMeal, removeMeal, addWater,
+  }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAppData() {

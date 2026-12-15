@@ -1,9 +1,8 @@
 // Supabase/Postgres schema — structural security audit.
 //
-// The migration cannot be applied yet (the owner's Supabase org is at its free-plan project limit), so these tests
-// are the only thing standing between an unreviewed `.sql` file and a live database. They parse the migration with
-// the real PostgreSQL grammar and assert the properties that make the schema trustworthy. A test here failing means
-// the migration must not be applied.
+// This broader schema remains unapplied because the bounded rebuild backup does not require it and D1 remains
+// authoritative for governed strength/audit. These tests preserve structural review if a separate future decision
+// authorizes the baseline. They parse PostgreSQL grammar when available; a failing check blocks that future apply.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -112,7 +111,8 @@ test('nothing in the migration names a secret, project ref or key', () => {
     assert.doesNotMatch(SQL, shape);
 });
 
-test('the migration is documented as not-yet-applied so it cannot be mistaken for live', () => {
-  assert.match(SQL, /NOT YET APPLIED/);
+test('the broader baseline is documented as unapplied so it cannot be mistaken for the backup migration', () => {
+  assert.match(SQL, /STATUS: authored, NOT APPLIED/);
+  assert.match(SQL, /not required by the standalone rebuild backup migration/);
   assert.ok(existsSync(join(root, 'docs/release/SUPABASE.md')));
 });
