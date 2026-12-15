@@ -173,5 +173,12 @@
   "server/strength/engine.js": "53389d09d5d1cd467989c487b2ce6897b7102e63669ef98079a88fd0da6f11f4",
   "server/strength/api.js": "fc47a283f8f64b86397bca5e70f70f75cb4c1457eafccb979bbe81909db5e26f",
   "tests/fixtures/strength-fixtures.js": "57356d4cc844280a324c7c2cba36c62b11724be15879a0d0673da02244255954",
-  "tests/fixtures/d1_sqlite.py": "7ce78057103bf91644afd42503e8f8ce219452ba3fdbc4166b5fc3c128e142ea"
+  "tests/fixtures/d1_sqlite.py": "7ce78057103bf91644afd42503e8f8ce219452ba3fdbc4166b5fc3c128e142ea",
+  "shared/next-action.js": "2827a2bd226c2dcf01bb73f375ec0045386bd9d987d2272ccd66635a8ed46b12",
+  "shared/rank-honesty.js": "0def02eec35ce30e2d57e329838e904bb4efb1f51fe984e93ce49c1ba280ba8d",
+  "shared/live-session.js": "9ddba326897007a9603ec3f1282fe1069a85fa1cd378421b7e9e0c0ef789c041",
+  "shared/sync-queue.js": "cf830e912482826c901c03aa7bec0895114e6e847ab91f02c5b369cb01d8f24f",
+  "shared/trends.js": "402e3f81a2ae34b12c933befe56bf7098d09eacc934f0c93f7e4728afd8c3cb0",
+  "shared/goals.js": "7b915d5d259b9b005641724c3cbdd83f5b62d2afa741f58addcecc4e10e28dc5",
+  "shared/templates.js": "aaf09eec2d0d6ce170d487aa130557c22c323db01d99190bb22d4693ad2dbebc"
 }

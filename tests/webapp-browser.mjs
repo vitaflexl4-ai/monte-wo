@@ -49,8 +49,8 @@ try{
  // 2. Get Started → the five tabs of the same app the Android build ships (bottom tabs render role="tab").
  step='mobile: get started';
  await page.getByRole('button',{name:'Get Started',exact:true}).click();
- // Tab labels as the app titles them (App.tsx: Library → "Explore", Account → "Profile").
- const tabs=['Home','Train','Explore','History','Profile'];
+ // Tab labels as the app titles them (App.tsx: Library → "Explore", History → "Progress", Account → "Profile").
+ const tabs=['Home','Train','Explore','Progress','Profile'];
  const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
  for(const tab of tabs)await tabOf(tab).waitFor({timeout:20000});
  await page.screenshot({path:shot('home')});
@@ -59,7 +59,15 @@ try{
  await page.screenshot({path:shot('account')});
  // No backend here: nothing may look signed in or synced.
  const text=await page.evaluate(()=>document.body.innerText);
- assert.doesNotMatch(text,/Signed in as|Verified rank|Official rank awarded/i,'no fabricated account or rank state');
+ // The app may SAY "earn a verified rank" (an invitation) — what it must never do is display one. So look for a
+ // represented STATE: a signed-in identity, an awarded badge, an official rank. Ordinary invitations pass.
+ const claims=text.match(/Signed in as|RANK AWARDED|Official rank awarded|verified athlete|PROVISIONAL \(SELF/,);
+ assert.equal(claims,null,'no fabricated account or rank state (matched: '+JSON.stringify(claims)+')');
+ // A rank badge rendered as its own element would read exactly "Verified rank" — that is an award, not an invitation.
+ const badge=await page.evaluate(()=>[...document.querySelectorAll('*')]
+   .filter(e=>!e.children.length&&/^(Verified|Official) rank$/i.test((e.textContent||'').trim()))
+   .map(e=>e.textContent.trim()));
+ assert.deepEqual(badge,[],'no rank badge presented as earned (found: '+JSON.stringify(badge)+')');
  // 3. Installability inputs: manifest and icons resolve from the app document.
  step='mobile: manifest';
  const manifest=await page.request.get(APP+'manifest.webmanifest');assert.equal(manifest.status(),200);
@@ -75,7 +83,11 @@ try{
  await mobile.setOffline(true);
  const offline=await page.goto(APP,{waitUntil:'load'});assert.ok(offline&&offline.status()===200,'offline navigation served by the app worker');
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- await page.getByText('Your Strength.',{exact:false}).first().waitFor({timeout:20000});
+ // This page was reloaded after Get Started, so the device has already entered: the app must open ON THE DASHBOARD,
+ // not show the Welcome screen again. Going back to the splash would be the visible break in "close it and lose
+ // nothing", so this asserts the resume, and that the offline bundle really painted content rather than a spinner.
+ await page.getByText('Welcome to the climb.',{exact:false}).first().waitFor({timeout:25000});
+ assert.equal(await page.getByRole('button',{name:'Get Started',exact:true}).count(),0,'a returning device does not see the Welcome screen again');
  await page.screenshot({path:shot('offline')});
  await mobile.setOffline(false);
  await mobile.close();

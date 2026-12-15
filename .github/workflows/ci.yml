@@ -45,14 +45,24 @@ jobs:
       - name: Generated files must match their sources (rebuild produced no diff)
         run: |
           if [ -n "$(git status --porcelain)" ]; then
-            echo "::error::npm run build changed tracked files — commit the regenerated output (never edit generated HTML by hand):"
-            git status --porcelain
+            git status --porcelain > changed.txt
+            echo "::error::npm run build changed $(wc -l < changed.txt) tracked file(s): $(tr '\n' ' ' < changed.txt | head -c 700)"
+            echo "--- build changed tracked files (names above); a sample diff follows:"
             git diff --stat
+            git diff -U0 | head -c 4000
             exit 1
           fi
 
+      # Before the unit suites: the DOM product journey bundles the real app, so it needs the app's lockfile too.
+      - name: Web app — apps/mobile dependencies (lockfile)
+        run: npm --prefix apps/mobile ci
+
       - name: Unit tests (all suites)
+        # DOM_HARNESS_REQUIRED makes the product journey fail, not skip, if its dependencies are missing: on CI the
+        # end-to-end journey is part of the proof, and a silent skip would weaken the build.
         run: bash scripts/ci-unit-tests.sh
+        env:
+          DOM_HARNESS_REQUIRED: '1'
 
       - name: Keep the unit-test TAP log
         if: always()
@@ -72,9 +82,6 @@ jobs:
 
       # The web app at public/app/web/ is apps/mobile (Expo / React Native — the Android/iOS code) exported for
       # the browser by scripts/build_webapp.py. Prove the committed export matches its sources and still runs.
-      - name: Web app — apps/mobile dependencies (lockfile)
-        run: npm --prefix apps/mobile ci
-
       - name: Web app — app typecheck + app unit suites
         run: |
           npm --prefix apps/mobile run typecheck
@@ -87,6 +94,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           node tests/webapp-browser.mjs
+          node tests/product-journey-browser.mjs
 
       - name: Keep the web app screenshots
         if: always()

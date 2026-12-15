@@ -6,12 +6,17 @@
   },
   "functions/api/[[route]].js": {
     "before": "6f8328107d8cd9a9a96204b6d6d8f45f4f29099b1145ee5b997f0ce280142186",
-    "after": "8ea4fae2b86dfc0886ea68c7aa4bbccb95dad8065ab17238873123f56783ea8f",
-    "reason": "Add gated /api/mobile/ and /api/intelligence/ dispatch (main) plus gated /api/agent/ dispatch (404 unless AGENT_API_ENABLED) and the native CORS preflight/withCors wrapper (inert unless NATIVE_CLIENTS_ENABLED). Existing waitlist and media routes unchanged."
+    "after": "43dbe6f770cf240941f7ab4e5af11b287002192466c0edb15aa95540a451db97",
+    "reason": "Add gated /api/mobile/ and /api/intelligence/ dispatch (main), gated /api/agent/ dispatch (404 unless AGENT_API_ENABLED), native CORS preflight/withCors, and nutrition food/estimate route dispatch. Nutrition data keys remain server-side; existing waitlist and media routes are unchanged."
   },
   "wrangler.toml": {
     "before": "cd8435e7291ebdd2c533d6f04abd2d55b5c3d9dca64c684d9ebda814f1f0fd05",
     "after": "1367fbd107ddc8e248779cb8b689998a9152b11be37f9898f7ad4bbedc364717",
     "reason": "Comments only, no active binding, resource ID or deployment setting: documents the INTEL_DB binding (main), corrects the historical comment that recommended reusing the waitlist DB for the Strength Index (APP_DB is the application binding) and documents the optional AGENT_DB binding + Agent API policy flags."
+  },
+  "package-lock.json": {
+    "before": "df23932df18342429556671f5ed8ff657b70f560f0bc726700455dd4981fedcd",
+    "after": "9575e767d9cd70e9389b8519c2368b32a353afe4344b083ecc496f6047f8227b",
+    "reason": "Two devDependencies only (esbuild for the DOM harness bundler, happy-dom for tests/product-journey-dom.test.js). No runtime dependency, no version of any existing package changed, no install script or lockfile resolution altered for shipped code. This is what makes the product journey executable where Playwright's browser binary cannot be installed."
   }
 }

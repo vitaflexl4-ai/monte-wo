@@ -4,6 +4,7 @@ import {handleWaitlist} from '../../server/waitlist.js';
 import {handleIntelligence} from '../../server/intelligence/api.js';
 import {preflight,withCors} from '../../server/native.js';
 import {handleAgent} from '../../server/agent.js';
+import {handleNutrition} from '../../server/nutrition.js';
 // Cloudflare Pages Function: optional R2 delivery, same-origin for offline caching.
 // Restricted Strength Index, native workout, private intelligence and operator-issued Agent API
 // routes are separately gated; no change to waitlist/media.
@@ -20,6 +21,7 @@ async function route({request,env}) {
  if(url.pathname==='/api/strength'||url.pathname.startsWith('/api/strength/'))return handleStrength({request,env});
  if(url.pathname.startsWith('/api/waitlist'))return handleWaitlist({request,env});
  if(url.pathname==='/api/intelligence'||url.pathname.startsWith('/api/intelligence/'))return handleIntelligence({request,env});
+ if(url.pathname==='/api/nutrition/foods'||url.pathname==='/api/nutrition/estimate')return handleNutrition({request,env});
  if(url.pathname==='/api/agent'||url.pathname.startsWith('/api/agent/'))return handleAgent({request,env});   // operator-issued keys; 404 unless AGENT_API_ENABLED
  const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  if(url.pathname==='/api/status') return json({app:'Monte Wo by Vitaflex',stage:'strength-index-draft',r2Configured:!!env.WORKOUT_GIFS_BUCKET,syncAvailable:false});

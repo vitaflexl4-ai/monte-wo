@@ -33,9 +33,9 @@ const version = semver(process.env.MONTEWO_APP_VERSION, "1.0.0");
 const androidVersionCode = positiveInteger(process.env.MONTEWO_ANDROID_VERSION_CODE, 1);
 const iosBuildNumber = String(positiveInteger(process.env.MONTEWO_IOS_BUILD_NUMBER, 1));
 
-// Approved brand artwork only (assets/brand-icon.png is the MONTE WO emblem on #090C13). The adaptive-icon
-// foreground is the same emblem re-padded for the Android safe zone by scripts/make-native-icons.cjs.
-const BRAND_BACKGROUND = "#090C13";
+// Approved MONTE WO emblem artwork, with the app's shared Black Steel launch background.
+// The adaptive-icon foreground is re-padded for Android's safe zone by scripts/make-native-icons.cjs.
+const BRAND_BACKGROUND = "#080B12";
 
 export default {
   expo: {
@@ -45,11 +45,11 @@ export default {
     // Deep-link scheme used by the sign-in redirect (src/api.ts: montewo://auth) — must match the server's
     // MOBILE_REDIRECT_URIS allow-list (server/mobile/security.js).
     scheme: "montewo",
-    orientation: "portrait",
+    orientation: "default",
     icon: "./assets/brand-icon.png",
     userInterfaceStyle: "dark",
-    // Root view colour behind the app (src/ui.tsx C.bg) — avoids a white flash on launch/rotation.
-    backgroundColor: "#02070E",
+    // Keep launch and route surfaces on the shared Black Steel background to avoid a flash on rotation.
+    backgroundColor: "#080B12",
     plugins: [
       [
         "expo-splash-screen",
@@ -83,7 +83,7 @@ export default {
       // is created (docs/release/IOS_RELEASE.md). Mirrors the Android application id of the same app.
       bundleIdentifier: "com.vitaflex.montewovitaflex",
       buildNumber: iosBuildNumber,
-      supportsTablet: false,
+      supportsTablet: true,
       infoPlist: {
         // HTTPS-only networking (exempt encryption). The owner confirms this on the App Store Connect
         // "Export Compliance" question; the key just avoids the prompt on every upload.
@@ -97,7 +97,10 @@ export default {
       bundler: "metro",
       output: "single"
     },
-    ...(webBaseUrl ? { experiments: { baseUrl: webBaseUrl } } : {}),
+    experiments: {
+      typedRoutes: true,
+      ...(webBaseUrl ? { baseUrl: webBaseUrl } : {})
+    },
     extra: {
       eas: {
         projectId: "9df7e721-09d7-47a7-b74e-adae504dee37"

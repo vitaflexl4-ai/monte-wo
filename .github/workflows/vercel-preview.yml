@@ -1,0 +1,66 @@
+# Deployment to Vercel — deliberately manual and preview-only.
+#
+# MONTE WO on Vercel is a STATIC MIRROR of the committed public/ directory (see docs/release/VERCEL.md).
+# There is no build step and no serverless API on Vercel; account sync, the waitlist and rank verification
+# run only on the Cloudflare Pages deployment.
+#
+# This workflow NEVER deploys production. Promoting to production is an owner action with explicit approval
+# (docs/release/RELEASE.md). Without the VERCEL_TOKEN secret it fails closed with a clear message rather than
+# ever attempting an anonymous deploy.
+name: Vercel — preview deploy (manual, never production)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref to deploy (branch or SHA). Defaults to the current branch."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Deploy a preview of the committed site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Guard — the site must already be generated and committed
+        run: |
+          test -f public/index.html || { echo "::error::public/index.html is missing — run npm run build and commit the output"; exit 1; }
+          test -f public/app/web/index.html || { echo "::error::the web app export is missing — run npm run build:webapp"; exit 1; }
+          echo "Serving ${{ inputs.ref || github.ref_name }} — public/ is committed, so Vercel and Cloudflare stay identical."
+
+      # `secrets` cannot be referenced in a step-level `if:`. Doing so made GitHub reject this workflow file
+      # outright, so it never ran at all — the deploy was silently absent rather than skipped. The token is handed
+      # to the script through the environment and the script decides, which is also the only reliable way to tell
+      # "no secret configured" from "preview was deployed".
+      - name: Deploy preview (no --prod, ever)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN is not configured. Add it as a repository secret to enable preview deploys. No deployment was attempted."
+            exit 0
+          fi
+          if [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::VERCEL_ORG_ID / VERCEL_PROJECT_ID repository variables are not set; a preview cannot be attached to the MONTE WO project."
+            exit 1
+          fi
+          # --preview only. Production promotion stays an owner action (docs/release/RELEASE.md).
+          npx --yes vercel@latest deploy --preview --token="$VERCEL_TOKEN" --yes 2>&1 | tee vercel.log
+          grep -Eo 'https://[a-z0-9-]+\.vercel\.app' vercel.log | head -n1 | while read -r url; do
+            echo "::notice title=Vercel preview::${url}"
+          done
+          echo "::notice::Preview deployed. Production promotion is an owner action and is intentionally not automated."
