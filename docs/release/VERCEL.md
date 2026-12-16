@@ -44,12 +44,14 @@ byte-identical by construction. This is a deliberate choice, not an omission.
 | `/`, `/tools/*`, `/strength-lab/*`, `/exercises/*`, `/methodology/*`, `/strength-ranks/*` | ✅ fully static | the whole public website |
 | `/app/web/` (the Expo/React Native app, web export) | ✅ fully static | installable PWA, works offline via its service worker |
 | `/downloads/` | ✅ static page + GitHub release links | release assets stay on GitHub, not Vercel |
-| `/api/*` (waitlist, Strength Index, mobile account sync) | ❌ **not available** | these are Cloudflare Pages Functions + D1 |
+| `/api/nutrition/foods`, `/api/nutrition/estimate` | ↪ proxied to Cloudflare Pages | exact same-origin rewrites only; USDA search requires the Cloudflare `USDA_FDC_API_KEY` secret; meal estimates remain unavailable until an AI provider is configured |
+| Other `/api/*` (waitlist, Strength Index, mobile account sync) | ❌ **not available** | these Cloudflare Pages Functions + D1 routes are not proxied to Vercel |
 
-**The consequence must stay visible:** on Vercel the app shows *"On this device"* for sync and account services stay
-off. The app already handles an unavailable backend honestly (`src/api.ts` → `request('/config')`), so nothing breaks
-— but Vercel is a **static mirror**, not the full product. Account sync, waitlist signup and rank verification run
-only on the Cloudflare deployment.
+**The consequence must stay visible:** Vercel has no serverless API or secrets. Its two narrowly scoped public nutrition
+routes are reverse-proxied to the authoritative Cloudflare Pages API so the web app can make same-origin food searches;
+Cloudflare still owns the USDA key and performs the upstream request. The app continues to show *"On this device"* for
+account sync, and rank verification/account services remain Cloudflare-only. The static Vercel mirror is not the full
+product.
 
 ## Security headers
 
