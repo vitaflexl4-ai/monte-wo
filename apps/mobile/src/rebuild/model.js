@@ -8,6 +8,34 @@ function countThisWeek(sessions, now = Date.now()) {
   }).length;
 }
 
+function summarizeTrainingSnapshot(sessions, now = Date.now()) {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 6);
+  const recent = [];
+  for (const session of Array.isArray(sessions) ? sessions : []) {
+    const timestamp = Date.parse(session?.completedAt);
+    if (!Number.isFinite(timestamp) || timestamp > now) continue;
+    const setCount = (Array.isArray(session.logs) ? session.logs : []).reduce((total, log) => {
+      if (Array.isArray(log?.sets)) return total + log.sets.length;
+      return total + (Number.isInteger(log?.sets) && log.sets > 0 ? log.sets : 0);
+    }, 0);
+    recent.push({ session, timestamp, setCount });
+  }
+  recent.sort((a, b) => b.timestamp - a.timestamp);
+  const week = recent.filter((item) => item.timestamp >= start.getTime());
+  const trainingDays = new Set(week.map((item) => localDateKey(item.timestamp)).filter(Boolean));
+  return {
+    totalSessions: recent.length,
+    totalSets: recent.reduce((total, item) => total + item.setCount, 0),
+    sessionsThisWeek: week.length,
+    setsThisWeek: week.reduce((total, item) => total + item.setCount, 0),
+    trainingDaysThisWeek: trainingDays.size,
+    latestSession: recent[0]?.session || null,
+    recentSessions: recent.slice(0, 3).map(({ session, setCount }) => ({ session, setCount })),
+  };
+}
+
 function estimateOneRepMax(load, reps) {
   if (!Number.isFinite(load) || !Number.isInteger(reps) || load <= 0 || reps < 1 || reps > 12) return null;
   return Math.round(load * (1 + reps / 30) * 10) / 10;
@@ -203,4 +231,4 @@ function normalizeWorkoutLogs(logs) {
   return normalized;
 }
 
-module.exports = { countThisWeek, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, summarizeExerciseProgress, bestLoggedEstimate };
+module.exports = { countThisWeek, summarizeTrainingSnapshot, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, summarizeExerciseProgress, bestLoggedEstimate };

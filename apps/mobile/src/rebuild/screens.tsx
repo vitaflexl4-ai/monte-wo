@@ -1,14 +1,16 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
+import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
 import { Button, Copy, EmptyState, Field, Heading, Panel, R, Screen, Section, Tag } from "./ui";
-import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, sumWater } from "./model.js";
+import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater } from "./model.js";
+import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { estimateOneRepMax, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
 import { nutritionApiBase } from "./nutrition-api-base";
+import { errorMessage as mobileAuthErrorMessage, onSessionCleared, request as requestMobileApi, restoreSession, signIn as signInToRankProfile, signOut as signOutOfRankProfile } from "../api";
 import rankCatalog from "../generated/ranks.json";
 import exerciseCatalog from "../generated/exercises.json";
 import workoutLibrary from "../generated/workout-library.json";
@@ -182,43 +184,79 @@ function WeeklyMovementMap({ sessions }: { sessions: import("./state").Session[]
   </Panel>;
 }
 
+function formatTrainingDate(value: string) {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date unavailable";
+}
+function timeOfDayGreeting(hour = new Date().getHours()) {
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
 export function HomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { data, startWorkout } = useAppData();
-  const [sub, setSub] = useState("For You");
-  const week = thisWeekCount(data.sessions);
-  const featured = data.plan || STARTER_ROUTINES[2];
-  const begin = () => { startWorkout(featured); router.push("/session"); };
+  const snapshot = summarizeTrainingSnapshot(data.sessions);
+  const firstName = data.displayName.trim().split(/\s+/)[0] || "Athlete";
+  const begin = () => { startWorkout(data.plan || undefined); router.push("/session"); };
+  const routineLabel = data.plan ? `Start ${data.plan.name}` : "Start empty workout";
+
   return <Screen>
-    <Segments items={["For You", "Feed", "Discovery"]} value={sub} onChange={setSub} />
-    {sub === "Feed" ? <><Intro eyebrow="Social feed" title="Train with your people" detail="The feed needs connected accounts; it isn't simulated in this build." /><EmptyState title="Feed not connected" body="No fake activity or placeholder athletes. Connect account and social services to enable a real feed." action="See local workouts" onAction={() => setSub("For You")} /></> : sub === "Discovery" ? <>
-      <Intro eyebrow="Discover" title="Explore the training toolkit" detail="Move between training, nutrition tools, and the MONTE WO Strength Index." />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-        {[{ icon: <Trophy color={R.gold} size={24} />, title: "Discipline Ranks", detail: "Four independent disciplines", tab: "Ranks" }, { icon: <Apple color={R.green} size={24} />, title: "Nutrition", detail: "Tools and setup status", tab: "Nutrition" }, { icon: <Activity color={R.blue} size={24} />, title: "Training history", detail: `${data.sessions.length} saved sessions`, tab: "Workout" }, { icon: <UsersRound color={R.brandRed} size={24} />, title: "Friends", detail: "Social is not connected", tab: "Friends" }].map((item) => <View key={item.title} style={{ flexBasis: "48%", flexGrow: 1 }}><Panel style={{ minHeight: 150, alignItems: "center", justifyContent: "center", gap: 9 }}><View style={{ width: 48, height: 48, backgroundColor: R.surface3, borderRadius: 15, alignItems: "center", justifyContent: "center" }}>{item.icon}</View><Heading size={16}>{item.title}</Heading><Copy style={{ textAlign: "center" }}>{item.detail}</Copy></Panel></View>)}
+    <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <Image source={require("../../assets/monte-wo-logo.webp")} resizeMode="contain" accessibilityLabel="MONTE WO — Leve. Klase. Monte Wo. Lift. Rank. Climb High." style={{ width: Math.min(width - 80, 250), height: Math.min(width - 80, 250) * 0.722 }} />
+        <Tag tone="brand">A product of VitaFlex</Tag>
       </View>
-    </> : <>
-      <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 9 }}><Image source={require("../../assets/monte-wo-logo.webp")} resizeMode="contain" accessibilityLabel="MONTE WO — Leve. Klase. Monte Wo. Lift. Rank. Climb High." style={{ width: Math.min(width - 104, 300), height: Math.min(width - 104, 300) * 0.722, alignSelf: "center" }} /><Tag tone="brand">YOUR TRAINING JOURNEY</Tag><Heading size={21}>Every session is a step forward.</Heading><Copy>Build a routine, log your work, and see your own progress—without invented streaks or unearned ranks.</Copy><Button compact label="Open workout tracker" onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} /></Panel>
-      <Section title="Getting Started" />
-      <Panel style={{ backgroundColor: R.surface2, borderColor: R.line, minHeight: 130, justifyContent: "space-between" }}><View style={{ gap: 4 }}><Heading size={18}>Welcome to MONTE WO</Heading><Copy>Create your first routine and record a workout when you are ready.</Copy></View><Tag tone="green">ON THIS DEVICE</Tag></Panel>
-      <Section title="Today's Workout" action="Open tracker" onAction={() => router.push("/(tabs)/workout")} />
-      <Pressable accessibilityRole="button" onPress={begin}><Panel style={{ backgroundColor: R.surface2, borderColor: R.blue, minHeight: 130, justifyContent: "space-between" }}><View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}><View style={{ gap: 4 }}><Tag tone="blue">{data.plan ? "PLANNED" : "STARTER PICK"}</Tag><Heading size={20}>{featured.name}</Heading><Copy>{featured.exercises.length} movements · start when ready</Copy></View><ExerciseArt name={featured.exercises[0] || "Bench Press"} size={58} /></View><Text style={{ color: R.text, textAlign: "right", fontWeight: "800" }}>Start Workout ▸</Text></Panel></Pressable>
-      <Section title="Training Snapshot" />
-      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}><Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions logged" value={`${data.sessions.length}`} /><Metric icon={<CalendarDays size={16} color={R.blue} />} label="This week" value={`${week}`} tone={R.blue} /><Metric icon={<Activity size={16} color={R.green} />} label="Local status" value="Saved" tone={R.green} /></View>
-      <TrainingCalendar sessions={data.sessions} />
-      <WeeklyMovementMap sessions={data.sessions} />
-      <Panel style={{ gap: 8 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><Heart size={18} color={R.red} /><Heading size={17}>Recovery check-in</Heading></View><Copy>No wearable or recovery service is connected. Use your own energy, sleep, and soreness as a guide; rest when needed.</Copy></Panel>
-    </>}
+      <View style={{ gap: 5 }}>
+        <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>YOUR TRAINING HOME</Text>
+        <Heading size={27}>{timeOfDayGreeting()}, {firstName}</Heading>
+        <Copy>Every session is a step forward.</Copy>
+        <Copy>{snapshot.latestSession ? `Last workout: ${snapshot.latestSession.name || "Workout"} · ${formatTrainingDate(snapshot.latestSession.completedAt)}.` : "Your training, recent work, and next step—all together in one place."}</Copy>
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Button label={routineLabel} onPress={begin} icon={<Dumbbell size={17} color={R.buttonText} />} />
+        {!data.plan ? <Button label="Choose a routine" variant="outline" onPress={() => router.push("/(tabs)/workout")} /> : <Button label="View workout plan" variant="outline" onPress={() => router.push("/(tabs)/workout")} />}
+      </View>
+      <Copy style={{ fontSize: 11 }}>Your workout history stays on this device unless you explicitly choose to sync.</Copy>
+    </Panel>
+
+    <Section title="Your week at a glance" />
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+      <Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions · last 7 days" value={`${snapshot.sessionsThisWeek}`} />
+      <Metric icon={<Activity size={16} color={R.green} />} label="Sets · last 7 days" value={`${snapshot.setsThisWeek}`} tone={R.green} />
+      <Metric icon={<CalendarDays size={16} color={R.gold} />} label="Training days · last 7" value={`${snapshot.trainingDaysThisWeek}`} tone={R.gold} />
+    </View>
+
+    <Section title="Pick up where you left off" />
+    <View style={{ gap: 8 }}>
+      <ActionRow icon={<Trophy color={R.gold} size={22} />} title="Your rank profile" detail="See your own logged benchmarks and rank status" onPress={() => router.push("/(tabs)/ranks")} accent={R.gold} />
+      <ActionRow icon={<Apple color={R.green} size={22} />} title="Nutrition" detail="Food and water entries saved on this device" onPress={() => router.push("/(tabs)/nutrition")} accent={R.green} />
+      <ActionRow icon={<UserRound color={R.brandRed} size={22} />} title="Profile & backup" detail="Edit your profile and manage optional account backup" onPress={() => router.push("/(tabs)/profile")} accent={R.brandRed} />
+    </View>
+
+    <Section title="Recent workouts" action="Open Workout" onAction={() => router.push("/(tabs)/workout")} />
+    {snapshot.recentSessions.length ? snapshot.recentSessions.map(({ session, setCount }) => <Panel key={session.id || session.completedAt} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: R.blueDark, alignItems: "center", justifyContent: "center" }}><Dumbbell size={19} color={R.blue} /></View>
+      <View style={{ flex: 1, gap: 2 }}><Heading size={15}>{session.name || "Workout"}</Heading><Copy>{formatTrainingDate(session.completedAt)} · {session.logs?.length || 0} movements · {setCount} sets</Copy></View>
+    </Panel>) : <EmptyState title="Your training history starts here" body="Finish a workout and your real sessions and sets will appear on this home page." action="Start a workout" onAction={begin} />}
+
+    <Section title="Your training memory" />
+    <TrainingCalendar sessions={data.sessions} />
+    <WeeklyMovementMap sessions={data.sessions} />
+    <Copy style={{ textAlign: "center", fontSize: 11 }}>A product of VitaFlex · built around your real training record.</Copy>
   </Screen>;
 }
 
 const RANK_SECTIONS = ["Your Rank", "Bodygraph", "Leagues", "Gallery", "Calculator", "Analysis"];
 const DISCIPLINES = [
-  { name: "Squat", exercises: ["Squat", "Back Squat", "Front Squat"] },
-  { name: "Bench Press", exercises: ["Bench Press", "Barbell Bench Press"] },
-  { name: "Deadlift", exercises: ["Deadlift", "Conventional Deadlift"] },
-  { name: "Biceps Curl", exercises: ["Biceps Curl", "Barbell Curl", "Dumbbell Curl"] },
+  { id: "squat", name: "Squat", exercises: ["Squat", "Back Squat", "Front Squat"] },
+  { id: "bench", name: "Bench Press", exercises: ["Bench Press", "Barbell Bench Press"] },
+  { id: "deadlift", name: "Deadlift", exercises: ["Deadlift", "Conventional Deadlift"] },
+  { id: "curl", name: "Biceps Curl", exercises: ["Biceps Curl", "Barbell Curl", "Dumbbell Curl"] },
 ];
+function rankName(id: string | null) {
+  return id ? (rankCatalog as any[]).find((rank) => rank.id === id)?.name || null : null;
+}
 export function RanksScreen() {
   const { data } = useAppData();
   const [view, setView] = useState("Your Rank");
@@ -226,16 +264,95 @@ export function RanksScreen() {
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleRegion | null>(null);
   const [load, setLoad] = useState("");
   const [reps, setReps] = useState("5");
+  const [rankProfile, setRankProfile] = useState<D1RankProfile | null>(null);
+  const [rankSessionPresent, setRankSessionPresent] = useState(false);
+  const [rankBusy, setRankBusy] = useState(false);
+  const [rankMessage, setRankMessage] = useState("");
   const estimate = estimateOneRepMax(Number(load), Number(reps));
   const personalRecords = new Map(DISCIPLINES.map((discipline) => [discipline.name, bestLoggedEstimate(data.sessions, discipline.exercises)]));
   const exerciseProgress = summarizeExerciseProgress(data.sessions);
+  const disciplinesWithTrainingData = [...personalRecords.values()].filter(Boolean).length;
+  const fetchD1RankProfile = useCallback(async () => {
+    const session = await restoreSession();
+    if (!session) throw new Error("Sign in to your enrolled MONTE rank account first.");
+    return normalizeD1RankProfile(await requestMobileApi("/strength/me"), DISCIPLINES.map((discipline) => discipline.id), (rankCatalog as any[]).map((rank) => rank.id));
+  }, []);
+  const refreshRankProfile = useCallback(async () => {
+    setRankBusy(true);
+    setRankMessage("");
+    try {
+      const current = await fetchD1RankProfile();
+      setRankSessionPresent(true);
+      setRankProfile(current);
+      setRankMessage("Rank profile refreshed from the D1 Strength Index.");
+    } catch (error) {
+      setRankSessionPresent(!!await restoreSession().catch(() => null));
+      setRankProfile(null);
+      setRankMessage(mobileAuthErrorMessage(error));
+    } finally { setRankBusy(false); }
+  }, [fetchD1RankProfile]);
+  const connectRankProfile = useCallback(async () => {
+    setRankBusy(true);
+    setRankMessage("");
+    try {
+      await signInToRankProfile();
+      const current = await fetchD1RankProfile();
+      setRankSessionPresent(true);
+      setRankProfile(current);
+      setRankMessage("Your read-only rank profile is connected to D1.");
+    } catch (error) {
+      setRankSessionPresent(!!await restoreSession().catch(() => null));
+      setRankProfile(null);
+      setRankMessage(mobileAuthErrorMessage(error));
+    } finally { setRankBusy(false); }
+  }, [fetchD1RankProfile]);
+  const disconnectRankProfile = useCallback(async () => {
+    setRankBusy(true);
+    setRankMessage("");
+    try { await signOutOfRankProfile(); setRankMessage("Signed out of the rank service. Device workouts and backup settings are unchanged."); }
+    catch (error) { setRankMessage(mobileAuthErrorMessage(error)); }
+    finally { setRankSessionPresent(false); setRankProfile(null); setRankBusy(false); }
+  }, []);
+  useEffect(() => {
+    let active = true;
+    const removeSessionListener = onSessionCleared(() => { if (active) { setRankSessionPresent(false); setRankProfile(null); } });
+    void restoreSession().then((session) => { if (!active) return; setRankSessionPresent(!!session); if (session) void refreshRankProfile(); }).catch((error) => { if (active) setRankMessage(mobileAuthErrorMessage(error)); });
+    return () => { active = false; removeSessionListener(); };
+  }, [refreshRankProfile]);
   return <Screen>
     <Segments items={RANK_SECTIONS} value={view} onChange={setView} />
     {view === "Your Rank" ? <>
-      <Intro eyebrow="MONTE Climb Scale" title="Your Discipline Ranks" detail="Ranks are separate by discipline. No overall rank, streak score, or transferable result." />
-      <Panel style={{ borderColor: R.gold }}><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE Standards await independent approval. This screen does not award ranks or present draft thresholds as official.</Copy></Panel>
-      <Panel><Heading size={17}>MONTE Climb Scale</Heading><Copy>Reference ladder only · nothing below is an achievement</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>{(rankCatalog as any[]).map((rank) => <View key={rank.id} style={{ width: "30%", alignItems: "center", gap: 4, paddingVertical: 5 }}><Image source={rankArtwork[rank.id]} resizeMode="contain" style={{ width: 54, height: 54 }} /><Text style={{ color: R.text, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{rank.name}</Text><Text style={{ color: R.dim, fontSize: 9 }}>RANK {String(rank.ordinal).padStart(2, "0")}</Text></View>)}</View></Panel>
-      {DISCIPLINES.map((discipline) => { const best = personalRecords.get(discipline.name); return <Panel key={discipline.name} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: R.surface3, alignItems: "center", justifyContent: "center" }}><Dumbbell color={R.blue} size={20} /></View><View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{best ? `Training estimate ${best.estimateKg} kg · from ${best.loadKg} kg × ${best.reps}` : "No matching training set recorded yet"}</Copy><Text style={{ color: R.dim, fontSize: 11 }}>Independent discipline · personal training data only</Text></View><Tag tone="muted">NOT RANKED</Tag></Panel>; })}
+      <Intro eyebrow={`${data.displayName} · MONTE Climb Scale`} title="Your Discipline Ranks" detail="Ranks are separate by discipline. No overall rank, streak score, or transferable result." />
+      <Panel style={{ borderColor: rankProfile ? R.green : rankSessionPresent ? R.gold : R.line, gap: 9 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}><Heading size={17}>D1 rank profile</Heading><Tag tone={rankProfile ? "green" : rankSessionPresent ? "gold" : "muted"}>{rankProfile ? "CONNECTED" : rankSessionPresent ? "SIGNED IN · PROFILE UNAVAILABLE" : "NOT CONNECTED"}</Tag></View>
+        <Copy>Sign in with your existing MONTE pilot account to load your actual Provisional and MONTE Verified results from D1. Provisional is self-reported; Verified requires an independent evidence review. Profile lookup is read-only; it does not submit performances or sync workouts.</Copy>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {rankSessionPresent ? <><Button compact label={rankBusy ? "Refreshing…" : "Refresh D1 ranks"} onPress={() => void refreshRankProfile()} disabled={rankBusy} /><Button compact label="Sign out of rank profile" variant="outline" onPress={() => void disconnectRankProfile()} disabled={rankBusy} /></> : <Button compact label={rankBusy ? "Connecting…" : "Sign in to your rank profile"} onPress={() => void connectRankProfile()} disabled={rankBusy} icon={<UserRound size={15} color={R.buttonText} />} />}
+        </View>
+        {rankProfile ? <Copy>{rankProfile.verifiedCount} MONTE Verified result{rankProfile.verifiedCount === 1 ? "" : "s"} · {rankProfile.provisionalCount} Provisional result{rankProfile.provisionalCount === 1 ? "" : "s"} · {rankProfile.approvedCount} of {DISCIPLINES.length} standards published in D1.</Copy> : rankSessionPresent ? <Copy>Your D1 session is active, but the current profile request did not load results. Retry, or sign out; local records remain available below.</Copy> : <Copy>Cloudflare Access sign-in is for enrolled pilot accounts only; signup remains disabled. Without a D1 session, this page will show only your device-local training estimates.</Copy>}
+        {rankMessage ? <Copy>{rankMessage}</Copy> : null}
+      </Panel>
+      <Panel style={{ borderColor: rankProfile?.approvedCount === DISCIPLINES.length ? R.green : R.gold }}>
+        {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
+      </Panel>
+      <Panel><Heading size={17}>MONTE Climb Scale</Heading><Copy>Reference ladder · rank identities, not personal results</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>{(rankCatalog as any[]).map((rank) => <View key={rank.id} style={{ width: "30%", alignItems: "center", gap: 4, paddingVertical: 5 }}><Image source={rankArtwork[rank.id]} resizeMode="contain" style={{ width: 54, height: 54 }} /><Text style={{ color: R.text, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{rank.name}</Text><Text style={{ color: R.dim, fontSize: 9 }}>RANK {String(rank.ordinal).padStart(2, "0")}</Text></View>)}</View></Panel>
+      {DISCIPLINES.map((discipline) => {
+        const best = personalRecords.get(discipline.name);
+        const d1 = rankProfile?.cards[discipline.id];
+        const verifiedName = rankName(d1?.verifiedRankId || null);
+        const provisionalName = rankName(d1?.provisionalRankId || null);
+        const badge = verifiedName ? `MONTE VERIFIED · ${verifiedName}` : provisionalName ? `PROVISIONAL · ${provisionalName}` : d1 && !d1.approved ? "DRAFT · NO AWARD" : d1?.pending || d1?.latestStatus === "verification-required" ? "REVIEW PENDING" : rankProfile ? "NO RANK YET" : "NOT RANKED";
+        const tone = verifiedName ? "green" : provisionalName ? "blue" : d1?.pending ? "gold" : "muted";
+        return <Panel key={discipline.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: R.surface3, alignItems: "center", justifyContent: "center" }}><Dumbbell color={R.blue} size={20} /></View>
+          <View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{verifiedName ? `D1 verified result · ${verifiedName}` : provisionalName ? `D1 provisional result · ${provisionalName}` : d1?.pending || d1?.latestStatus === "verification-required" ? "D1 result is awaiting an independent evidence review" : d1 && !d1.approved ? "No rank: this discipline’s D1 methodology is still draft" : rankProfile ? "No awarded D1 rank for this discipline yet" : best ? `Training estimate ${best.estimateKg} kg · from ${best.loadKg} kg × ${best.reps}` : "No matching training set recorded yet"}</Copy>
+            {verifiedName && provisionalName ? <Text style={{ color: R.dim, fontSize: 11 }}>Higher self-reported result: Provisional · {provisionalName}</Text> : null}
+            <Text style={{ color: R.dim, fontSize: 11 }}>{rankProfile ? "D1 result · independent discipline" : "Independent discipline · personal training data only"}</Text>
+          </View>
+          <Tag tone={tone}>{badge}</Tag>
+        </Panel>;
+      })}
+      {!rankProfile && disciplinesWithTrainingData > 0 ? <Copy>{disciplinesWithTrainingData} disciplines have local training estimates; they are not results from D1 and cannot be treated as rank awards.</Copy> : null}
       <Panel><Heading size={17}>Your workout record</Heading><Copy>{data.sessions.length} saved session{data.sessions.length === 1 ? "" : "s"}. Workout logs are not rank decisions.</Copy></Panel>
     </> : view === "Calculator" ? <>
       <Intro eyebrow="Training estimate" title="Estimate a one-rep max" detail="A training estimate only. It is not a Discipline Rank or a verified performance." />
@@ -397,12 +514,24 @@ export function FriendsScreen() {
   return <Screen><Intro eyebrow="Friends" title="Training is better together" detail="Connect with people you choose and share only what you intend." /><Panel style={{ alignItems: "center", paddingVertical: 26, gap: 10 }}><UsersRound size={34} color={R.brandRed} /><Heading size={19}>Friends are not connected yet</Heading><Copy style={{ textAlign: "center", maxWidth: 480 }}>No fake followers, social posts, or activity feed. Account and privacy controls must be ready before social features are enabled.</Copy><Tag tone="muted">ACCOUNT SERVICE PENDING</Tag></Panel><Panel><Heading size={16}>Your control comes first</Heading><Copy>Friend requests, profile visibility, blocks, and report tools will be required before any community feature goes live.</Copy></Panel></Screen>;
 }
 export function ProfileScreen() {
+  const router = useRouter();
   const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup } = useAppData();
   const [name, setName] = useState(data.displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"sign-in" | "create">("sign-in");
   const [message, setMessage] = useState("");
+  const snapshot = summarizeTrainingSnapshot(data.sessions);
+  const progress = summarizeExerciseProgress(data.sessions);
+  const today = localDateKey() || "";
+  const nutritionToday = summarizeNutrition(data.meals, today);
+  const waterToday = sumWater(data.waterEntries, today);
+  const latestProgress = progress[0] || null;
+  const firstName = data.displayName.trim().split(/\s+/)[0] || "Athlete";
+  const initials = data.displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
+
+  useEffect(() => { setName(data.displayName); }, [data.displayName]);
+
   const saveName = async () => { try { await updateName(name); setMessage("Name saved on this device."); } catch (e) { setMessage(e instanceof Error ? e.message : "Name could not be saved."); } };
   const runAccountAction = async (action: () => Promise<unknown>) => {
     setMessage("");
@@ -415,14 +544,64 @@ export function ProfileScreen() {
     if (Platform.OS === "web") { if (window.confirm(warning)) remove(); return; }
     Alert.alert("Delete cloud backup?", warning, [{ text: "Cancel", style: "cancel" }, { text: "Delete backup", style: "destructive", onPress: remove }]);
   };
-  return <Screen><Intro eyebrow="Profile" title={`Welcome, ${data.displayName}.`} detail="Your training record belongs to you." />
-    <Panel><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ width: 54, height: 54, borderRadius: 27, backgroundColor: R.blueDark, borderColor: R.blue, borderWidth: 2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: R.blue, fontSize: 18, fontWeight: "900" }}>{data.displayName.slice(0, 1).toUpperCase()}</Text></View><View><Heading size={17}>{data.displayName}</Heading><Copy>Display name · saved on this device</Copy></View></View><Field label="Display name" value={name} onChange={setName} placeholder="Your name" maxLength={48} /><Button label="Save profile name" onPress={() => void saveName()} disabled={!storageWritable} /></Panel>
-    <Panel><Heading size={17}>Optional cloud backup</Heading><Copy>MONTE WO stays local-first. Signing in does not upload anything; tap Sync when you choose to back up or merge your records.</Copy>
+  return <Screen>
+    <Intro eyebrow="Profile · A product of VitaFlex" title={`Your profile, ${firstName}.`} detail="A clear view of your training, food logs, and private account controls—grounded in what you have actually saved." />
+
+    <Panel style={{ borderColor: R.brandRed, gap: 13 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: R.blueDark, borderColor: R.blue, borderWidth: 2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: R.blue, fontSize: 19, fontWeight: "900" }}>{initials}</Text></View>
+        <View style={{ flex: 1, gap: 3 }}><Heading size={18}>{data.displayName}</Heading><Copy>Local profile · only shown on this device</Copy></View>
+        <Tag tone="brand">MONTE WO</Tag>
+      </View>
+      <Field label="Display name" value={name} onChange={setName} placeholder="Your name" maxLength={48} />
+      <Button label="Save profile name" onPress={() => void saveName()} disabled={!storageWritable || !name.trim()} />
+    </Panel>
+
+    <Section title="Your training at a glance" />
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+      <Metric icon={<Dumbbell size={16} color={R.blue} />} label="Saved workouts" value={`${snapshot.totalSessions}`} />
+      <Metric icon={<CalendarDays size={16} color={R.green} />} label="Last 7 days" value={`${snapshot.sessionsThisWeek}`} tone={R.green} />
+      <Metric icon={<BarChart3 size={16} color={R.gold} />} label="Logged sets" value={`${snapshot.totalSets}`} tone={R.gold} />
+    </View>
+    <Panel style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Activity size={18} color={R.blue} /><Heading size={16}>A useful next step</Heading></View>
+      {data.plan ? <Copy>Your plan “{data.plan.name}” is ready. Open Workout to start it or adjust your routine.</Copy> : data.routines.length > 0 ? <Copy>You have {data.routines.length} routine{data.routines.length === 1 ? "" : "s"} available. Choose one or create a plan from the Workout tab.</Copy> : <Copy>Start an empty workout or choose a starter routine. Your completed sessions will build your private history here.</Copy>}
+      {snapshot.latestSession ? <Copy>Most recent: {snapshot.latestSession.name || "Workout"} · {formatTrainingDate(snapshot.latestSession.completedAt)} · {snapshot.recentSessions[0]?.setCount || 0} logged sets.</Copy> : <Copy>No completed workout is saved yet.</Copy>}
+      <Button compact label={data.plan ? "Open your workout plan" : "Open Workout"} onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} />
+    </Panel>
+
+    <Section title="Personal progress" action="Open Ranks" onAction={() => router.push("/(tabs)/ranks")} />
+    {latestProgress ? <Panel style={{ borderColor: R.blue, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BarChart3 size={18} color={R.blue} /><Heading size={16} style={{ flex: 1 }}>Latest comparable movement</Heading><Tag tone={latestProgress.trend === "up" ? "green" : latestProgress.trend === "down" ? "gold" : "blue"}>{latestProgress.trend === "up" ? "ESTIMATE UP" : latestProgress.trend === "down" ? "ESTIMATE DOWN" : latestProgress.trend === "steady" ? "ABOUT EVEN" : "FIRST LOG"}</Tag></View>
+      <Heading size={19}>{latestProgress.exercise}</Heading>
+      <Copy>Latest top set {latestProgress.latest.loadKg} kg × {latestProgress.latest.reps} · Epley estimate {latestProgress.latest.estimateKg} kg · {formatTrainingDate(latestProgress.latest.completedAt)}.</Copy>
+      {latestProgress.previous ? <Copy>Compared with the previous logged exposure, the estimate changed by {latestProgress.changeKg! > 0 ? "+" : ""}{latestProgress.changeKg} kg.</Copy> : <Copy>This is the first comparable set logged for this movement.</Copy>}
+      <Copy style={{ fontSize: 11 }}>A personal training estimate, not a verified performance or rank. It is not a recommendation.</Copy>
+    </Panel> : <EmptyState title="Your progress starts with a set" body="Log a 1–12 rep set in a workout to see how your own comparable training estimates change over time. No peer comparisons or ranks are inferred." action="Log a workout" onAction={() => router.push("/(tabs)/workout")} />}
+
+    <Section title="Today’s nutrition log" action="Open Nutrition" onAction={() => router.push("/(tabs)/nutrition")} />
+    <Panel style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Apple size={18} color={R.green} /><Heading size={16}>What you have entered today</Heading></View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+        <Metric icon={<Apple size={15} color={R.green} />} label="Meals logged" value={`${nutritionToday.meals}`} tone={R.green} />
+        <Metric icon={<Droplets size={15} color={R.blue} />} label="Water · mL" value={waterToday.toLocaleString()} />
+      </View>
+      <Copy>{nutritionToday.calories.toLocaleString()} kcal entered · Protein {nutritionToday.proteinG} g · Carbs {nutritionToday.carbsG} g · Fat {nutritionToday.fatG} g. These are user-entered/source values, not goals or nutrition advice.</Copy>
+      <Button compact label="Open nutrition log" variant="outline" onPress={() => router.push("/(tabs)/nutrition")} />
+    </Panel>
+
+    <Panel>
+      <Heading size={17}>Optional cloud backup</Heading>
+      <Copy>MONTE WO stays local-first. Signing in does not upload anything; tap Sync when you choose to back up or merge your records.</Copy>
       {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /></> : accountAvailable ? <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(() => authMode === "sign-in" ? signInToAccount(email, password) : createAccount(email, password))} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></> : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
       <Copy style={{ fontSize: 11 }}>Account data is private to your signed-in account. Signing out keeps the cloud copy; deleting the cloud backup keeps your local records.</Copy>
     </Panel>
-    <Panel><Heading size={17}>Your data</Heading><Copy>{data.sessions.length} workout session{data.sessions.length === 1 ? "" : "s"} · {data.meals.length} food entr{data.meals.length === 1 ? "y" : "ies"} · {data.routines.length} routine{data.routines.length === 1 ? "" : "s"}</Copy><Copy>{storageStatus}</Copy><Copy>Food search shares queries with the listed food providers. Meal descriptions are not uploaded for AI estimates while that service is unconfigured.</Copy></Panel>
-    <Panel><Tag tone="gold">STRENGTH INDEX RULES</Tag><Copy>Four independent disciplines. Draft standards are not official, and no rank is awarded from routine completion, streaks, or activity points.</Copy></Panel><Copy style={{ textAlign: "center", fontSize: 11 }}>MONTE WO · native and web app</Copy>{message ? <Text style={{ color: R.muted, textAlign: "center" }}>{message}</Text> : null}</Screen>;
+
+    <Panel><Heading size={17}>Your data</Heading><Copy>{data.sessions.length} workout session{data.sessions.length === 1 ? "" : "s"} · {data.meals.length} food entr{data.meals.length === 1 ? "y" : "ies"} · {data.waterEntries.length} water entr{data.waterEntries.length === 1 ? "y" : "ies"} · {data.routines.length} routine{data.routines.length === 1 ? "" : "s"}</Copy><Copy>{storageStatus}</Copy><Copy>Food search shares queries with the listed food providers. Meal descriptions are not uploaded for AI estimates while that service is unconfigured.</Copy></Panel>
+    <Panel><Tag tone="gold">STRENGTH INDEX RULES</Tag><Copy>Four independent disciplines. Draft standards are not official, and no rank is awarded from routine completion, streaks, or activity points. Logged workout estimates stay separate from verified D1 results.</Copy></Panel>
+    <Copy style={{ textAlign: "center", fontSize: 11 }}>A product of VitaFlex · MONTE WO · native and web app</Copy>
+    {message ? <Text style={{ color: R.muted, textAlign: "center" }}>{message}</Text> : null}
+  </Screen>;
 }
 
 export function SessionScreen() {

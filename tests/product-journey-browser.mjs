@@ -66,7 +66,8 @@ try {
   await tab(page, 'Ranks').click();
   await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 10000 });
   await tab(page, 'Analysis').click();
-  await page.getByText(/Latest top set 100 kg × 5/).waitFor({ timeout: 15000 });
+  // Profile surfaces the same real set, so use the first matching row in the Ranks screen.
+  await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
   let progress = await page.evaluate(() => document.body.innerText);
   assert.match(progress, /Bench Press/);
   assert.match(progress, /Epley estimate/);
@@ -85,7 +86,7 @@ try {
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
   await tab(page, 'Ranks').click();
   await tab(page, 'Analysis').click();
-  await page.getByText(/Latest top set 100 kg × 5/).waitFor({ timeout: 15000 });
+  await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
   await page.getByText('Empty Workout', { exact: true }).waitFor({ timeout: 10000 });
 
   step = 'installability: standalone manifest with resolvable icons';
@@ -106,7 +107,7 @@ try {
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
   await tab(page, 'Ranks').click();
   await tab(page, 'Analysis').click();
-  await page.getByText(/Latest top set 100 kg × 5/).waitFor({ timeout: 20000 });
+  await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 20000 });
   await context.setOffline(false);
 
   step = 'desktop viewport';
