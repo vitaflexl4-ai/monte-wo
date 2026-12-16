@@ -112,6 +112,7 @@ type ContextValue = {
   accountEmail: string | null;
   accountStatus: string;
   accountBusy: boolean;
+  offline: boolean;
   createAccount: (email: string, password: string) => Promise<void>;
   signInToAccount: (email: string, password: string) => Promise<void>;
   signOutOfAccount: () => Promise<void>;
@@ -169,6 +170,17 @@ async function boundedFetch(input: RequestInfo | URL, init?: RequestInit, timeou
   finally { clearTimeout(timer); }
 }
 
+/** Web reports connectivity for free. Native has no cheap signal without a new dependency, so it keeps the tap-then-report flow. */
+export function webOffline(): boolean {
+  return Platform.OS === "web" && typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+/** Network-level failures (fetch TypeError, boundedFetch abort) wear friendly copy on every surface. */
+export function isNetworkError(error: unknown): boolean {
+  if (error instanceof TypeError) return true;
+  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError" || /network request failed|fetch failed|load failed/i.test(error.message));
+}
+
 export function AppProvider({ children }: PropsWithChildren) {
   const [data, setData] = useState<AppData>(EMPTY);
   const dataRef = useRef<AppData>(EMPTY);
@@ -187,6 +199,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState("Checking optional account backup…");
   const [accountBusy, setAccountBusy] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const accountRecheckRef = useRef(false);
+  const [accountRecheckTick, setAccountRecheckTick] = useState(0);
+  const accountInitRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     let mounted = true;
@@ -208,9 +224,34 @@ export function AppProvider({ children }: PropsWithChildren) {
     return () => { mounted = false; };
   }, []);
 
+  // Web connectivity events: surface offline honestly, and re-run the read-only account
+  // check that failed while disconnected. Sync itself is never retried automatically —
+  // "Nothing uploads until you choose Sync" stays a promise, not a hope.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined") return;
+    const update = () => {
+      const isOffline = window.navigator.onLine === false;
+      setOffline(isOffline);
+      if (!isOffline && accountRecheckRef.current) setAccountRecheckTick((tick) => tick + 1);
+    };
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (accountRecheckTick > 0 && accountRecheckRef.current) accountInitRef.current();
+  }, [accountRecheckTick]);
+
   useEffect(() => {
     let mounted = true;
     async function initializeAccount() {
+      accountRecheckRef.current = false;
+      let configCheckFailed = false;
       let config = appConfig();
       if (!config) {
         try {
@@ -222,7 +263,7 @@ export function AppProvider({ children }: PropsWithChildren) {
             const publicConfig = await response.json();
             if (publicConfig?.available === true) config = readConfig({ url: publicConfig.url, publishableKey: publicConfig.publishableKey, signUpEnabled: publicConfig.signUpEnabled });
           }
-        } catch { /* local-only mode remains available when the config route is offline */ }
+        } catch { accountRecheckRef.current = true; configCheckFailed = true; /* local-only mode remains available when the config route is offline */ }
       }
       if (!mounted) return;
       supabaseConfigRef.current = config;
@@ -230,7 +271,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAccountAvailable(!!config);
       setAccountSignUpEnabled(!!config?.signUpEnabled);
       if (!config) {
-        setAccountStatus("Optional cloud backup is not configured. Your records stay on this device.");
+        setAccountStatus(configCheckFailed ? "Cloud backup could not be checked without a connection. Your records stay on this device." : "Optional cloud backup is not configured. Your records stay on this device.");
         setAccountReady(true);
         return;
       }
@@ -250,6 +291,7 @@ export function AppProvider({ children }: PropsWithChildren) {
             await writeStoredAuthSession(null).catch(() => undefined);
           } else {
             authSessionRef.current = session;
+            accountRecheckRef.current = true;
             setAccountStatus("Account check needs an internet connection. Local data remains available; sign in again if sync is needed.");
             setAccountReady(true);
             return;
@@ -268,6 +310,7 @@ export function AppProvider({ children }: PropsWithChildren) {
             setAccountStatus("Your account session expired. Sign in again to sync.");
           } else {
             authSessionRef.current = session;
+            accountRecheckRef.current = true;
             setAccountStatus("Account could not be checked offline. Local data remains available; sync when connected.");
           }
         }
@@ -276,6 +319,7 @@ export function AppProvider({ children }: PropsWithChildren) {
       }
       if (mounted) setAccountReady(true);
     }
+    accountInitRef.current = () => { if (mounted) void initializeAccount(); };
     void initializeAccount();
     return () => { mounted = false; };
   }, []);
@@ -347,6 +391,10 @@ export function AppProvider({ children }: PropsWithChildren) {
     const config = supabaseConfigRef.current;
     const token = authSessionRef.current?.access_token;
     if (!config || !token) throw new Error("Sign in first to delete your account.");
+    if (webOffline()) {
+      setAccountStatus("You're offline — nothing was changed. Try again when you reconnect.");
+      throw new Error("You're offline — nothing was changed. Try again when you reconnect.");
+    }
     setAccountBusy(true);
     try {
       await supabaseDeleteAccount(config, token, boundedFetch);
@@ -355,6 +403,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAccountEmail(null);
       setAccountStatus("Account deleted. Your sign-in and cloud backup are gone; local records remain on this device.");
     } catch (error) {
+      if (isNetworkError(error)) {
+        setAccountStatus("No internet connection — nothing was changed. Try again when you reconnect.");
+        throw new Error("No internet connection — nothing was changed. Try again when you reconnect.");
+      }
       const message = error instanceof Error ? error.message : "Account could not be deleted.";
       setAccountStatus(message);
       throw error;
@@ -464,6 +516,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     setAccountBusy(true);
     setAccountStatus("Reading your private backup…");
     try {
+      if (webOffline()) throw new Error("You're offline — try Sync again when you reconnect.");
       const { config, session } = await ensureFreshAccountSession();
       const remote = await fetchAppSyncRecords(config, session.access_token, boundedFetch) as CloudRow[];
       // Merge on the serialized local write queue so a workout logged during the network read is never lost.
@@ -484,6 +537,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAccountStatus(`Sync complete: ${parts.join(" · ")}. Local records remain available offline.`);
       return summary;
     } catch (error) {
+      if (isNetworkError(error)) {
+        setAccountStatus("Sync stopped: No internet connection — try Sync again when you reconnect. Local records remain on this device.");
+        throw new Error("No internet connection — try Sync again when you reconnect.");
+      }
       const message = error instanceof Error ? error.message : "Sync could not finish.";
       setAccountStatus(`Sync stopped: ${message} Local records remain on this device.`);
       throw error;
@@ -491,12 +548,20 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
 
   async function deleteCloudBackup(): Promise<void> {
+    if (webOffline()) {
+      setAccountStatus("You're offline — nothing was changed. Try again when you reconnect.");
+      throw new Error("You're offline — nothing was changed. Try again when you reconnect.");
+    }
     setAccountBusy(true);
     try {
       const { config, session } = await ensureFreshAccountSession();
       await deleteAppSyncRecords(config, session.access_token, boundedFetch);
       setAccountStatus("Cloud backup deleted. Your local workouts and food entries remain on this device.");
     } catch (error) {
+      if (isNetworkError(error)) {
+        setAccountStatus("No internet connection — nothing was changed. Try again when you reconnect.");
+        throw new Error("No internet connection — nothing was changed. Try again when you reconnect.");
+      }
       const message = error instanceof Error ? error.message : "Cloud backup could not be deleted.";
       setAccountStatus(`Cloud backup was not confirmed deleted: ${message}`);
       throw error;
@@ -504,10 +569,10 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
 
   const value = useMemo(() => ({
-    data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy,
+    data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
     createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
     createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, updateName, addMeal, removeMeal, addWater,
-  }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy]);
+  }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useAppData() {
