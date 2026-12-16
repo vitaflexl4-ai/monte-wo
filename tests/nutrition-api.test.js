@@ -51,3 +51,41 @@ test('nutrition AI descriptions are bounded and never written to logs or storage
   assert.equal(response.status, 400);
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
 });
+
+test('USDA search failures name the upstream cause, log diagnostics, and never leak the key', async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalError = console.error;
+  const logged = [];
+  console.error = (line) => { logged.push(String(line)); };
+  t.after(() => { globalThis.fetch = originalFetch; console.error = originalError; });
+  const env = { USDA_FDC_API_KEY: 'server-secret-key' };
+  const search = () => handleNutrition({ request: request('/api/nutrition/foods?q=rice'), env });
+
+  globalThis.fetch = async () => new Response('{}', { status: 429, headers: { 'X-RateLimit-Remaining': '0' } });
+  const limited = await search();
+  assert.equal(limited.status, 502);
+  assert.equal((await limited.json()).error, 'usda-rate-limited');
+
+  globalThis.fetch = async () => new Response('{}', { status: 403 });
+  const rejected = await search();
+  assert.equal(rejected.status, 502);
+  assert.equal((await rejected.json()).error, 'usda-key-rejected');
+
+  globalThis.fetch = async () => new Response('{}', { status: 503 });
+  const upstream = await search();
+  const upstreamBody = await upstream.json();
+  assert.equal(upstreamBody.error, 'usda-search-unavailable');
+  assert.match(upstreamBody.message, /upstream HTTP 503/);
+
+  globalThis.fetch = async () => { throw new TypeError('fetch failed'); };
+  const failed = await search();
+  assert.equal(failed.status, 502);
+  assert.equal((await failed.json()).error, 'usda-search-unavailable');
+
+  const allLogs = logged.join('\n');
+  assert.match(allLogs, /status=429 ratelimit_remaining=0/);
+  assert.match(allLogs, /status=403/);
+  assert.match(allLogs, /error=TypeError/);
+  assert.doesNotMatch(allLogs, /server-secret-key/, 'diagnostic logs never contain the key');
+  assert.doesNotMatch(allLogs, /api_key=/, 'diagnostic logs never contain the upstream URL');
+});
