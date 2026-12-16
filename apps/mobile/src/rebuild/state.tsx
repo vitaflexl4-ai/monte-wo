@@ -209,10 +209,11 @@ export function AppProvider({ children }: PropsWithChildren) {
     let mounted = true;
     async function initializeAccount() {
       let config = appConfig();
-      if (!config && Platform.OS === "web") {
+      if (!config) {
         try {
           // 3-second bound: a lagging backend or network must never hold the boot sequence —
-          // the catch below keeps local-only mode available immediately.
+          // the catch below keeps local-only mode available immediately. Runs on every platform
+          // so native builds can pick up the public config without a rebuild.
           const response = await boundedFetch(`${nutritionApiBase()}/api/supabase/config`, { method: "GET", credentials: "omit", cache: "no-store" }, 3000);
           if (response.ok) {
             const publicConfig = await response.json();

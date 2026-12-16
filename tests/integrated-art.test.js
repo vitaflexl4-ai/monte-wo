@@ -1,8 +1,9 @@
-// Generated-art integration + boot reliability contracts.
-// Pins: the four owner-supplied artworks are wired where intended (splash, Train header,
-// Bodygraph, Programs), every placement carries an honest "illustrative" framing where the
-// artwork contains example figures, the /api/supabase/config fetch is bounded to 3 seconds
-// with a local-only fallback, and the service worker keeps its offline shell fallback.
+// Artwork-honesty + boot reliability contracts.
+// The owner-supplied images are DESIGN EXAMPLES, not app content: no generated artwork may be
+// embedded in the app's content screens (splash keeps the brand poster only), the profile keeps
+// its email/password sign-in and sign-up UI, the /api/supabase/config fetch is bounded to
+// 3 seconds with a local-only fallback on every platform, and the service worker keeps its
+// offline shell fallback.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -12,30 +13,34 @@ const root = new URL('../', import.meta.url).pathname;
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const sizeOf = (p) => statSync(join(root, p)).size;
 
-test('art: the four generated artworks exist and are wired into the app', () => {
-  const assets = [
-    'apps/mobile/assets/generated/brand-poster.webp',
-    'apps/mobile/assets/generated/rank-blueprint.webp',
-    'apps/mobile/assets/generated/card-legs-core.webp',
-    'apps/mobile/assets/generated/card-push-chest.webp',
-    'apps/mobile/public/assets/generated/brand-poster.webp',
-  ];
-  for (const asset of assets) {
-    assert.ok(sizeOf(asset) > 15_000, `${asset} exists with real bytes (${sizeOf(asset)})`);
-  }
+test('art: content screens embed no generated artwork — the images stay reference material', () => {
   const screens = read('apps/mobile/src/rebuild/screens.tsx');
-  for (const name of ['brand-poster', 'rank-blueprint', 'card-legs-core', 'card-push-chest']) {
-    assert.ok(screens.includes(`assets/generated/${name}.webp`), `screens.tsx requires ${name}`);
-  }
-  const splash = read('apps/mobile/public/index.html');
-  assert.match(splash, /id="mw-splash"[\s\S]{0,200}assets\/generated\/brand-poster\.webp/, 'boot splash shows the poster');
+  const home = read('apps/mobile/src/rebuild/home.tsx');
+  assert.ok(!screens.includes('assets/generated'), 'screens.tsx requires no generated artwork');
+  assert.ok(!home.includes('assets/generated'), 'home.tsx requires no generated artwork');
+  assert.ok(!screens.includes('Illustrative exercise artwork'), 'no Programs gallery artwork caption');
+  assert.ok(!screens.includes('day.title === "Push" || day.title === "Legs"'), 'no workout day-cover placement');
+  assert.ok(!home.includes('Body blueprint'), 'no Home blueprint preview card');
 });
 
-test('art: placements with example figures carry an illustrative disclaimer', () => {
+test('art: the splash keeps only the brand poster', () => {
+  const splash = read('apps/mobile/public/index.html');
+  assert.match(splash, /id="mw-splash"[\s\S]{0,200}assets\/generated\/brand-poster\.webp/, 'boot splash shows the poster');
+  const poster = 'apps/mobile/assets/generated/brand-poster.webp';
+  assert.ok(sizeOf(poster) > 15_000, `poster exists with real bytes (${sizeOf(poster)})`);
+});
+
+test('profile: email/password sign-in and sign-up stay wired', () => {
   const screens = read('apps/mobile/src/rebuild/screens.tsx');
-  assert.ok(screens.includes('Progress percentages shown in artwork are illustrative examples, not your data.'), 'Bodygraph disclaimer covers artwork percentages');
-  assert.ok(screens.includes('Illustrative exercise artwork. Tier and progress figures shown are design examples, not your data.'), 'Programs gallery disclaimer present');
-  assert.ok(screens.includes('accessibilityLabel="Illustrative rank and progress blueprint'), 'blueprint image is labelled illustrative');
+  assert.ok(screens.includes('label="Email"') && screens.includes('label="Password"'), 'email and password fields');
+  assert.ok(screens.includes('signInToAccount(email, password)'), 'sign-in action');
+  assert.ok(screens.includes('createAccount(email, password)'), 'sign-up action');
+  assert.ok(screens.includes('I already have an account'), 'mode toggle');
+  const config = read('apps/mobile/app.config.ts');
+  assert.match(config, /supabase\.co/, 'public Supabase URL is configured');
+  assert.match(config, /sb_publishable_/, 'publishable (never secret) key is configured');
+  const state = read('apps/mobile/src/rebuild/state.tsx');
+  assert.ok(!state.includes('if (!config && Platform.OS === "web")'), 'config fetch is not web-only');
 });
 
 test('boot: supabase config fetch is bounded to 3 seconds and falls back to local-only', () => {

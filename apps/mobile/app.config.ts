@@ -34,9 +34,11 @@ const version = semver(process.env.MONTEWO_APP_VERSION, "1.0.0");
 const androidVersionCode = positiveInteger(process.env.MONTEWO_ANDROID_VERSION_CODE, 1);
 const iosBuildNumber = String(positiveInteger(process.env.MONTEWO_IOS_BUILD_NUMBER, 1));
 // Supabase URL + publishable key are public client configuration. Never pass a secret/service-role key here.
-const supabaseUrl = (process.env.MONTE_WO_SUPABASE_URL || "").trim();
-const supabasePublishableKey = (process.env.MONTE_WO_SUPABASE_PUBLISHABLE_KEY || "").trim();
-const supabaseSignUpEnabled = process.env.MONTE_WO_SUPABASE_SIGNUP_ENABLED === "true";
+// Public Supabase config (URL + publishable key are client-side by design — never a secret key).
+// Env vars override the committed defaults so builds stay reproducible without extra setup.
+const supabaseUrl = (process.env.MONTE_WO_SUPABASE_URL || "https://oldohuuwqxcsgjotrfat.supabase.co").trim();
+const supabasePublishableKey = (process.env.MONTE_WO_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_heka8CXXaLUXFzNmw7vD_g_kizBtpjQ").trim();
+const supabaseSignUpEnabled = process.env.MONTE_WO_SUPABASE_SIGNUP_ENABLED !== "false";
 if (supabaseUrl && !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl)) throw new Error("MONTE_WO_SUPABASE_URL must be a bare https://<project>.supabase.co URL");
 if (supabasePublishableKey && (!/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(supabasePublishableKey) || /service_role|sb_secret_/i.test(supabasePublishableKey))) throw new Error("MONTE_WO_SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key; never provide a secret or service-role key");
 
