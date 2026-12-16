@@ -68,6 +68,12 @@ export default {
           resizeMode: "contain",
           backgroundColor: BRAND_BACKGROUND
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          photosPermission: "MONTE WO uses your photos so you can set a profile picture."
+        }
       ]
     ],
     android: {

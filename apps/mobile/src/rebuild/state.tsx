@@ -12,6 +12,7 @@ import {
   fetchAppSyncRecords,
   getAuthUser,
   parseSession,
+  deleteAccount as supabaseDeleteAccount,
   readConfig,
   refreshSession,
   saveAppSyncBatch,
@@ -36,7 +37,7 @@ export type Routine = { id: string; name: string; exercises: string[]; source?: 
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[] };
-type AppData = { revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
+type AppData = { revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
@@ -45,7 +46,7 @@ export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-legs", name: "Legs", source: "starter", exercises: ["Squat", "Deadlift", "Lying Leg Curl", "Calf Raise"] },
   { id: "starter-push", name: "Push", source: "starter", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"] },
 ];
-const EMPTY: AppData = { revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", meals: [], waterEntries: [] };
+const EMPTY: AppData = { revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
 const SYNC_BATCH = 100;
@@ -81,7 +82,7 @@ async function readData(): Promise<AppData> {
           const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
           if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
-          valid.push({ revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", meals, waterEntries });
+          valid.push({ revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
     }
@@ -123,6 +124,8 @@ type ContextValue = {
   cancelWorkout: () => void;
   finishWorkout: (logs: SetLog[]) => Promise<void>;
   updateName: (name: string) => Promise<void>;
+  updateAvatar: (dataUrl: string | null) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   addMeal: (meal: Omit<NutritionEntry, "id" | "loggedAt">) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
   addWater: (milliliters: number) => Promise<void>;
@@ -332,6 +335,31 @@ export function AppProvider({ children }: PropsWithChildren) {
   function updateName(name: string) {
     return commit((current) => ({ ...current, displayName: name.trim().slice(0, 48) || "Athlete" }));
   }
+
+  // Profile picture: a capped data URL stored with the local profile (same lifetime as the
+  // display name — this device only, never uploaded by sync).
+  function updateAvatar(dataUrl: string | null) {
+    const valid = typeof dataUrl === "string" && dataUrl.startsWith("data:image/") && dataUrl.length <= 400_000;
+    return commit((current) => ({ ...current, avatar: valid ? dataUrl : null }));
+  }
+
+  async function deleteAccount(): Promise<void> {
+    const config = supabaseConfigRef.current;
+    const token = authSessionRef.current?.access_token;
+    if (!config || !token) throw new Error("Sign in first to delete your account.");
+    setAccountBusy(true);
+    try {
+      await supabaseDeleteAccount(config, token, boundedFetch);
+      authSessionRef.current = null;
+      await writeStoredAuthSession(null);
+      setAccountEmail(null);
+      setAccountStatus("Account deleted. Your sign-in and cloud backup are gone; local records remain on this device.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Account could not be deleted.";
+      setAccountStatus(message);
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
   function addMeal(input: Omit<NutritionEntry, "id" | "loggedAt">) {
     const normalized = normalizeNutritionInput(input);
     if (!normalized) return Promise.reject(new Error("Enter a name and valid nutrition estimates (calories 0–5000, macros 0–500 g)."));
@@ -477,7 +505,7 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy,
-    createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup,
+    createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
     createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, updateName, addMeal, removeMeal, addWater,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy]);
   return <Context.Provider value={value}>{children}</Context.Provider>;

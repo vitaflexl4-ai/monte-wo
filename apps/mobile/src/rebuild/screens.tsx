@@ -16,7 +16,7 @@ import { errorMessage as mobileAuthErrorMessage, onSessionCleared, request as re
 import rankCatalog from "../generated/ranks.json";
 import exerciseCatalog from "../generated/exercises.json";
 import workoutLibrary from "../generated/workout-library.json";
-import { PremiumFigure } from "../PremiumMuscleMap";
+import * as ImagePicker from "expo-image-picker";
 import { computeFolders, computeMuscleGroups } from "./muscle-tiers.js";
 import type { BodyView, MuscleRegion } from "../muscle-map";
 
@@ -210,12 +210,10 @@ function WeeklyMovementMap({ sessions }: { sessions: import("./state").Session[]
   const summary = summarizeMovementSets(sessions, movementCatalog);
   const groups = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Cardio"];
   const maximum = Math.max(1, ...groups.map((group) => summary.counts[group] || 0));
-  const regionGroup: Record<MuscleRegion, string> = { arms: "Arms", back: "Back", legs: "Legs", core: "Core", chest: "Chest" };
-  const intensity = Object.fromEntries(Object.entries(regionGroup).map(([region, group]) => [region, Math.sqrt((summary.counts[group] || 0) / maximum)])) as Partial<Record<MuscleRegion, number>>;
   return <Panel style={{ gap: 12 }}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><View style={{ flex: 1 }}><Tag tone="blue">LAST 7 DAYS</Tag><Heading size={18} style={{ marginTop: 5 }}>Movement balance</Heading></View><Text style={{ color: R.blue, fontWeight: "900" }}>{summary.totalSets} sets</Text></View>
     <Segments items={["Front", "Back"]} value={view === "f" ? "Front" : "Back"} onChange={(next) => setView(next === "Front" ? "f" : "b")} />
-    <View style={{ height: 225, maxWidth: 390, width: "100%", alignSelf: "center" }}><PremiumFigure view={view} selected={null} active={null} intensity={intensity} onSelect={() => {}} onHover={() => {}} /></View>
+    <View style={{ height: 250, maxWidth: 390, width: "100%", alignSelf: "center" }}><Image source={view === "f" ? figureFront : figureBack} resizeMode="contain" accessibilityLabel={`${view === "f" ? "Front" : "Back"} anatomical figure`} style={{ width: "100%", height: 250 }} /></View>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>{groups.map((group) => {
       const count = summary.counts[group] || 0;
       const width = Math.round((count / maximum) * 100);
@@ -523,7 +521,7 @@ export function FriendsScreen() {
 }
 export function ProfileScreen() {
   const router = useRouter();
-  const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup } = useAppData();
+  const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
   const [name, setName] = useState(data.displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -552,17 +550,47 @@ export function ProfileScreen() {
     if (Platform.OS === "web") { if (window.confirm(warning)) remove(); return; }
     Alert.alert("Delete cloud backup?", warning, [{ text: "Cancel", style: "cancel" }, { text: "Delete backup", style: "destructive", onPress: remove }]);
   };
+  const confirmAccountDelete = () => {
+    const remove = () => void runAccountAction(deleteAccount);
+    const warning = "This permanently deletes your sign-in account and its cloud backup. Your local records stay on this device. This cannot be undone.";
+    if (Platform.OS === "web") { if (window.confirm(warning)) remove(); return; }
+    Alert.alert("Delete account?", warning, [{ text: "Cancel", style: "cancel" }, { text: "Delete account", style: "destructive", onPress: remove }]);
+  };
+  const pickAvatar = async () => {
+    setMessage("");
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
+      if (result.canceled) return;
+      const asset = result.assets && result.assets[0];
+      const dataUrl = asset && asset.base64 ? `data:${asset.mimeType || "image/jpeg"};base64,${asset.base64}` : null;
+      if (!dataUrl) { setMessage("That picture could not be read. Try another image."); return; }
+      await updateAvatar(dataUrl);
+      setMessage("Profile picture saved on this device.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Profile picture could not be saved.");
+    }
+  };
+  const removeAvatar = async () => {
+    setMessage("");
+    try { await updateAvatar(null); setMessage("Profile picture removed."); }
+    catch (e) { setMessage(e instanceof Error ? e.message : "Profile picture could not be removed."); }
+  };
   return <Screen>
     <Intro eyebrow="Profile · A product of VitaFlex" title={`Your profile, ${firstName}.`} detail="A clear view of your training, food logs, and private account controls—grounded in what you have actually saved." />
 
     <Panel style={{ borderColor: R.brandRed, gap: 13 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: R.blueDark, borderColor: R.blue, borderWidth: 2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: R.blue, fontSize: 19, fontWeight: "900" }}>{initials}</Text></View>
+        {data.avatar ? <Image source={{ uri: data.avatar }} accessibilityLabel="Profile picture" style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: R.blue }} /> : <View style={{ width: 58, height: 58, borderRadius: 29, backgroundColor: R.blueDark, borderColor: R.blue, borderWidth: 2, alignItems: "center", justifyContent: "center" }}><Text style={{ color: R.blue, fontSize: 19, fontWeight: "900" }}>{initials}</Text></View>}
         <View style={{ flex: 1, gap: 3 }}><Heading size={18}>{data.displayName}</Heading><Copy>Local profile · only shown on this device</Copy></View>
         <Tag tone="brand">MONTE WO</Tag>
       </View>
       <Field label="Display name" value={name} onChange={setName} placeholder="Your name" maxLength={48} />
       <Button label="Save profile name" onPress={() => void saveName()} disabled={!storageWritable || !name.trim()} />
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        <Button compact variant="outline" label={data.avatar ? "Change profile picture" : "Add profile picture"} onPress={() => void pickAvatar()} />
+        {data.avatar ? <Button compact variant="outline" label="Remove picture" onPress={() => void removeAvatar()} /> : null}
+      </View>
+      <Copy style={{ fontSize: 11 }}>Your picture is saved on this device with your display name — sync never uploads it.</Copy>
     </Panel>
 
     <Section title="Your training at a glance" />
@@ -601,7 +629,7 @@ export function ProfileScreen() {
     <Panel>
       <Heading size={17}>Optional cloud backup</Heading>
       <Copy>MONTE WO stays local-first. Signing in does not upload anything; tap Sync when you choose to back up or merge your records.</Copy>
-      {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /></> : accountAvailable ? <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(() => authMode === "sign-in" ? signInToAccount(email, password) : createAccount(email, password))} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></> : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
+      {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /><Button label="Delete account" variant="danger" onPress={confirmAccountDelete} disabled={accountBusy} /></> : accountAvailable ? <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(() => authMode === "sign-in" ? signInToAccount(email, password) : createAccount(email, password))} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></> : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
       <Copy style={{ fontSize: 11 }}>Account data is private to your signed-in account. Signing out keeps the cloud copy; deleting the cloud backup keeps your local records.</Copy>
     </Panel>
 
