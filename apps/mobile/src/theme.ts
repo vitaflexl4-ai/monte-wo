@@ -1,30 +1,35 @@
-// MONTE WO design system v3 — "Black Steel + Cobalt".
+// MONTE WO design system v4 — "Black Steel + Volt".
 //
-// The dark neutral base lets the supplied cobalt/red MONTE WO mark lead. Cobalt carries interactive state; the
-// logo red is a restrained brand accent. Green, amber and coral remain reserved for semantic feedback.
+// Near-black neutral layers let the supplied cobalt/red MONTE WO mark and the electric-lime
+// action accent lead: lime carries interactive state (CTAs, active tab, links, key stats) with
+// near-black ink on top. Cobalt survives as dataBlue for provisional/estimate semantics so rank
+// states never read as actions. Green, amber and coral remain reserved for semantic feedback.
 // Tokens are the source of truth; screens should not introduce one-off palette values.
 import { Platform, TextStyle } from "react-native";
 
 export const palette = {
-  // matte charcoal surfaces
-  ink: "#080B12",
-  inkRaised: "#101721",
-  inkCard: "#121821",
-  inkCardAlt: "#1A2230",
-  hairline: "#263244",
-  hairlineStrong: "#344257",
+  // near-black matte surfaces (layered, neutral-cool)
+  ink: "#0A0A0C",
+  inkRaised: "#17171A",
+  inkCard: "#121214",
+  inkCardAlt: "#1B1B1F",
+  hairline: "#26262B",
+  hairlineStrong: "#3A3A41",
   // clear, cool-neutral text
   text: "#F4F6FA",
   textSecondary: "#B5BFCC",
   textMuted: "#8793A3",
   textFaint: "#687486",
-  // MONTE WO cobalt — readable on charcoal; stronger blue is reserved for white-label buttons
-  accent: "#1673F9",
-  accentText: "#408FFF",
-  accentStrong: "#0A63DE",
-  accentInk: "#FFFFFF",
-  accentHair: "#2A5B9A",
-  accentSurface: "#102543",
+  // electric lime — the interactive accent; ink flips to near-black on top of it
+  accent: "#CDFF4F",
+  accentText: "#CDFF4F",
+  accentStrong: "#C8FA3C",
+  accentInk: "#0B0B0D",
+  accentHair: "#3D4A18",
+  accentSurface: "#1C2410",
+  // MONTE WO cobalt — kept for provisional/estimate data states only
+  dataBlue: "#408FFF",
+  dataBlueSurface: "#102543",
   brandRed: "#E32636",
   brandRedText: "#FF6B75",
   // semantic feedback

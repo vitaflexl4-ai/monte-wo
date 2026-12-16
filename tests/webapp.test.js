@@ -30,7 +30,7 @@ test('Web app: the export is complete, self-consistent and served from /app/web/
  assert.deepEqual(bundleFiles.sort(),info.bundles.map(b=>b.split('/').pop()).sort(),'no stale bundles left in the export');
  assert.match(html,/<title>MONTE WO<\/title>/);assert.match(html,/<html lang="en">/);assert.match(html,/id="root"/);assert.match(html,/id="mw-splash"/);
  assert.match(html,/<link rel="manifest" href="\/app\/web\/manifest\.webmanifest"/);assert.match(html,/apple-mobile-web-app-capable" content="yes"/);assert.match(html,/apple-touch-icon" href="\/assets\/icon-180\.png"/);
- assert.match(html,/name="theme-color" content="#080B12"/);assert.match(html,/name="robots" content="noindex"/,'the landing page /app/ is the indexable page, the app itself is not');
+ assert.match(html,/name="theme-color" content="#0A0A0C"/);assert.match(html,/name="robots" content="noindex"/,'the landing page /app/ is the indexable page, the app itself is not');
  // The website post-build must never touch the app document (own chrome, no marketing header).
  assert.ok(!html.includes('id="main-nav"'));assert.ok(!html.includes('/website.css'));assert.ok(!html.includes('og:title'));
  for(const icon of ['/assets/icon.svg','/assets/icon-32.png','/assets/icon-180.png'])assert.ok(exists('public'+icon),icon);
@@ -39,7 +39,7 @@ test('Web app: the export is complete, self-consistent and served from /app/web/
 test('Web app: installable manifest scoped to its own directory, with the approved brand icons',()=>{
  assert.equal(manifest.name,'MONTE WO');assert.equal(manifest.short_name,'MONTE WO');assert.equal(manifest.display,'standalone');
  assert.equal(manifest.start_url,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.id,'./');
- assert.equal(manifest.theme_color,'#080B12');assert.equal(manifest.background_color,'#080B12');
+ assert.equal(manifest.theme_color,'#0A0A0C');assert.equal(manifest.background_color,'#0A0A0C');
  assert.deepEqual(manifest.icons.map(i=>[i.src,i.sizes]),[['/assets/icon-192.png','192x192'],['/assets/icon-512.png','512x512']]);
  for(const i of manifest.icons)assert.ok(exists('public'+i.src),i.src);
  assert.match(manifest.description,/four independent Discipline Ranks/);assert.match(manifest.description,/Provisional/);assert.match(manifest.description,/MONTE Verified/);
