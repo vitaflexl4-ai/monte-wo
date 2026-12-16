@@ -10,6 +10,12 @@ import { workoutPosters } from "../workout-posters";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
 import { nutritionApiBase } from "./nutrition-api-base";
+
+// Generated brand + exercise artwork (webp). require() keeps Metro inlining the bytes for both web and native.
+const brandPoster = require("../../assets/generated/brand-poster.webp");
+const rankBlueprint = require("../../assets/generated/rank-blueprint.webp");
+const cardLegsCore = require("../../assets/generated/card-legs-core.webp");
+const cardPushChest = require("../../assets/generated/card-push-chest.webp");
 import { errorMessage as mobileAuthErrorMessage, onSessionCleared, request as requestMobileApi, restoreSession, signIn as signInToRankProfile, signOut as signOutOfRankProfile } from "../api";
 import rankCatalog from "../generated/ranks.json";
 import exerciseCatalog from "../generated/exercises.json";
@@ -73,6 +79,14 @@ export function WorkoutScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Suggestion was not saved."); }
   };
   return <Screen>
+    <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+      <Image source={brandPoster} resizeMode="cover" accessibilityLabel="MONTE WO — every session is a step forward" style={{ width: 104, height: 139, borderRadius: 14, borderWidth: 1, borderColor: R.line }} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Tag tone="brand">LOCAL TRAINING</Tag>
+        <Heading size={17}>Every session is a step forward.</Heading>
+        <Copy style={{ fontSize: 12 }}>Build a routine. Log your work. Climb higher.</Copy>
+      </View>
+    </View>
     <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>
       <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
@@ -118,6 +132,11 @@ function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => v
   return <>
     <Intro eyebrow="Free for now" title={LIMITLESS_SPLIT.title} detail={LIMITLESS_SPLIT.subtitle} />
     <Panel style={{ borderColor: R.gold, gap: 8 }}><Tag tone="green">FREE FOR NOW · NO PAYWALL</Tag><Heading size={17}>{LIMITLESS_SPLIT.tagline}</Heading><Copy>{LIMITLESS_SPLIT.credit}</Copy><Copy>Six training days followed by a planned rest day. Adjust exercises and loads to your experience; the rep targets are guides from the supplied program.</Copy></Panel>
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      <Image source={cardLegsCore} resizeMode="cover" accessibilityLabel="Illustrative legs and core exercise card" style={{ flex: 1, aspectRatio: 1, borderRadius: 14, borderWidth: 1, borderColor: R.line }} />
+      <Image source={cardPushChest} resizeMode="cover" accessibilityLabel="Illustrative push and chest exercise card" style={{ flex: 1, aspectRatio: 1, borderRadius: 14, borderWidth: 1, borderColor: R.line }} />
+    </View>
+    <Copy style={{ fontSize: 10 }}>Illustrative exercise artwork. Tier and progress figures shown are design examples, not your data.</Copy>
     <Section title="Choose a day" />
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
       {[...LIMITLESS_SPLIT.days, LIMITLESS_SPLIT.restDay].map((item) => {
@@ -331,11 +350,12 @@ export function RanksScreen() {
       {data.sessions.length ? data.sessions.slice(0, 14).map((s) => <Panel key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><CalendarDays size={19} color={R.blue} /><View style={{ flex: 1 }}><Heading size={15}>{s.name}</Heading><Copy>{new Date(s.completedAt).toLocaleDateString()} · {s.logs.length} movements</Copy></View></Panel>) : <EmptyState title="No training history yet" body="Finish a workout to start building your local activity history." />}
     </> : view === "Bodygraph" ? <>
       <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Explore muscle groups, see where they are, and open a region for its movement guide." />
+      <Image source={rankBlueprint} resizeMode="cover" accessibilityLabel="Illustrative rank and progress blueprint: front and back muscle regions with example tier cards" style={{ width: "100%", aspectRatio: 2388 / 1668, borderRadius: 16, borderWidth: 1, borderColor: R.line }} />
       <View accessibilityRole="tablist" style={{ alignSelf: "flex-end", flexDirection: "row", padding: 4, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface }}>
         {([{ id: "f" as const, label: "Front" }, { id: "b" as const, label: "Back" }]).map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: bodyView === item.id }} onPress={() => { setBodyView(item.id); setSelectedMuscle(null); }} style={{ minWidth: 74, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: bodyView === item.id ? R.blueDark : "transparent", borderWidth: bodyView === item.id ? 1 : 0, borderColor: R.line }}><Text style={{ color: bodyView === item.id ? R.text : R.muted, fontSize: 13, fontWeight: bodyView === item.id ? "800" : "600" }}>{item.label}</Text></Pressable>)}
       </View>
       <PremiumMuscleMap view={bodyView} selected={selectedMuscle} onSelect={(event) => setSelectedMuscle(event.muscle)} />
-      <Panel><Tag tone="muted">VISUAL GUIDE</Tag><Copy>{selectedMuscle ? "Select the highlighted region again to clear it. Region colors and example tiers are illustrative; they do not represent an awarded rank or a medical assessment." : "Tap a muscle region or its card to highlight it. The illustration is an educational movement guide, not a medical assessment or an awarded rank."}</Copy></Panel>
+      <Panel><Tag tone="muted">VISUAL GUIDE</Tag><Copy>{selectedMuscle ? "Select the highlighted region again to clear it. Region colors and example tiers are illustrative; they do not represent an awarded rank or a medical assessment." : "Tap a muscle region or its card to highlight it. The illustration is an educational movement guide, not a medical assessment or an awarded rank."} Progress percentages shown in artwork are illustrative examples, not your data.</Copy></Panel>
     </> : <>
       <Intro eyebrow={view} title={view === "Leagues" ? "Community leagues" : "Rank gallery"} detail="Community and user-submitted content need the account backend." />
       <EmptyState title={`${view} are not connected`} body="No placeholder athletes, league standings, or achievements are shown. This area will load only real, consented account data when the service is ready." />
