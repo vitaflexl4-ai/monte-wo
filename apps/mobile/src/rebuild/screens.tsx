@@ -16,7 +16,8 @@ import { errorMessage as mobileAuthErrorMessage, onSessionCleared, request as re
 import rankCatalog from "../generated/ranks.json";
 import exerciseCatalog from "../generated/exercises.json";
 import workoutLibrary from "../generated/workout-library.json";
-import { PremiumFigure, PremiumMuscleMap } from "../PremiumMuscleMap";
+import { PremiumFigure } from "../PremiumMuscleMap";
+import { computeFolders, computeMuscleGroups } from "./muscle-tiers.js";
 import type { BodyView, MuscleRegion } from "../muscle-map";
 
 const movementCatalog = [
@@ -27,6 +28,13 @@ const movementCatalog = [
   { name: "Deadlift", group: "Legs", aliases: [] },
   { name: "Bench Press", group: "Chest", aliases: [] },
 ];
+
+// Organized role assets (spec: assets/blueprint + assets/folders), trimmed and exported
+// @1x/@2x/@3x. Displayed only as layers bound to live session data — never with baked numbers.
+const figureFront = require("../../assets/blueprint/front.webp");
+const figureBack = require("../../assets/blueprint/back.webp");
+const silhouettePush = require("../../assets/folders/push_chest_silhouette.webp");
+const silhouetteLegs = require("../../assets/folders/legs_core_silhouette.webp");
 
 export const rankArtwork: Record<string, number> = { debitan: require("../../assets/ranks/debitan.webp"), bati: require("../../assets/ranks/bati.webp"), solid: require("../../assets/ranks/solid.webp"), fo: require("../../assets/ranks/fo.webp"), avanse: require("../../assets/ranks/avanse.webp"), met: require("../../assets/ranks/met.webp"), chanpyon: require("../../assets/ranks/chanpyon.webp"), titan: require("../../assets/ranks/titan.webp"), lejand: require("../../assets/ranks/lejand.webp") };
 const posterIds: Record<string, string> = { "Seated Cable Row": "seated-cable-row", "Lat Pulldown": "lat-pulldown", "Barbell Shrug": "dumbbell-shrug", "Biceps Curl": "barbell-curl", Squat: "back-squat", Deadlift: "deadlift", "Lying Leg Curl": "standing-leg-curl", "Calf Raise": "calf-raise", "Bench Press": "bench-press", "Overhead Press": "overhead-press", "Incline Dumbbell Press": "incline-dumbbell-press", "Triceps Pushdown": "triceps-pushdown" };
@@ -118,6 +126,8 @@ function RoutineCard({ routine, onStart, wide }: { routine: Routine; onStart: ()
 }
 
 function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => void }) {
+  const { data } = useAppData();
+  const folders = computeFolders(data.sessions);
   const [selectedDay, setSelectedDay] = useState(1);
   const day = LIMITLESS_SPLIT.days.find((item) => item.number === selectedDay);
   const isRestDay = selectedDay === LIMITLESS_SPLIT.restDay.number;
@@ -125,6 +135,24 @@ function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => v
   return <>
     <Intro eyebrow="Free for now" title={LIMITLESS_SPLIT.title} detail={LIMITLESS_SPLIT.subtitle} />
     <Panel style={{ borderColor: R.gold, gap: 8 }}><Tag tone="green">FREE FOR NOW · NO PAYWALL</Tag><Heading size={17}>{LIMITLESS_SPLIT.tagline}</Heading><Copy>{LIMITLESS_SPLIT.credit}</Copy><Copy>Six training days followed by a planned rest day. Adjust exercises and loads to your experience; the rep targets are guides from the supplied program.</Copy></Panel>
+    <Section title="Workout folders" action="Tap to open its day" />
+    <View style={{ flexDirection: "row", gap: 10 }}>
+      {folders.map((folder) => (
+        <Pressable key={folder.id} accessibilityRole="button" accessibilityLabel={`${folder.title}, ${folder.sessionsCompleted} of ${folder.sessionsTarget} sessions, ${folder.rankTitle} local tier. Opens the ${folder.dayTitle} day.`} onPress={() => setSelectedDay(LIMITLESS_SPLIT.days.find((item) => item.title === folder.dayTitle)?.number || 1)} style={{ flex: 1, minWidth: 150, gap: 7, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ color: R.text, fontSize: 14, fontWeight: "900" }}>{folder.title}</Text>
+            <Text style={{ color: R.muted, fontSize: 9, fontWeight: "900" }}>{folder.code}</Text>
+          </View>
+          <Image source={folder.id === "folder_push_chest" ? silhouettePush : silhouetteLegs} resizeMode="cover" accessibilityLabel={`${folder.title} exercise artwork`} style={{ width: "100%", height: 96, borderRadius: 9, borderWidth: 1, borderColor: R.line }} />
+          <Text style={{ color: R.muted, fontSize: 11 }}>{folder.featuredExercise} · {folder.recommendedReps} reps · {folder.targetMuscles.join(", ")}</Text>
+          <View style={{ height: 5, borderRadius: 4, backgroundColor: R.surface3, overflow: "hidden" }}><View style={{ height: 5, width: `${folder.progressPercent}%`, backgroundColor: folder.accentHex, borderRadius: 4 }} /></View>
+          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <Text style={{ color: folder.accentHex, fontSize: 11, fontWeight: "900" }}>{folder.rankTitle}</Text>
+            <Text style={{ color: R.muted, fontSize: 10 }}>{folder.sessionsCompleted}/{folder.sessionsTarget} · {folder.progressPercent}%</Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
     <Section title="Choose a day" />
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
       {[...LIMITLESS_SPLIT.days, LIMITLESS_SPLIT.restDay].map((item) => {
@@ -222,7 +250,8 @@ export function RanksScreen() {
   const initialView = ["Bodygraph", "Calculator", "Analysis"].includes(String(params.view)) ? String(params.view) : "Your Rank";
   const [view, setView] = useState(initialView);
   const [bodyView, setBodyView] = useState<BodyView>("f");
-  const [selectedMuscle, setSelectedMuscle] = useState<MuscleRegion | null>(null);
+  const [bothViews, setBothViews] = useState(false);
+  const muscleGroups = computeMuscleGroups(data.sessions, movementCatalog);
   const [load, setLoad] = useState("");
   const [reps, setReps] = useState("5");
   const [rankProfile, setRankProfile] = useState<D1RankProfile | null>(null);
@@ -340,12 +369,30 @@ export function RanksScreen() {
       <Section title="Recent sessions" />
       {data.sessions.length ? data.sessions.slice(0, 14).map((s) => <Panel key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><CalendarDays size={19} color={R.blue} /><View style={{ flex: 1 }}><Heading size={15}>{s.name}</Heading><Copy>{new Date(s.completedAt).toLocaleDateString()} · {s.logs.length} movements</Copy></View></Panel>) : <EmptyState title="No training history yet" body="Finish a workout to start building your local activity history." />}
     </> : view === "Bodygraph" ? <>
-      <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Explore muscle groups, see where they are, and open a region for its movement guide." />
-      <View accessibilityRole="tablist" style={{ alignSelf: "flex-end", flexDirection: "row", padding: 4, gap: 4, borderRadius: 14, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface }}>
-        {([{ id: "f" as const, label: "Front" }, { id: "b" as const, label: "Back" }]).map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: bodyView === item.id }} onPress={() => { setBodyView(item.id); setSelectedMuscle(null); }} style={{ minWidth: 74, alignItems: "center", justifyContent: "center", paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, backgroundColor: bodyView === item.id ? R.blueDark : "transparent", borderWidth: bodyView === item.id ? 1 : 0, borderColor: R.line }}><Text style={{ color: bodyView === item.id ? R.text : R.muted, fontSize: 13, fontWeight: bodyView === item.id ? "800" : "600" }}>{item.label}</Text></Pressable>)}
+      <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Toggle the front, back, or combined figures. Tier cards are computed from your own logged sessions." />
+      <Segments items={["Front", "Back", "Both"]} value={bothViews ? "Both" : bodyView === "f" ? "Front" : "Back"} onChange={(next) => { setBothViews(next === "Both"); if (next !== "Both") setBodyView(next === "Front" ? "f" : "b"); }} />
+      {bothViews ? (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Image source={figureFront} resizeMode="contain" accessibilityLabel="Front anatomical figure" style={{ flex: 1, height: 330 }} />
+          <Image source={figureBack} resizeMode="contain" accessibilityLabel="Back anatomical figure" style={{ flex: 1, height: 330 }} />
+        </View>
+      ) : (
+        <Image source={bodyView === "f" ? figureFront : figureBack} resizeMode="contain" accessibilityLabel={`${bodyView === "f" ? "Front" : "Back"} anatomical figure`} style={{ width: "100%", height: 330 }} />
+      )}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 9 }}>
+        {muscleGroups.filter((group) => bothViews || group.views.includes(bodyView === "f" ? "front" : "back")).map((group) => (
+          <View key={group.id} style={{ width: "48%", flexGrow: 1, gap: 5, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2, borderLeftWidth: 3, borderLeftColor: group.accentHex }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+              <Text style={{ color: R.text, fontSize: 13, fontWeight: "800" }}>{group.label}</Text>
+              <Text style={{ color: R.muted, fontSize: 9, fontWeight: "900" }}>{group.views.map((viewPart) => (viewPart === "front" ? "F" : "B")).join("+")}</Text>
+            </View>
+            <Text style={{ color: group.accentHex, fontSize: 15, fontWeight: "900" }}>{group.rankTitle} · {group.tierLabel}</Text>
+            <View style={{ height: 5, borderRadius: 4, backgroundColor: R.surface3, overflow: "hidden" }}><View style={{ height: 5, width: `${group.progressPercent}%`, backgroundColor: group.accentHex, borderRadius: 4 }} /></View>
+            <Text style={{ color: R.muted, fontSize: 10 }}>{group.sessionsCompleted}/{group.sessionsTarget} sessions · {group.progressPercent}% to Mèt</Text>
+          </View>
+        ))}
       </View>
-      <PremiumMuscleMap view={bodyView} selected={selectedMuscle} onSelect={(event) => setSelectedMuscle(event.muscle)} />
-      <Panel><Tag tone="muted">VISUAL GUIDE</Tag><Copy>{selectedMuscle ? "Select the highlighted region again to clear it. Region colors and example tiers are illustrative; they do not represent an awarded rank or a medical assessment." : "Tap a muscle region or its card to highlight it. The illustration is an educational movement guide, not a medical assessment or an awarded rank."}</Copy></Panel>
+      <Panel><Tag tone="muted">LOCAL TRAINING TIERS</Tag><Copy>Tier titles are session milestones from your own log — Bati 0, Fò 10, Chanpyon 16, Mèt 20 sessions per muscle group — grouped from logged sets by exercise category. They are local progress markers, not awarded MONTE ranks; official results come only from the published D1 service.</Copy></Panel>
     </> : <>
       <Intro eyebrow={view} title={view === "Leagues" ? "Community leagues" : "Rank gallery"} detail="Community and user-submitted content need the account backend." />
       <EmptyState title={`${view} are not connected`} body="No placeholder athletes, league standings, or achievements are shown. This area will load only real, consented account data when the service is ready." />
