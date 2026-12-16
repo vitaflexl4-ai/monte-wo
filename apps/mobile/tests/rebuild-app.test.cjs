@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { countThisWeek, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, bestLoggedEstimate, summarizeExerciseProgress } = require('../src/rebuild/model.js');
+const { countThisWeek, summarizeTrainingSnapshot, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, bestLoggedEstimate, summarizeExerciseProgress } = require('../src/rebuild/model.js');
+const { normalizeD1RankProfile } = require('../src/rebuild/rank-profile.js');
 const { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } = require('../src/rebuild/limitless-split.js');
 const { normalizeLocalFood, normalizeOpenFoodFacts, normalizeUsdaFood, searchNutritionFoods, requestNutritionEstimate } = require('../src/rebuild/nutrition-services.js');
 const root = path.resolve(__dirname, '..');
@@ -211,6 +212,54 @@ test('weekly count includes the prior six calendar days and excludes future or m
   assert.equal(countThisWeek(sessions, now), 2);
 });
 
+test('D1 rank cards accept only published, whitelisted rank results and keep verification states distinct', () => {
+  const disciplineIds = ['squat', 'bench', 'deadlift', 'curl'];
+  const rankIds = ['debitan', 'bati', 'solid', 'fo', 'avanse', 'met', 'chanpyon', 'titan', 'lejand'];
+  const disciplines = [
+    { discipline: 'squat', modelApproved: true, ruleApproved: true, verified: { rankId: 'solid' }, provisional: { rankId: 'fo' } },
+    { discipline: 'bench', modelApproved: false, ruleApproved: true, verified: { rankId: 'titan' }, provisional: null },
+    { discipline: 'deadlift', modelApproved: true, ruleApproved: true, verified: null, provisional: null, pending: { verificationRequired: true }, latestAssessment: { status: 'verification-required' } },
+    { discipline: 'curl', modelApproved: true, ruleApproved: true, verified: { rankId: 'made-up-rank' }, provisional: null, latestAssessment: { status: 'unrecognized' } },
+  ];
+  const profile = normalizeD1RankProfile({ disciplines }, disciplineIds, rankIds);
+  assert.equal(profile.approvedCount, 3);
+  assert.equal(profile.verifiedCount, 1);
+  assert.equal(profile.provisionalCount, 1);
+  assert.equal(profile.cards.squat.verifiedRankId, 'solid');
+  assert.equal(profile.cards.squat.provisionalRankId, 'fo');
+  assert.equal(profile.cards.bench.verifiedRankId, null, 'unpublished standards never produce a visible rank');
+  assert.equal(profile.cards.deadlift.pending, true);
+  assert.equal(profile.cards.deadlift.latestStatus, 'verification-required');
+  assert.equal(profile.cards.curl.verifiedRankId, null, 'unknown rank ids are rejected');
+  assert.equal(profile.cards.curl.latestStatus, null, 'unknown statuses are ignored');
+  assert.throws(() => normalizeD1RankProfile({ disciplines: disciplines.slice(1) }, disciplineIds, rankIds), /all four disciplines/);
+  assert.throws(() => normalizeD1RankProfile({ disciplines: [...disciplines, disciplines[0]] }, disciplineIds, rankIds), /all four disciplines/);
+});
+
+test('personal training snapshot counts real sessions and sets, orders recent work, and excludes future or invalid dates', () => {
+  const now = Date.parse('2026-06-01T12:00:00.000Z');
+  const newest = { id: 'new', name: 'Push day', completedAt: '2026-06-01T10:00:00.000Z', logs: [{ exercise: 'Bench Press', sets: [{}, {}] }] };
+  const recent = { id: 'recent', name: 'Pull day', completedAt: '2026-05-28T10:00:00.000Z', logs: [{ exercise: 'Row', sets: [{}, {}, {}] }] };
+  const older = { id: 'older', name: 'Leg day', completedAt: '2026-05-24T10:00:00.000Z', logs: [{ exercise: 'Squat', sets: 2 }] };
+  const snapshot = summarizeTrainingSnapshot([
+    recent,
+    { id: 'future', completedAt: '2026-06-02T10:00:00.000Z', logs: [{ exercise: 'Press', sets: [{}] }] },
+    older,
+    { id: 'bad', completedAt: 'not-a-date', logs: [{ exercise: 'Press', sets: [{}] }] },
+    newest,
+  ], now);
+  assert.equal(snapshot.totalSessions, 3);
+  assert.equal(snapshot.totalSets, 7);
+  assert.equal(snapshot.sessionsThisWeek, 2);
+  assert.equal(snapshot.setsThisWeek, 5);
+  assert.equal(snapshot.trainingDaysThisWeek, 2);
+  assert.equal(snapshot.latestSession, newest);
+  assert.deepEqual(snapshot.recentSessions.map(({ session }) => session.id), ['new', 'recent', 'older']);
+  assert.deepEqual(summarizeTrainingSnapshot([], now), {
+    totalSessions: 0, totalSets: 0, sessionsThisWeek: 0, setsThisWeek: 0, trainingDaysThisWeek: 0, latestSession: null, recentSessions: [],
+  });
+});
+
 test('Black Steel + Cobalt theme matches MONTE WO branding and meets contrast for key text actions', () => {
   const theme = fs.readFileSync(path.join(root, 'src/theme.ts'), 'utf8');
   const tokens = Object.fromEntries([...theme.matchAll(/([A-Za-z]+):\s*"(#[0-9A-Fa-f]{6})"/g)].map((match) => [match[1], match[2]]));
@@ -246,6 +295,15 @@ test('new app has the six requested real-product sections and keeps social data 
   const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
   assert.match(screens, /monte-wo-logo\.webp/);
   assert.match(screens, /MONTE WO — Leve\. Klase\. Monte Wo\. Lift\. Rank\. Climb High\./);
+  assert.match(screens, /A product of VitaFlex/);
+  assert.match(screens, /Your week at a glance/);
+  assert.match(screens, /Recent workouts/);
+  assert.match(screens, /summarizeTrainingSnapshot\(data\.sessions\)/);
+  assert.match(screens, /Personal progress/);
+  assert.match(screens, /Today’s nutrition log/);
+  assert.match(screens, /D1 rank profile/);
+  assert.match(screens, /normalizeD1RankProfile/);
+  assert.match(screens, /requestMobileApi\("\/strength\/me"\)/);
   assert.match(screens, /DRAFT — NOT OFFICIAL/);
   assert.match(screens, /No fake followers, social posts, or activity feed/);
   assert.match(screens, /not an official result/);

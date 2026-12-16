@@ -1,5 +1,8 @@
 export type SessionDate = { completedAt: string };
 export function countThisWeek(sessions: SessionDate[], now?: number): number;
+export type TrainingSession = { id?: string; completedAt: string; name?: string; logs?: { sets: unknown[] | number }[] };
+export type TrainingSnapshot = { totalSessions: number; totalSets: number; sessionsThisWeek: number; setsThisWeek: number; trainingDaysThisWeek: number; latestSession: TrainingSession | null; recentSessions: { session: TrainingSession; setCount: number }[] };
+export function summarizeTrainingSnapshot(sessions: TrainingSession[], now?: number): TrainingSnapshot;
 export function estimateOneRepMax(load: number, reps: number): number | null;
 export type NutritionEntry = { loggedAt: string; calories: number; proteinG: number; carbsG: number; fatG: number; source?: string; basis?: string; sourceUrl?: string };
 export function localDateKey(value?: Date | string | number): string | null;

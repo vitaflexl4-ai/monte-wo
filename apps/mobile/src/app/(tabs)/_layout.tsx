@@ -12,7 +12,7 @@ function AppHeader() {
   const count = thisWeekCount(data.sessions);
   return <View style={{ minHeight: 76, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: R.bg, borderBottomWidth: 1, borderBottomColor: R.line, flexDirection: "row", alignItems: "center", gap: 10 }}>
     <View style={{ width: 54, height: 44, alignItems: "center", justifyContent: "center" }}><Image source={require("../../../assets/brand-emblem.webp")} resizeMode="contain" accessibilityLabel="MONTE WO emblem" style={{ width: 52, height: 30 }} /></View>
-    <View style={{ flex: 1, minWidth: 100, gap: 2 }}><Text style={{ color: R.text, fontSize: 15, fontWeight: "900", letterSpacing: 0.2 }}>MONTE WO</Text><Text style={{ color: R.dim, fontSize: 10 }}>LOCAL TRAINING · {data.displayName.toUpperCase()}</Text></View>
+    <View style={{ flex: 1, minWidth: 100, gap: 2 }}><Text style={{ color: R.text, fontSize: 15, fontWeight: "900", letterSpacing: 0.2 }}>MONTE WO</Text><Text numberOfLines={2} style={{ color: R.dim, fontSize: 10 }}>A product of VitaFlex · {data.displayName}</Text></View>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 8 }}><Flame size={18} color={count ? R.gold : R.dim} /><Text style={{ color: count ? R.text : R.muted, fontWeight: "800", fontSize: 14 }}>{count}</Text><Text style={{ color: R.dim, fontSize: 10 }}>this week</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Start an empty workout" onPress={() => { startWorkout(); router.push("/session"); }} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: R.blue, alignItems: "center", justifyContent: "center" }}><Plus size={22} color={R.buttonText} strokeWidth={3} /></Pressable>
   </View>;

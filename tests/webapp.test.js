@@ -68,7 +68,7 @@ test('Web app: committed PWA files equal their sources in apps/mobile/public/ (e
  for(const line of template.split('\n')){const t=line.trim();if(!t||t.includes('%'))continue;assert.ok(html.includes(t),'template line missing from export: '+t.slice(0,80));}
 });
 
-test('Web app: nutrition lookup uses the declared public food source and same-origin server routes without credentials',()=>{
+test('Web app: nutrition and D1 rank lookups use only their intended same-origin routes',()=>{
  const bundle=read(WEB+info.bundles.find(b=>b.endsWith('.js')));
  assert.ok(bundle.length>500000,'a real app bundle, not a stub');
  assert.ok(!bundle.includes('vitaflex-monte-wo.pages.dev'),'web build uses window.location.origin (same-origin /api/mobile), not a baked origin');
@@ -78,7 +78,8 @@ test('Web app: nutrition lookup uses the declared public food source and same-or
  assert.ok(!existsSync(file(WEB+'assets/node_modules')),'no node_modules directory inside the export');assert.ok(!bundle.includes('"/assets/workout-posters'),'no root-relative asset URLs that would 404 under /app/web/');
  for(const shape of [/mwa_[0-9a-f]{16}_[A-Za-z0-9_-]{43}/,/-----BEGIN [A-Z ]*PRIVATE KEY-----/,/\bAKIA[0-9A-Z]{16}\b/,/\bsk_(?:live|test)_[0-9A-Za-z]{10,}/,/\bgh[pousr]_[A-Za-z0-9]{30,}/])assert.doesNotMatch(bundle,shape);
  assert.ok(!bundle.includes('EXPO_PUBLIC_API_BASE_URL='),'no inlined env dump');
- assert.ok(!bundle.includes('/api/mobile'),'the rebuilt local-first slice makes no calls to the legacy backend');
+ assert.ok(bundle.includes('/api/mobile')&&bundle.includes('/strength/me'),'D1 rank lookup uses the same-origin authenticated mobile endpoint');
+ const rankScreen=read('apps/mobile/src/rebuild/screens.tsx');assert.ok(rankScreen.includes('requestMobileApi("/strength/me")'),'ranks read only the current D1 strength profile');assert.doesNotMatch(rankScreen,/requestMobileApi\(["']\/(?:workouts|performances|profiles)/,'the rebuilt screens do not submit workouts or rank performances');
  assert.ok(bundle.includes('https://world.openfoodfacts.org/api/v2/search'),'global packaged-food search is explicitly sourced from Open Food Facts');
  assert.ok(bundle.includes('/api/nutrition/foods?q=')&&bundle.includes('/api/nutrition/estimate'),'USDA and AI calls use the same-origin server contract');
  assert.ok(!bundle.includes('https://api.nal.usda.gov')&&!bundle.includes('USDA_FDC_API_KEY'),'USDA keys and upstream API URL stay server-side');
