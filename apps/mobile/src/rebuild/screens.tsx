@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
-import { Button, Copy, EmptyState, Field, Heading, Panel, R, Screen, Section, Tag } from "./ui";
+import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag } from "./ui";
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { estimateOneRepMax, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData } from "./state";
@@ -33,14 +33,8 @@ function ExerciseArt({ name, size = 38 }: { name: string; size?: number }) {
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: R.surface3, borderWidth: 1, borderColor: R.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>{image ? <Image source={image} resizeMode="cover" style={{ width: size, height: size }} /> : <Dumbbell size={size * 0.45} color={R.blue} />}</View>;
 }
 
-function Intro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail?: string }) {
-  return <View style={{ gap: 5, marginBottom: 2 }}><Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>{eyebrow.toUpperCase()}</Text><Heading size={25}>{title}</Heading>{detail ? <Copy>{detail}</Copy> : null}</View>;
-}
 export function Metric({ icon, label, value, tone = R.blue }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
   return <Panel pad={13} style={{ flex: 1, minWidth: 120, gap: 5 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: R.muted, fontSize: 12 }}>{label}</Text></View><Text style={{ color: tone, fontSize: 23, fontWeight: "900" }}>{value}</Text></Panel>;
-}
-function ActionRow({ icon, title, detail, onPress, accent = R.blue }: { icon: React.ReactNode; title: string; detail: string; onPress: () => void; accent?: string }) {
-  return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [{ opacity: pressed ? 0.82 : 1 }]}><Panel style={{ flexDirection: "row", alignItems: "center", gap: 13, minHeight: 72 }}><View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: `${accent}20`, alignItems: "center", justifyContent: "center" }}>{icon}</View><View style={{ flex: 1, gap: 3 }}><Text style={{ color: R.text, fontSize: 16, fontWeight: "800" }}>{title}</Text><Text style={{ color: R.muted, fontSize: 12 }}>{detail}</Text></View><ChevronRight size={19} color={R.dim} /></Panel></Pressable>;
 }
 function Segments({ items, value, onChange }: { items: string[]; value: string; onChange: (value: string) => void }) {
   return <View style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: R.line, gap: 3 }}>{items.map((item) => <Pressable key={item} onPress={() => onChange(item)} accessibilityRole="tab" accessibilityState={{ selected: value === item }} style={{ flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderBottomWidth: value === item ? 2 : 0, borderBottomColor: R.blue }}><Text style={{ color: value === item ? R.blue : R.muted, fontWeight: value === item ? "800" : "500", fontSize: 13 }}>{item}</Text></Pressable>)}</View>;
@@ -313,7 +307,7 @@ export function RanksScreen() {
       <Panel><Heading size={17}>Your workout record</Heading><Copy>{data.sessions.length} saved session{data.sessions.length === 1 ? "" : "s"}. Workout logs are not rank decisions.</Copy></Panel>
     </> : view === "Calculator" ? <>
       <Intro eyebrow="Training estimate" title="Estimate a one-rep max" detail="A training estimate only. It is not a Discipline Rank or a verified performance." />
-      <Panel><Field label="Weight lifted (kg)" value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 60" /><Field label="Repetitions (1–12)" value={reps} onChange={setReps} keyboardType="numeric" placeholder="5" /><View style={{ backgroundColor: R.surface3, borderRadius: 14, padding: 18, alignItems: "center", gap: 3 }}><Text style={{ color: R.muted, fontSize: 12 }}>ESTIMATED 1RM</Text><Text style={{ color: R.blue, fontSize: 32, fontWeight: "900" }}>{estimate ? `${estimate} kg` : "—"}</Text><Text style={{ color: R.dim, fontSize: 11 }}>Epley estimate · not an official result</Text></View></Panel>
+      <Panel><Field label="Weight lifted (kg)" value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 60" /><Field label="Repetitions (1–12)" value={reps} onChange={setReps} keyboardType="numeric" placeholder="5" /><View style={{ backgroundColor: R.surface3, borderRadius: 14, padding: 18, alignItems: "center", gap: 3 }}><Text style={{ color: R.muted, fontSize: 12 }}>ESTIMATED 1RM</Text><Text style={{ color: R.dataBlue, fontSize: 32, fontWeight: "900" }}>{estimate ? `${estimate} kg` : "—"}</Text><Text style={{ color: R.dim, fontSize: 11 }}>Epley estimate · not an official result</Text></View></Panel>
     </> : view === "Analysis" ? <>
       <Intro eyebrow="Analysis" title="Your training activity" detail="Computed only from sessions you saved on this device." />
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}><Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions" value={`${data.sessions.length}`} /><Metric icon={<BarChart3 size={16} color={R.blue} />} label="Sets recorded" value={`${data.sessions.reduce((sum, s) => sum + s.logs.reduce((n, l) => n + l.sets.length, 0), 0)}`} tone={R.blue} /></View>

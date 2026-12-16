@@ -42,7 +42,7 @@ if (supabasePublishableKey && (!/^sb_publishable_[A-Za-z0-9_-]{20,}$/.test(supab
 
 // Approved MONTE WO emblem artwork, with the app's shared Black Steel launch background.
 // The adaptive-icon foreground is re-padded for Android's safe zone by scripts/make-native-icons.cjs.
-const BRAND_BACKGROUND = "#080B12";
+const BRAND_BACKGROUND = "#0A0A0C";
 
 export default {
   expo: {
@@ -56,7 +56,7 @@ export default {
     icon: "./assets/brand-icon.png",
     userInterfaceStyle: "dark",
     // Keep launch and route surfaces on the shared Black Steel background to avoid a flash on rotation.
-    backgroundColor: "#080B12",
+    backgroundColor: "#0A0A0C",
     plugins: [
       [
         "expo-splash-screen",

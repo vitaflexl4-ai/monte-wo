@@ -56,7 +56,7 @@ function DisciplinePR({ name, best }: { name: string; best: { estimateKg: number
         <Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>{name}</Text>
         {best ? <Tag tone="green">BEST LOG</Tag> : <Tag tone="muted">NO LOG</Tag>}
       </View>
-      <Text style={{ color: best ? R.blue : R.dim, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 }}>{best ? `${best.estimateKg} kg` : "—"}</Text>
+      <Text style={{ color: best ? R.dataBlue : R.dim, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 }}>{best ? `${best.estimateKg} kg` : "—"}</Text>
       <Copy style={{ fontSize: 11 }}>{best ? `Est. 1RM from ${best.loadKg} kg × ${best.reps}` : "Log a 1–12 rep set to fill this slot"}</Copy>
     </Panel>
   );
@@ -155,7 +155,7 @@ export function HomeScreen() {
             const isNext = !!heroRank && rank.ordinal === heroOrdinal + 1;
             return (
               <View key={rank.id} style={{ alignItems: "center", width: "10.5%", opacity: !heroRank ? 0.4 : isCurrent ? 1 : rank.ordinal < heroOrdinal ? 0.6 : 0.35 }}>
-                <View style={{ borderRadius: 999, borderWidth: isCurrent ? 2 : isNext ? 1 : 0, borderColor: isCurrent ? R.gold : R.blue, padding: 2 }}>
+                <View style={{ borderRadius: 999, borderWidth: isCurrent ? 2 : isNext ? 1 : 0, borderColor: isCurrent ? R.gold : R.dataBlue, padding: 2 }}>
                   <Image source={rankArtwork[rank.id]} resizeMode="contain" accessibilityLabel={`${rank.name} rank`} style={{ width: 30, height: 30 }} />
                 </View>
               </View>
