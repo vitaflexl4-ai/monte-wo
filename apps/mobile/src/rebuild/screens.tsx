@@ -5,7 +5,7 @@ import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLe
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag } from "./ui";
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
-import { estimateOneRepMax, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData } from "./state";
+import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
@@ -431,12 +431,17 @@ export function NutritionScreen() {
   };
   const runFoodSearch = async () => {
     setFoodLoading(true); setFoodMessage(""); setFoodResults([]);
+    if (webOffline()) {
+      setFoodMessage("You're offline — food search needs a connection. Your log stays on this device.");
+      setFoodLoading(false);
+      return;
+    }
     try {
       const result = await searchNutritionFoods(foodQuery, nutritionBase);
       setFoodResults(result.foods);
       setFoodMessage(result.foods.length ? `Sources checked: ${result.sources.join(" · ") || "none"}. ${result.errors.join(" ")}` : result.errors.join(" ") || "No foods matched. Try another search.");
     } catch (error) {
-      setFoodMessage(error instanceof Error ? error.message : "Food search is temporarily unavailable.");
+      setFoodMessage(isNetworkError(error) ? "Food search needs a connection — try again when you're back online." : error instanceof Error ? error.message : "Food search is temporarily unavailable.");
     } finally { setFoodLoading(false); }
   };
   const addFoodResult = async (food: FoodSearchItem) => {
@@ -521,7 +526,7 @@ export function FriendsScreen() {
 }
 export function ProfileScreen() {
   const router = useRouter();
-  const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
+  const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
   const [name, setName] = useState(data.displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -542,7 +547,7 @@ export function ProfileScreen() {
   const runAccountAction = async (action: () => Promise<unknown>) => {
     setMessage("");
     try { await action(); setPassword(""); }
-    catch (e) { setMessage(e instanceof Error ? e.message : "Account action could not be completed."); }
+    catch (e) { setMessage(isNetworkError(e) ? "No internet connection — nothing was sent. Try again when you reconnect." : e instanceof Error ? e.message : "Account action could not be completed."); }
   };
   const confirmCloudDelete = () => {
     const remove = () => void runAccountAction(deleteCloudBackup);
@@ -629,6 +634,7 @@ export function ProfileScreen() {
     <Panel>
       <Heading size={17}>Optional cloud backup</Heading>
       <Copy>MONTE WO stays local-first. Signing in does not upload anything; tap Sync when you choose to back up or merge your records.</Copy>
+      {offline ? <Copy>You're offline — your records stay on this device. Sync and account checks resume when you reconnect.</Copy> : null}
       {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /><Button label="Delete account" variant="danger" onPress={confirmAccountDelete} disabled={accountBusy} /></> : accountAvailable ? <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(() => authMode === "sign-in" ? signInToAccount(email, password) : createAccount(email, password))} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></> : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
       <Copy style={{ fontSize: 11 }}>Account data is private to your signed-in account. Signing out keeps the cloud copy; deleting the cloud backup keeps your local records.</Copy>
     </Panel>
