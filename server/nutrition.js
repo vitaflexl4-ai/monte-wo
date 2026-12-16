@@ -38,13 +38,27 @@ async function searchUsdaFoods(request, env) {
   endpoint.searchParams.set("dataType", "Foundation,SR Legacy,Branded");
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
+  const startedAt = Date.now();
+  // Failures log the upstream status and rate-limit headers — never the key or the full
+  // URL — so Cloudflare's Logs tab shows exactly why a search failed instead of a flat 502.
+  const logFailure = (detail) => console.error(`[nutrition] USDA search failed ${detail} ms=${Date.now() - startedAt}`);
   try {
     const upstream = await fetch(endpoint, { method: "GET", headers: { Accept: "application/json" }, redirect: "error", signal: controller.signal });
-    if (!upstream.ok) return error("usda-search-unavailable", 502, "USDA FoodData Central could not complete this search.");
+    if (!upstream.ok) {
+      const status = upstream.status;
+      const remaining = upstream.headers.get("X-RateLimit-Remaining");
+      logFailure(`status=${status} ratelimit_remaining=${remaining ?? "unknown"}`);
+      if (status === 429) return error("usda-rate-limited", 502, "USDA rate limit reached for this API key. Wait about an hour and try again.");
+      if (status === 401 || status === 403) return error("usda-key-rejected", 502, "USDA rejected the configured API key.");
+      return error("usda-search-unavailable", 502, `USDA FoodData Central could not complete this search (upstream HTTP ${status}).`);
+    }
     const data = await upstream.json();
     const foods = Array.isArray(data?.foods) ? data.foods.slice(0, 10).filter((food) => Number.isSafeInteger(food?.fdcId) && typeof food?.description === "string") : [];
     return json({ source: "USDA FoodData Central", foods });
-  } catch {
+  } catch (err) {
+    const timedOut = controller.signal.aborted;
+    logFailure(`error=${timedOut ? "TimeoutError" : String(err?.name || "Error")} cause=${timedOut ? "8000ms_abort" : String(err?.cause?.code || "none")}`);
+    if (timedOut) return error("usda-search-unavailable", 502, "USDA FoodData Central did not respond within 8 seconds.");
     return error("usda-search-unavailable", 502, "USDA FoodData Central could not complete this search.");
   } finally {
     clearTimeout(timer);
