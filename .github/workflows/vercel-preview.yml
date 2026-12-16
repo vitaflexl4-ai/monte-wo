@@ -1,8 +1,9 @@
 # Deployment to Vercel — deliberately manual and preview-only.
 #
 # MONTE WO on Vercel is a STATIC MIRROR of the committed public/ directory (see docs/release/VERCEL.md).
-# There is no build step and no serverless API on Vercel; account sync, the waitlist and rank verification
-# run only on the Cloudflare Pages deployment.
+# There is no build step or serverless API on Vercel. Two exact public nutrition paths are same-origin rewrites
+# to Cloudflare Pages; USDA credentials and all server logic remain there. Account sync, waitlist and rank
+# verification are not proxied and run only on the Cloudflare Pages deployment.
 #
 # This workflow NEVER deploys production. Promoting to production is an owner action with explicit approval
 # (docs/release/RELEASE.md). Without the VERCEL_TOKEN secret it fails closed with a clear message rather than

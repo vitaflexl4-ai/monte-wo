@@ -93,6 +93,8 @@
     { "source": "/app/web/profile", "destination": "/app/web/" },
     { "source": "/app/web/profile/", "destination": "/app/web/" },
     { "source": "/app/web/session", "destination": "/app/web/" },
-    { "source": "/app/web/session/", "destination": "/app/web/" }
+    { "source": "/app/web/session/", "destination": "/app/web/" },
+    { "source": "/api/nutrition/foods", "destination": "https://vitaflex-monte-wo.pages.dev/api/nutrition/foods" },
+    { "source": "/api/nutrition/estimate", "destination": "https://vitaflex-monte-wo.pages.dev/api/nutrition/estimate" }
   ]
 }

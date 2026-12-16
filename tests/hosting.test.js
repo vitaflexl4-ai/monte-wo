@@ -1,5 +1,6 @@
 // Hosting guardrails (Vercel + Cloudflare). Vercel mirrors the committed static site; it must never grow a second
-// build, a serverless API, or a secret. The Cloudflare deployment stays the only place with server code.
+// build, serverless API, or secret. Only public nutrition endpoints may be transparently rewritten to Cloudflare,
+// where the server-side API and USDA secret remain authoritative.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
@@ -25,6 +26,17 @@ test('vercel: Expo Router deep links reload through the static app shell', () =>
     assert.equal(rewrites.get(`/app/web/${route}/`), '/app/web/');
   }
   assert.equal(vercel.rewrites.some((rule) => rule.source.includes('(.*)')), false, 'static app assets must not be rewritten');
+});
+
+test('vercel: public nutrition endpoints proxy same-origin to Cloudflare without introducing a Vercel backend', () => {
+  const upstream = 'https://vitaflex-monte-wo.pages.dev';
+  const apiRewrites = vercel.rewrites.filter((rule) => rule.source.startsWith('/api/'));
+  assert.deepEqual(apiRewrites, [
+    { source: '/api/nutrition/foods', destination: `${upstream}/api/nutrition/foods` },
+    { source: '/api/nutrition/estimate', destination: `${upstream}/api/nutrition/estimate` },
+  ], 'only the public nutrition GET/POST contracts are proxied; no wildcard API tunnel');
+  assert.ok(apiRewrites.every((rule) => !rule.destination.includes(':path*')));
+  assert.equal(existsSync(join(root, 'api')), false, 'Vercel does not host API functions');
 });
 
 test('cloudflare Pages: known Expo Router paths rewrite to the app shell without a broad asset catch-all', () => {
