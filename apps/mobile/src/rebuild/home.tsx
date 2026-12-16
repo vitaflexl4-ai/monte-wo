@@ -132,9 +132,13 @@ export function HomeScreen() {
       {/* A + F — athlete identity hero with the dominant START TRAINING action. */}
       <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: R.blueDark, borderWidth: 2, borderColor: R.blue, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: R.blue, fontSize: 22, fontWeight: "900" }}>{initials}</Text>
-          </View>
+          {data.avatar ? (
+            <Image source={{ uri: data.avatar }} accessibilityLabel="Profile picture" style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: R.blue }} />
+          ) : (
+            <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: R.blueDark, borderWidth: 2, borderColor: R.blue, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: R.blue, fontSize: 22, fontWeight: "900" }}>{initials}</Text>
+            </View>
+          )}
           <View style={{ flex: 1, gap: 3 }}>
             <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.4 }}>YOUR CLIMB</Text>
             <Heading size={24}>{data.displayName}</Heading>

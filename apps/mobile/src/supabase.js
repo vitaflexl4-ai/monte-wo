@@ -5,7 +5,7 @@
 // The app remains local-first: authentication alone never uploads data. A signed-in athlete must choose Sync.
 
 const STORE_KEY = 'montewo.supabase.session.v1';
-const API_PATH = /^\/(rest|auth)\/v1\/[A-Za-z0-9_\-/]+$/;
+const API_PATH = /^\/(rest|auth|functions)\/v1\/[A-Za-z0-9_\-/]+$/;
 const QUERY_SHAPE = /^[A-Za-z0-9_~.,=&:+-]*$/;
 const SYNC_READ_QUERY = 'select=record_type,record_id,payload&order=record_type.asc,record_id.asc';
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -91,14 +91,15 @@ export function buildRequest(config, path, { method = 'GET', body, accessToken, 
     || (pathname === '/rest/v1/mw_app_sync_records' && method === 'GET' && query === SYNC_READ_QUERY)
     || (pathname === '/rest/v1/rpc/mw_sync_app_records' && method === 'POST' && !query)
     || (pathname === '/rest/v1/rpc/mw_delete_app_sync_records' && method === 'POST' && !query)
-    || (pathname === '/rest/v1/rpc/mw_save_workout' && method === 'POST' && !query);
+    || (pathname === '/rest/v1/rpc/mw_save_workout' && method === 'POST' && !query)
+    || (pathname === '/functions/v1/account-delete' && method === 'POST' && !query);
   if (!allowed) throw new Error('supabase-path-not-allowed');
   const key = config.publishableKey || config.anonKey;
   if (typeof key === 'string' && isPrivilegedKey(key)) throw new Error('refusing-to-use-privileged-key');
   if (typeof config.url !== 'string' || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url)
       || typeof key !== 'string' || key.length <= 20)
     throw new Error('supabase-public-config-invalid');
-  const userTokenRequired = pathname === '/auth/v1/user' || pathname === '/auth/v1/logout' || pathname.startsWith('/rest/v1/');
+  const userTokenRequired = pathname === '/auth/v1/user' || pathname === '/auth/v1/logout' || pathname.startsWith('/rest/v1/') || pathname.startsWith('/functions/v1/');
   if (userTokenRequired && isPrivilegedKey(accessToken)) throw new Error('refusing-to-use-privileged-key');
   if (userTokenRequired && (typeof accessToken !== 'string' || accessToken.length <= 20))
     throw new Error('supabase-user-session-required');
@@ -180,6 +181,12 @@ export async function signUpWithPassword(config, email, password, fetcher = glob
   const payload = await supabaseRequest(config, '/auth/v1/signup', { method: 'POST', body: { email: normalizedEmail, password }, fetcher });
   const session = toSession(payload);
   return { session, user: payload?.user || session?.user || null, confirmationRequired: !session };
+}
+
+/** Permanently delete the signed-in account: the edge function removes the cloud backup
+ * rows with the caller's own session, then deletes the auth user with the server-side key. */
+export async function deleteAccount(config, accessToken, fetcher = globalThis.fetch) {
+  return supabaseRequest(config, '/functions/v1/account-delete', { method: 'POST', accessToken, fetcher });
 }
 
 export async function signInWithPassword(config, email, password, fetcher = globalThis.fetch) {
