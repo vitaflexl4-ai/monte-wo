@@ -159,9 +159,9 @@ async function writeStoredAuthSession(session: SupabaseSession | null): Promise<
   }
 }
 
-async function boundedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function boundedFetch(input: RequestInfo | URL, init?: RequestInit, timeoutMs = 12000): Promise<Response> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try { return await fetch(input, { ...init, signal: controller.signal }); }
   finally { clearTimeout(timer); }
 }
@@ -211,7 +211,9 @@ export function AppProvider({ children }: PropsWithChildren) {
       let config = appConfig();
       if (!config && Platform.OS === "web") {
         try {
-          const response = await boundedFetch(`${nutritionApiBase()}/api/supabase/config`, { method: "GET", credentials: "omit", cache: "no-store" });
+          // 3-second bound: a lagging backend or network must never hold the boot sequence —
+          // the catch below keeps local-only mode available immediately.
+          const response = await boundedFetch(`${nutritionApiBase()}/api/supabase/config`, { method: "GET", credentials: "omit", cache: "no-store" }, 3000);
           if (response.ok) {
             const publicConfig = await response.json();
             if (publicConfig?.available === true) config = readConfig({ url: publicConfig.url, publishableKey: publicConfig.publishableKey, signUpEnabled: publicConfig.signUpEnabled });
