@@ -19,6 +19,10 @@ import { DISCIPLINES, Metric, formatTrainingDate, rankArtwork, timeOfDayGreeting
 import { request as requestMobileApi, restoreSession } from "../api";
 import rankCatalog from "../generated/ranks.json";
 
+// Layered hero photo (spec: assets/home) — trimmed, exported @1x/@2x/@3x; typography and CTA
+// are native layers on top so text stays sharp at every density.
+const athleteHero = require("../../assets/home/athlete-hero.webp");
+
 
 type RankPick = { discipline: string; rankId: string } | null;
 
@@ -114,6 +118,17 @@ export function HomeScreen() {
 
   return (
     <Screen>
+      {/* Layered hero: photo layer, scrim, then native type — the CTA stays a real button. */}
+      <View style={{ borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2 }}>
+        <Image source={athleteHero} resizeMode="cover" accessibilityLabel="Athlete training in the gym — MONTE WO" style={{ width: "100%", aspectRatio: 864 / 535 }} />
+        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 14, paddingTop: 30, backgroundColor: "rgba(10, 10, 12, 0.78)" }}>
+          <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.6 }}>LIFT. RANK. CLIMB HIGH.</Text>
+          <View style={{ marginTop: 9 }}>
+            <Button compact label="Open workout tracker" onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} />
+          </View>
+        </View>
+      </View>
+
       {/* A + F — athlete identity hero with the dominant START TRAINING action. */}
       <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>

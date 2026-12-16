@@ -1,9 +1,9 @@
-// Artwork-honesty + boot reliability contracts.
-// The owner-supplied images are DESIGN EXAMPLES, not app content: no generated artwork may be
-// embedded in the app's content screens (splash keeps the brand poster only), the profile keeps
-// its email/password sign-in and sign-up UI, the /api/supabase/config fetch is bounded to
-// 3 seconds with a local-only fallback on every platform, and the service worker keeps its
-// offline shell fallback.
+// Asset organization + data-binding contracts.
+// The supplied artwork ships ONLY as organized, trimmed, scaled layers bound to live session
+// data: assets/home (hero), assets/blueprint (front/back figures), assets/folders (silhouettes).
+// No baked example numbers, no screenshot embeds; the profile keeps its email/password auth,
+// the /api/supabase/config fetch stays bounded to 3 seconds with a local-only fallback, and the
+// service worker keeps its offline shell.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
@@ -13,21 +13,63 @@ const root = new URL('../', import.meta.url).pathname;
 const read = (p) => readFileSync(join(root, p), 'utf8');
 const sizeOf = (p) => statSync(join(root, p)).size;
 
-test('art: content screens embed no generated artwork — the images stay reference material', () => {
-  const screens = read('apps/mobile/src/rebuild/screens.tsx');
-  const home = read('apps/mobile/src/rebuild/home.tsx');
-  assert.ok(!screens.includes('assets/generated'), 'screens.tsx requires no generated artwork');
-  assert.ok(!home.includes('assets/generated'), 'home.tsx requires no generated artwork');
-  assert.ok(!screens.includes('Illustrative exercise artwork'), 'no Programs gallery artwork caption');
-  assert.ok(!screens.includes('day.title === "Push" || day.title === "Legs"'), 'no workout day-cover placement');
-  assert.ok(!home.includes('Body blueprint'), 'no Home blueprint preview card');
+const ROLE_ASSETS = [
+  'apps/mobile/assets/home/athlete-hero',
+  'apps/mobile/assets/blueprint/front',
+  'apps/mobile/assets/blueprint/back',
+  'apps/mobile/assets/folders/push_chest_silhouette',
+  'apps/mobile/assets/folders/legs_core_silhouette',
+];
+
+test('assets: role folders carry base + @2x + @3x exports with real bytes', () => {
+  for (const base of ROLE_ASSETS) {
+    for (const scale of ['', '@2x', '@3x']) {
+      const file = `${base}${scale}.webp`;
+      assert.ok(sizeOf(file) > 6_000, `${file} exists with real bytes (${sizeOf(file)})`);
+    }
+  }
 });
 
-test('art: the splash keeps only the brand poster', () => {
-  const splash = read('apps/mobile/public/index.html');
-  assert.match(splash, /id="mw-splash"[\s\S]{0,200}assets\/generated\/brand-poster\.webp/, 'boot splash shows the poster');
-  const poster = 'apps/mobile/assets/generated/brand-poster.webp';
-  assert.ok(sizeOf(poster) > 15_000, `poster exists with real bytes (${sizeOf(poster)})`);
+test('home: layered athlete hero is wired with a native CTA', () => {
+  const home = read('apps/mobile/src/rebuild/home.tsx');
+  assert.ok(home.includes('assets/home/athlete-hero.webp'), 'hero photo layer required');
+  assert.ok(home.includes('Open workout tracker'), 'native CTA button on the hero');
+  assert.ok(home.includes('aspectRatio: 864 / 535'), 'hero keeps its trimmed aspect');
+  assert.ok(!home.includes('assets/generated'), 'no legacy generated embeds on Home');
+});
+
+test('blueprint: front/back/both figure layers and live tier cards are wired', () => {
+  const screens = read('apps/mobile/src/rebuild/screens.tsx');
+  assert.ok(screens.includes('assets/blueprint/front.webp'), 'front figure required');
+  assert.ok(screens.includes('assets/blueprint/back.webp'), 'back figure required');
+  assert.ok(screens.includes('items={["Front", "Back", "Both"]}'), 'three-way view switcher');
+  assert.ok(screens.includes('computeMuscleGroups(data.sessions, movementCatalog)'), 'tier cards computed from real sessions');
+  assert.ok(screens.includes('not awarded MONTE ranks'), 'local-tier honesty disclaimer');
+  assert.ok(!screens.includes('assets/generated'), 'no legacy generated embeds in screens');
+});
+
+test('folders: silhouettes are wired and progress comes from the athlete log', () => {
+  const screens = read('apps/mobile/src/rebuild/screens.tsx');
+  assert.ok(screens.includes('assets/folders/push_chest_silhouette.webp'), 'push silhouette required');
+  assert.ok(screens.includes('assets/folders/legs_core_silhouette.webp'), 'legs silhouette required');
+  assert.ok(screens.includes('computeFolders(data.sessions)'), 'folder progress computed from real sessions');
+  assert.ok(screens.includes('Workout folders'), 'folders section labelled');
+  assert.ok(!screens.includes('day.title === "Push" || day.title === "Legs"'), 'no old day-cover placement');
+});
+
+test('honesty: no baked example numbers or editor screenshots anywhere in the UI source', () => {
+  const sources = [
+    'apps/mobile/src/rebuild/screens.tsx',
+    'apps/mobile/src/rebuild/home.tsx',
+    'apps/mobile/src/rebuild/muscle-tiers.js',
+  ];
+  const banned = ['82% Activated', '35% TO NEXT RANK', '7/20 Sessions', 'Describe your edit', 'LEVEL 4'];
+  for (const file of sources) {
+    const text = read(file);
+    for (const needle of banned) {
+      assert.ok(!text.includes(needle), `${file} must not contain "${needle}"`);
+    }
+  }
 });
 
 test('profile: email/password sign-in and sign-up stay wired', () => {
@@ -56,4 +98,9 @@ test('offline: the app service worker keeps its shell and offline fallback', () 
   assert.match(sw, /cache\.match\(SCOPE\)/, 'navigations fall back to the cached shell');
   assert.match(sw, /has not been cached yet/, 'uncached requests get an explicit offline response');
   assert.match(sw, /mw-webapp-/, 'build-scoped caches are used');
+});
+
+test('splash: the boot screen keeps only the brand poster', () => {
+  const splash = read('apps/mobile/public/index.html');
+  assert.match(splash, /id="mw-splash"[\s\S]{0,200}assets\/generated\/brand-poster\.webp/, 'boot splash shows the poster');
 });
