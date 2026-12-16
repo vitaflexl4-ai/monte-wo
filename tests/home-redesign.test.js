@@ -23,7 +23,9 @@ test('navigation: four primary tabs, Home is the landing route, deep-link routes
   }
   assert.doesNotMatch(layout, /title: "Workout"/, 'the old six-tab bar is gone');
   assert.match(layout, /tabBarLabelStyle: \{ fontSize: 12/, 'navigation labels are no longer tiny');
-  assert.match(read('apps/mobile/src/app/index.tsx'), /href="\/\(tabs\)\/index"/, 'the root URL opens Home');
+  // Root serves Home directly. A root Redirect to '/(tabs)/index' resolves to a literal
+  // group path on the web build and renders expo-router's "Unmatched Route" at /app/web/.
+  assert.ok(!existsSync(join(root, 'apps/mobile/src/app/index.tsx')), 'no competing root route — the Home tab serves / with no redirect hop');
   assert.ok(existsSync(join(root, 'apps/mobile/src/app/(tabs)/explore.tsx')), 'Explore route file exists');
   assert.ok(existsSync(join(root, 'apps/mobile/src/rebuild/explore.tsx')), 'Explore screen exists');
   // Every previous destination is still a reachable route file.
