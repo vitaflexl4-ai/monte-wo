@@ -44,13 +44,15 @@ try {
   const page = await context.newPage();
   watch(page);
 
-  step = 'load local-first Workout screen';
+  step = 'load local-first athlete Home';
   assert.equal((await page.goto(APP, { waitUntil: 'load' })).status(), 200);
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  await page.getByText('Planned Workout', { exact: true }).waitFor({ timeout: 20000 });
-  await tab(page, 'Workout').waitFor({ timeout: 20000 });
+  await page.getByText('YOUR CLIMB', { exact: true }).waitFor({ timeout: 20000 });
+  await tab(page, 'Home').waitFor({ timeout: 20000 });
 
   step = 'start a local workout';
+  await tab(page, 'Train').click();
+  await page.getByText('Planned Workout', { exact: true }).waitFor({ timeout: 20000 });
   await page.getByRole('button', { name: /Start Empty Workout/ }).click();
   await page.getByText('WORKOUT IN PROGRESS', { exact: true }).waitFor({ timeout: 10000 });
   await page.getByRole('textbox', { name: 'Movement name', exact: true }).fill('Bench Press');
@@ -63,7 +65,8 @@ try {
   await page.getByText('Planned Workout', { exact: true }).last().waitFor({ timeout: 15000 });
 
   step = 'personal progress stays descriptive, not a rank';
-  await tab(page, 'Ranks').click();
+  await tab(page, 'Home').click();
+  await page.getByRole('button', { name: /View my rank/ }).click();
   await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 10000 });
   await tab(page, 'Analysis').click();
   // Profile surfaces the same real set, so use the first matching row in the Ranks screen.
@@ -84,7 +87,8 @@ try {
   step = 'local workout persists across a full reload';
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  await tab(page, 'Ranks').click();
+  // The browser restored the deep-linked rank route from the URL; the segment state resets to Your Rank.
+  await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 20000 });
   await tab(page, 'Analysis').click();
   await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
   await page.getByText('Empty Workout', { exact: true }).waitFor({ timeout: 10000 });
@@ -105,7 +109,8 @@ try {
   const offline = await page.goto(APP, { waitUntil: 'load' });
   assert.equal(offline.status(), 200);
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  await tab(page, 'Ranks').click();
+  await page.getByText('YOUR CLIMB', { exact: true }).waitFor({ timeout: 20000 });
+  await page.getByRole('button', { name: /View my rank/ }).click();
   await tab(page, 'Analysis').click();
   await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 20000 });
   await context.setOffline(false);
@@ -115,7 +120,7 @@ try {
   const wide = await desktop.newPage();
   watch(wide);
   assert.equal((await wide.goto(APP, { waitUntil: 'load' })).status(), 200);
-  await wide.getByText('Planned Workout', { exact: true }).waitFor({ timeout: 20000 });
+  await wide.getByText('YOUR CLIMB', { exact: true }).waitFor({ timeout: 20000 });
   await tab(wide, 'Profile').waitFor({ timeout: 20000 });
   await desktop.close();
   await context.close();

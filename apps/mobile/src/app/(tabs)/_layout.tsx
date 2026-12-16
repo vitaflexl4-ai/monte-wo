@@ -2,7 +2,7 @@ import React from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Apple, Dumbbell, Flame, House, Plus, Trophy, UserRound, UsersRound } from "lucide-react-native";
+import { Apple, Compass, Dumbbell, Flame, House, Plus, Trophy, UserRound, UsersRound } from "lucide-react-native";
 import { R } from "../../rebuild/ui";
 import { thisWeekCount, useAppData } from "../../rebuild/state";
 
@@ -20,24 +20,27 @@ function AppHeader() {
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
-  return <View style={{ flex: 1, backgroundColor: R.bg }}><AppHeader /><Tabs initialRouteName="workout" screenOptions={({ route }) => ({
+  return <View style={{ flex: 1, backgroundColor: R.bg }}><AppHeader /><Tabs initialRouteName="index" screenOptions={({ route }) => ({
     headerShown: false,
     sceneStyle: { backgroundColor: R.bg },
-    tabBarStyle: { height: 65 + insets.bottom, paddingTop: 7, paddingBottom: Math.max(insets.bottom, 8), backgroundColor: R.surface3, borderTopColor: R.line, borderTopWidth: 1 },
+    tabBarStyle: { height: 65 + insets.bottom, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8), backgroundColor: R.surface3, borderTopColor: R.line, borderTopWidth: 1 },
     tabBarActiveTintColor: R.blue,
     tabBarInactiveTintColor: R.dim,
-    tabBarLabelStyle: { fontSize: 10, fontWeight: "700", marginTop: 1 },
+    tabBarLabelStyle: { fontSize: 12, fontWeight: "800", marginTop: 2 },
     tabBarIcon: ({ color, size }) => {
-      const icons: Record<string, React.ComponentType<any>> = { workout: Dumbbell, index: House, ranks: Trophy, nutrition: Apple, friends: UsersRound, profile: UserRound };
+      const icons: Record<string, React.ComponentType<any>> = { index: House, workout: Dumbbell, explore: Compass, profile: UserRound, ranks: Trophy, nutrition: Apple, friends: UsersRound };
       const Icon = icons[route.name] || House;
-      return <Icon color={color} size={size || 21} />;
+      return <Icon color={color} size={size || 23} />;
     },
   })}>
-    <Tabs.Screen name="workout" options={{ title: "Workout" }} />
+    {/* Four primary destinations. ranks/nutrition/friends stay real routes (deep links keep working)
+        but leave the bar so it never crowds a phone — every feature remains reachable. */}
     <Tabs.Screen name="index" options={{ title: "Home" }} />
-    <Tabs.Screen name="ranks" options={{ title: "Ranks" }} />
-    <Tabs.Screen name="nutrition" options={{ title: "Nutrition" }} />
-    <Tabs.Screen name="friends" options={{ title: "Friends" }} />
+    <Tabs.Screen name="workout" options={{ title: "Train" }} />
+    <Tabs.Screen name="explore" options={{ title: "Explore" }} />
     <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+    <Tabs.Screen name="ranks" options={{ title: "Ranks", href: null }} />
+    <Tabs.Screen name="nutrition" options={{ title: "Nutrition", href: null }} />
+    <Tabs.Screen name="friends" options={{ title: "Friends", href: null }} />
   </Tabs></View>;
 }

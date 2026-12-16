@@ -26,7 +26,7 @@ const movementCatalog = [
   { name: "Bench Press", group: "Chest", aliases: [] },
 ];
 
-const rankArtwork: Record<string, number> = { debitan: require("../../assets/ranks/debitan.webp"), bati: require("../../assets/ranks/bati.webp"), solid: require("../../assets/ranks/solid.webp"), fo: require("../../assets/ranks/fo.webp"), avanse: require("../../assets/ranks/avanse.webp"), met: require("../../assets/ranks/met.webp"), chanpyon: require("../../assets/ranks/chanpyon.webp"), titan: require("../../assets/ranks/titan.webp"), lejand: require("../../assets/ranks/lejand.webp") };
+export const rankArtwork: Record<string, number> = { debitan: require("../../assets/ranks/debitan.webp"), bati: require("../../assets/ranks/bati.webp"), solid: require("../../assets/ranks/solid.webp"), fo: require("../../assets/ranks/fo.webp"), avanse: require("../../assets/ranks/avanse.webp"), met: require("../../assets/ranks/met.webp"), chanpyon: require("../../assets/ranks/chanpyon.webp"), titan: require("../../assets/ranks/titan.webp"), lejand: require("../../assets/ranks/lejand.webp") };
 const posterIds: Record<string, string> = { "Seated Cable Row": "seated-cable-row", "Lat Pulldown": "lat-pulldown", "Barbell Shrug": "dumbbell-shrug", "Biceps Curl": "barbell-curl", Squat: "back-squat", Deadlift: "deadlift", "Lying Leg Curl": "standing-leg-curl", "Calf Raise": "calf-raise", "Bench Press": "bench-press", "Overhead Press": "overhead-press", "Incline Dumbbell Press": "incline-dumbbell-press", "Triceps Pushdown": "triceps-pushdown" };
 function ExerciseArt({ name, size = 38 }: { name: string; size?: number }) {
   const image = workoutPosters[posterIds[name]];
@@ -36,7 +36,7 @@ function ExerciseArt({ name, size = 38 }: { name: string; size?: number }) {
 function Intro({ eyebrow, title, detail }: { eyebrow: string; title: string; detail?: string }) {
   return <View style={{ gap: 5, marginBottom: 2 }}><Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>{eyebrow.toUpperCase()}</Text><Heading size={25}>{title}</Heading>{detail ? <Copy>{detail}</Copy> : null}</View>;
 }
-function Metric({ icon, label, value, tone = R.blue }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
+export function Metric({ icon, label, value, tone = R.blue }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
   return <Panel pad={13} style={{ flex: 1, minWidth: 120, gap: 5 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: R.muted, fontSize: 12 }}>{label}</Text></View><Text style={{ color: tone, fontSize: 23, fontWeight: "900" }}>{value}</Text></Panel>;
 }
 function ActionRow({ icon, title, detail, onPress, accent = R.blue }: { icon: React.ReactNode; title: string; detail: string; onPress: () => void; accent?: string }) {
@@ -52,6 +52,7 @@ function SimpleModal({ visible, title, children, onClose }: React.PropsWithChild
 export function WorkoutScreen() {
   const router = useRouter();
   const { data, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
+  const snapshot = summarizeTrainingSnapshot(data.sessions);
   const [trackerTab, setTrackerTab] = useState("Tracker");
   const [planOpen, setPlanOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
@@ -78,7 +79,7 @@ export function WorkoutScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Suggestion was not saved."); }
   };
   return <Screen>
-    <Segments items={["Tracker", "My Plan", "Programs"]} value={trackerTab} onChange={setTrackerTab} />
+    <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>
       <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
       {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Remove plan" variant="outline" onPress={() => void clearPlan()} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={() => setPlanOpen(true)} />}
@@ -87,12 +88,23 @@ export function WorkoutScreen() {
         <View style={{ flex: 1 }}><ActionRow icon={<Dumbbell color={R.blue} size={24} />} title="Start Empty Workout" detail="Build your session as you go" onPress={() => begin()} /></View>
         <View style={{ flex: 1 }}><ActionRow icon={<Zap color={R.green} size={24} />} title="Generate Workout" detail="Create a suggestion from your saved routines" onPress={() => void generate()} accent={R.green} /></View>
       </View>
+      <Section title="Nutrition" />
+      <ActionRow icon={<Apple color={R.green} size={24} />} title="Food & water log" detail="Search foods, review serving basis, and log meals on this device" onPress={() => router.push("/(tabs)/nutrition")} accent={R.green} />
       <Section title="Routines" action="＋ Add" onAction={() => setRoutineOpen(true)} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><ChevronDown size={16} color={R.muted} /><Text style={{ color: R.text, fontWeight: "800", fontSize: 14 }}>Starter & My Routines</Text><Text style={{ color: R.dim, fontWeight: "700" }}>{data.routines.length}</Text></View>
       <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} wide={cols} />)}</View>
     </> : trackerTab === "My Plan" ? <>
       <Intro eyebrow="Workout plan" title={data.plan?.name || "No plan yet"} detail={data.plan ? "A local plan you can start when you're ready." : "Build a simple repeatable plan from your routine templates."} />
       {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={() => setPlanOpen(true)} /><Button label="Remove plan" variant="ghost" onPress={() => void clearPlan()} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={() => setPlanOpen(true)} />}
+    </> : trackerTab === "History" ? <>
+      <Intro eyebrow="Training history" title="Your training memory" detail="Every session saved on this device — by day, by movement, and by week." />
+      <TrainingCalendar sessions={data.sessions} />
+      <WeeklyMovementMap sessions={data.sessions} />
+      <Section title="Recent workouts" />
+      {snapshot.recentSessions.length ? snapshot.recentSessions.map(({ session, setCount }) => <Panel key={session.id || session.completedAt} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: R.blueDark, alignItems: "center", justifyContent: "center" }}><Dumbbell size={19} color={R.blue} /></View>
+        <View style={{ flex: 1, gap: 2 }}><Heading size={15}>{session.name || "Workout"}</Heading><Copy>{formatTrainingDate(session.completedAt)} · {session.logs?.length || 0} movements · {setCount} sets</Copy></View>
+      </Panel>) : <EmptyState title="Your training history starts here" body="Finish a workout and your real sessions, sets and movement balance appear here." action="Start a workout" onAction={() => begin()} />}
     </> : <LimitlessProgramScreen onStart={begin} />}
     <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
     <SimpleModal visible={planOpen} title="Create a workout plan" onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text>{data.routines.slice(0, 5).map((routine) => <Pressable key={routine.id} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
@@ -184,71 +196,16 @@ function WeeklyMovementMap({ sessions }: { sessions: import("./state").Session[]
   </Panel>;
 }
 
-function formatTrainingDate(value: string) {
+export function formatTrainingDate(value: string) {
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Date unavailable";
 }
-function timeOfDayGreeting(hour = new Date().getHours()) {
+export function timeOfDayGreeting(hour = new Date().getHours()) {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-export function HomeScreen() {
-  const router = useRouter();
-  const { width } = useWindowDimensions();
-  const { data, startWorkout } = useAppData();
-  const snapshot = summarizeTrainingSnapshot(data.sessions);
-  const firstName = data.displayName.trim().split(/\s+/)[0] || "Athlete";
-  const begin = () => { startWorkout(data.plan || undefined); router.push("/session"); };
-  const routineLabel = data.plan ? `Start ${data.plan.name}` : "Start empty workout";
-
-  return <Screen>
-    <Panel style={{ borderColor: R.brandRed, padding: 18, gap: 12 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-        <Image source={require("../../assets/monte-wo-logo.webp")} resizeMode="contain" accessibilityLabel="MONTE WO — Leve. Klase. Monte Wo. Lift. Rank. Climb High." style={{ width: Math.min(width - 80, 250), height: Math.min(width - 80, 250) * 0.722 }} />
-        <Tag tone="brand">A product of VitaFlex</Tag>
-      </View>
-      <View style={{ gap: 5 }}>
-        <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.2 }}>YOUR TRAINING HOME</Text>
-        <Heading size={27}>{timeOfDayGreeting()}, {firstName}</Heading>
-        <Copy>Every session is a step forward.</Copy>
-        <Copy>{snapshot.latestSession ? `Last workout: ${snapshot.latestSession.name || "Workout"} · ${formatTrainingDate(snapshot.latestSession.completedAt)}.` : "Your training, recent work, and next step—all together in one place."}</Copy>
-      </View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Button label={routineLabel} onPress={begin} icon={<Dumbbell size={17} color={R.buttonText} />} />
-        {!data.plan ? <Button label="Choose a routine" variant="outline" onPress={() => router.push("/(tabs)/workout")} /> : <Button label="View workout plan" variant="outline" onPress={() => router.push("/(tabs)/workout")} />}
-      </View>
-      <Copy style={{ fontSize: 11 }}>Your workout history stays on this device unless you explicitly choose to sync.</Copy>
-    </Panel>
-
-    <Section title="Your week at a glance" />
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-      <Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions · last 7 days" value={`${snapshot.sessionsThisWeek}`} />
-      <Metric icon={<Activity size={16} color={R.green} />} label="Sets · last 7 days" value={`${snapshot.setsThisWeek}`} tone={R.green} />
-      <Metric icon={<CalendarDays size={16} color={R.gold} />} label="Training days · last 7" value={`${snapshot.trainingDaysThisWeek}`} tone={R.gold} />
-    </View>
-
-    <Section title="Pick up where you left off" />
-    <View style={{ gap: 8 }}>
-      <ActionRow icon={<Trophy color={R.gold} size={22} />} title="Your rank profile" detail="See your own logged benchmarks and rank status" onPress={() => router.push("/(tabs)/ranks")} accent={R.gold} />
-      <ActionRow icon={<Apple color={R.green} size={22} />} title="Nutrition" detail="Food and water entries saved on this device" onPress={() => router.push("/(tabs)/nutrition")} accent={R.green} />
-      <ActionRow icon={<UserRound color={R.brandRed} size={22} />} title="Profile & backup" detail="Edit your profile and manage optional account backup" onPress={() => router.push("/(tabs)/profile")} accent={R.brandRed} />
-    </View>
-
-    <Section title="Recent workouts" action="Open Workout" onAction={() => router.push("/(tabs)/workout")} />
-    {snapshot.recentSessions.length ? snapshot.recentSessions.map(({ session, setCount }) => <Panel key={session.id || session.completedAt} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: R.blueDark, alignItems: "center", justifyContent: "center" }}><Dumbbell size={19} color={R.blue} /></View>
-      <View style={{ flex: 1, gap: 2 }}><Heading size={15}>{session.name || "Workout"}</Heading><Copy>{formatTrainingDate(session.completedAt)} · {session.logs?.length || 0} movements · {setCount} sets</Copy></View>
-    </Panel>) : <EmptyState title="Your training history starts here" body="Finish a workout and your real sessions and sets will appear on this home page." action="Start a workout" onAction={begin} />}
-
-    <Section title="Your training memory" />
-    <TrainingCalendar sessions={data.sessions} />
-    <WeeklyMovementMap sessions={data.sessions} />
-    <Copy style={{ textAlign: "center", fontSize: 11 }}>A product of VitaFlex · built around your real training record.</Copy>
-  </Screen>;
-}
-
 const RANK_SECTIONS = ["Your Rank", "Bodygraph", "Leagues", "Gallery", "Calculator", "Analysis"];
-const DISCIPLINES = [
+export const DISCIPLINES = [
   { id: "squat", name: "Squat", exercises: ["Squat", "Back Squat", "Front Squat"] },
   { id: "bench", name: "Bench Press", exercises: ["Bench Press", "Barbell Bench Press"] },
   { id: "deadlift", name: "Deadlift", exercises: ["Deadlift", "Conventional Deadlift"] },
@@ -565,7 +522,7 @@ export function ProfileScreen() {
     </View>
     <Panel style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Activity size={18} color={R.blue} /><Heading size={16}>A useful next step</Heading></View>
-      {data.plan ? <Copy>Your plan “{data.plan.name}” is ready. Open Workout to start it or adjust your routine.</Copy> : data.routines.length > 0 ? <Copy>You have {data.routines.length} routine{data.routines.length === 1 ? "" : "s"} available. Choose one or create a plan from the Workout tab.</Copy> : <Copy>Start an empty workout or choose a starter routine. Your completed sessions will build your private history here.</Copy>}
+      {data.plan ? <Copy>Your plan “{data.plan.name}” is ready. Open Workout to start it or adjust your routine.</Copy> : data.routines.length > 0 ? <Copy>You have {data.routines.length} routine{data.routines.length === 1 ? "" : "s"} available. Choose one or create a plan from the Train tab.</Copy> : <Copy>Start an empty workout or choose a starter routine. Your completed sessions will build your private history here.</Copy>}
       {snapshot.latestSession ? <Copy>Most recent: {snapshot.latestSession.name || "Workout"} · {formatTrainingDate(snapshot.latestSession.completedAt)} · {snapshot.recentSessions[0]?.setCount || 0} logged sets.</Copy> : <Copy>No completed workout is saved yet.</Copy>}
       <Button compact label={data.plan ? "Open your workout plan" : "Open Workout"} onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} />
     </Panel>
@@ -619,7 +576,7 @@ export function SessionScreen() {
     finally { setSaving(false); }
   };
   const cancel = () => { cancelWorkout(); router.back(); };
-  if (!active) return <Screen><Intro eyebrow="Workout" title="No workout in progress" /><EmptyState title="Start a workout first" body="Choose an empty session or routine from the Workout tab." action="Back to Workout" onAction={() => router.replace("/(tabs)/workout")} /></Screen>;
+  if (!active) return <Screen><Intro eyebrow="Workout" title="No workout in progress" /><EmptyState title="Start a workout first" body="Choose an empty session or routine from the Train tab." action="Back to Train" onAction={() => router.replace("/(tabs)/workout")} /></Screen>;
   const updateSet = (exerciseIndex: number, setIndex: number, patch: Partial<SetLog["sets"][number]>) => setLogs((current) => current.map((log, i) => i === exerciseIndex ? { ...log, sets: log.sets.map((set, j) => j === setIndex ? { ...set, ...patch } : set) } : log));
   const addSet = (exerciseIndex: number) => {
     if (loggedSets >= 100 || logs[exerciseIndex].sets.length >= 20) { setError("A workout supports up to 100 total sets and 20 sets per movement."); return; }
