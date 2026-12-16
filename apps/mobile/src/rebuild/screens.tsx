@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag } from "./ui";
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater } from "./model.js";
@@ -147,6 +147,14 @@ function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => v
     </View>
     {isRestDay ? <Panel style={{ gap: 8 }}><Tag tone="gold">DAY 7 · REST</Tag><Heading size={18}>Rest and recover</Heading><Copy>The supplied split designates Day 7 as the rest day before starting the next cycle.</Copy></Panel> : day ? <>
       <Panel style={{ gap: 5 }}><Tag tone="blue">DAY {day.number} · {day.title.toUpperCase()}</Tag><Heading size={18}>{day.focus}</Heading><Copy>{day.exercises.length} movements · {day.exercises.reduce((sum, exercise) => sum + exercise.targets.length, 0)} prescribed sets</Copy></Panel>
+      {day.title === "Push" || day.title === "Legs" ? (
+        <Image
+          source={day.title === "Push" ? cardPushChest : cardLegsCore}
+          resizeMode="contain"
+          accessibilityLabel={`Illustrative ${day.title} day cover artwork — example figures are design samples, not your data`}
+          style={{ width: "64%", aspectRatio: 1, alignSelf: "center", borderRadius: 14, borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2 }}
+        />
+      ) : null}
       {day.exercises.map((exercise) => <Panel key={exercise.name} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><ExerciseArt name={exercise.name} size={38} /><View style={{ flex: 1, gap: 3 }}><Heading size={15}>{exercise.name}</Heading><Copy>{formatPrescription(exercise.targets)} reps</Copy>{exercise.note ? <Text style={{ color: R.dim, fontSize: 11 }}>{exercise.note}</Text> : null}</View></Panel>)}
       <Button label={`Start Day ${day.number} workout`} onPress={() => { if (routine) onStart(routine); }} icon={<Dumbbell size={17} color={R.buttonText} />} />
     </> : null}
@@ -229,7 +237,10 @@ function rankName(id: string | null) {
 }
 export function RanksScreen() {
   const { data } = useAppData();
-  const [view, setView] = useState("Your Rank");
+  // Deep links (Home blueprint card, Explore rows) can open a specific segment: ?view=Bodygraph|Calculator|Analysis.
+  const params = useLocalSearchParams<{ view?: string }>();
+  const initialView = ["Bodygraph", "Calculator", "Analysis"].includes(String(params.view)) ? String(params.view) : "Your Rank";
+  const [view, setView] = useState(initialView);
   const [bodyView, setBodyView] = useState<BodyView>("f");
   const [selectedMuscle, setSelectedMuscle] = useState<MuscleRegion | null>(null);
   const [load, setLoad] = useState("");

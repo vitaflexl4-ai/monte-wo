@@ -19,6 +19,9 @@ import { DISCIPLINES, Metric, formatTrainingDate, rankArtwork, timeOfDayGreeting
 import { request as requestMobileApi, restoreSession } from "../api";
 import rankCatalog from "../generated/ranks.json";
 
+// Owner-generated blueprint artwork for the Home preview card (illustrative — links to Bodygraph).
+const rankBlueprint = require("../../assets/generated/rank-blueprint.webp");
+
 type RankPick = { discipline: string; rankId: string } | null;
 
 const RANKS = rankCatalog as Array<{ id: string; name: string; ordinal: number }>;
@@ -201,6 +204,14 @@ export function HomeScreen() {
           );
         })}
         <Copy style={{ fontSize: 11 }}>Verified, pending and draft states stay separate. Nothing here is guessed from incomplete data.</Copy>
+      </Panel>
+
+      {/* Body blueprint preview — illustrative artwork only; the interactive guide lives in Bodygraph. */}
+      <Section title="Body blueprint" action="Open" onAction={() => router.push({ pathname: "/(tabs)/ranks", params: { view: "Bodygraph" } })} />
+      <Panel style={{ gap: 8 }}>
+        <Image source={rankBlueprint} resizeMode="cover" accessibilityLabel="Illustrative body blueprint preview — open the Bodygraph for the interactive muscle guide" style={{ width: "100%", aspectRatio: 2388 / 1668, borderRadius: 12, borderWidth: 1, borderColor: R.line }} />
+        <Copy style={{ fontSize: 11 }}>Illustrative overview of muscle regions and tiers — example figures in the artwork are not your data. The Bodygraph has the interactive guide.</Copy>
+        <Button compact variant="outline" label="Open body blueprint" onPress={() => router.push({ pathname: "/(tabs)/ranks", params: { view: "Bodygraph" } })} icon={<Activity size={14} color={R.text} />} />
       </Panel>
 
       {/* C — performance snapshot from actual stored records. */}

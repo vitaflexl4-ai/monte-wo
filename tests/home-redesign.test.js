@@ -79,3 +79,24 @@ test('deep links: explore joins the app-shell rewrites and the nutrition proxy s
   assert.ok(vercel.rewrites.some((rule) => rule.source === '/api/nutrition/foods' && rule.destination.startsWith('https://')), 'USDA search proxies to Cloudflare');
   assert.ok(vercel.rewrites.some((rule) => rule.source === '/api/nutrition/estimate'), 'meal estimate proxies to Cloudflare');
 });
+
+test('menu hub: Explore lists ranks, nutrition and friends as rows', () => {
+  const explore = read('apps/mobile/src/rebuild/explore.tsx');
+  assert.ok(explore.includes('router.push("/(tabs)/ranks")'), 'ranks row');
+  assert.ok(explore.includes('router.push("/(tabs)/nutrition")'), 'nutrition row');
+  assert.ok(explore.includes('router.push("/(tabs)/friends")'), 'friends row');
+  assert.ok(explore.includes('title="Food & water log"'), 'food log entry labelled');
+  assert.ok(explore.includes('Section title="Your tools"'), 'tools section');
+  assert.doesNotMatch(explore, /mock|placeholder|sample athlete|is following you/i, 'no simulated social data');
+});
+
+test('art placement: Home blueprint preview and workout day covers', () => {
+  const home = read('apps/mobile/src/rebuild/home.tsx');
+  assert.ok(home.includes('require("../../assets/generated/rank-blueprint.webp")'), 'blueprint artwork required on Home');
+  assert.ok(home.includes('title="Body blueprint"'), 'preview section labelled');
+  assert.ok(home.includes('params: { view: "Bodygraph" }'), 'preview deep-links to the Bodygraph segment');
+  const screens = read('apps/mobile/src/rebuild/screens.tsx');
+  assert.ok(screens.includes('day.title === "Push" || day.title === "Legs"'), 'day cover condition');
+  assert.ok(screens.includes('day.title === "Push" ? cardPushChest : cardLegsCore'), 'cover maps to the right card');
+  assert.ok(screens.includes('includes(String(params.view))'), 'ranks ?view whitelist');
+});

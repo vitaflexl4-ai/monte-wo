@@ -4,7 +4,7 @@
 import React from "react";
 import { Image, View, Text } from "react-native";
 import { useRouter } from "expo-router";
-import { BarChart3, Trophy, UsersRound } from "lucide-react-native";
+import { Apple, BarChart3, Trophy, UsersRound } from "lucide-react-native";
 import { ActionRow, Button, Copy, EmptyState, Intro, Panel, R, Screen, Section, Tag } from "./ui";
 import { rankArtwork } from "./screens";
 import rankCatalog from "../generated/ranks.json";
@@ -57,20 +57,29 @@ export function ExploreScreen() {
         body="Competitions will list here once they are real, scheduled and approved. Nothing is simulated."
       />
 
-      <Section title="Community" action="Open Friends" onAction={() => router.push("/(tabs)/friends")} />
-      <ActionRow
-        icon={<UsersRound color={R.brandRed} size={22} />}
-        title="Friends & community"
-        detail="Requests, visibility and controls arrive with the account service — no fake feeds"
-        onPress={() => router.push("/(tabs)/friends")}
-        accent={R.brandRed}
-      />
+      {/* Menu hub: every destination that left the tab bar to save space lives here.
+          Any future feature that would crowd the four primary tabs gets a row in this section. */}
+      <Section title="Your tools" />
       <ActionRow
         icon={<Trophy color={R.gold} size={22} />}
         title="Your rank profile"
         detail="Discipline ranks, provisional vs verified status, and personal standards"
         onPress={() => router.push("/(tabs)/ranks")}
         accent={R.gold}
+      />
+      <ActionRow
+        icon={<Apple color={R.green} size={22} />}
+        title="Food & water log"
+        detail="Food search, meals and water — records saved on this device"
+        onPress={() => router.push("/(tabs)/nutrition")}
+        accent={R.green}
+      />
+      <ActionRow
+        icon={<UsersRound color={R.brandRed} size={22} />}
+        title="Friends & community"
+        detail="Requests, visibility and controls arrive with the account service — no fake feeds"
+        onPress={() => router.push("/(tabs)/friends")}
+        accent={R.brandRed}
       />
       <ActionRow
         icon={<BarChart3 color={R.blue} size={22} />}
