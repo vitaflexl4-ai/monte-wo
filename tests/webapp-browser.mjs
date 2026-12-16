@@ -1,7 +1,8 @@
 // MONTE WO web app (public/app/web/ — the Expo/React Native app exported for the browser): does it actually
 // run? Serves public/ from a throwaway static server, loads /app/web/ in Playwright Chromium on a phone-sized
-// and a desktop viewport, exercises the local-first Workout screen and six tabs, checks the manifest, waits
-// for the service worker and reloads OFFLINE. No backend is running: account backup must remain device-only.
+// and a desktop viewport, opens on the athlete-first Home and walks the four primary tabs, checks the
+// manifest, waits for the service worker and reloads OFFLINE. No backend is running: account backup must
+// remain device-only.
 // Needs a Playwright Chromium (`npx playwright install chromium`); CI runs it, the sandbox may not have it.
 // Failures are also emitted as GitHub `::error` annotations because job logs are not always reachable.
 import {chromium} from '@playwright/test';
@@ -35,7 +36,7 @@ const settle=()=>new Promise(r=>setTimeout(r,400));
 const withTimeout=(promise,ms,what)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(what+' timed out after '+ms+'ms')),ms))]);
 const annotate=(title,text)=>console.log(`::error title=${title}::${String(text).replace(/\r?\n/g,' ').slice(0,900)}`);
 try{
- // 1. Phone-sized: the real rebuild app opens directly to the local Workout screen, with no onboarding gate.
+ // 1. Phone-sized: the real rebuild app opens directly on the athlete Home, with no onboarding gate.
  step='mobile: load';
  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
  const page=await mobile.newPage();watch(page);
@@ -44,13 +45,14 @@ try{
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
  await page.waitForFunction(()=>!document.getElementById('mw-splash'),null,{timeout:10000});
  assert.match(await page.title(),/MONTE WO|Monte Wo|Workout/i);
- step='mobile: workout screen';
- await page.getByText('Planned Workout',{exact:true}).waitFor({timeout:20000});
- const tabs=['Workout','Home','Ranks','Nutrition','Friends','Profile'];
+ step='mobile: athlete home screen';
+ await page.getByText('YOUR CLIMB',{exact:true}).waitFor({timeout:20000});
+ await page.getByRole('button',{name:/START TRAINING/}).waitFor({timeout:10000});
+ const tabs=['Home','Train','Explore','Profile'];
  const tabOf=name=>page.getByRole('tab',{name:new RegExp('^'+name)});
  for(const tab of tabs)await tabOf(tab).waitFor({timeout:20000});
- assert.equal(await tabOf('Workout').getAttribute('aria-selected'),'true','Workout is the initial tab');
- await page.screenshot({path:shot('workout')});
+ assert.equal(await tabOf('Home').getAttribute('aria-selected'),'true','Home is the initial tab');
+ await page.screenshot({path:shot('home')});
  // 2. Walk every real tab in the rebuilt app; Profile must honestly stay device-only without a backend.
  for(const tab of tabs.slice(1)){step='mobile: tab '+tab;await tabOf(tab).click();await settle();
   assert.equal(await tabOf(tab).getAttribute('aria-selected'),'true',tab+' tab becomes selected');}
@@ -84,8 +86,10 @@ try{
  await mobile.setOffline(true);
  const offline=await page.goto(APP,{waitUntil:'load'});assert.ok(offline&&offline.status()===200,'offline navigation served by the app worker');
  await page.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- // After the local-first app has loaded once, an offline reload must still show a working Workout screen,
- // not strand the user at the splash or a blank browser page.
+ // After the local-first app has loaded once, an offline reload must still open on a working athlete Home
+ // and reach the Train screen — never strand the user at the splash or a blank browser page.
+ await page.getByText('YOUR CLIMB',{exact:true}).waitFor({timeout:25000});
+ await tabOf('Train').click();
  await page.getByText('Planned Workout',{exact:true}).waitFor({timeout:25000});
  await page.getByRole('button',{name:/Start Empty Workout/}).waitFor({timeout:10000});
  await page.screenshot({path:shot('offline')});
@@ -97,7 +101,7 @@ try{
  const wide=await desktop.newPage();watch(wide);
  assert.equal((await wide.goto(APP,{waitUntil:'load'})).status(),200);
  await wide.waitForFunction(()=>document.getElementById('root')?.childElementCount>0,null,{timeout:45000});
- await wide.getByText('Planned Workout',{exact:true}).waitFor({timeout:20000});
+ await wide.getByText('YOUR CLIMB',{exact:true}).waitFor({timeout:20000});
  await wide.getByRole('tab',{name:/^Profile/}).waitFor({timeout:20000});
  await wide.screenshot({path:shot('desktop')});
  await desktop.close();
@@ -105,7 +109,7 @@ try{
  step='defects';
  const defects=problems.filter(p=>!/\/api\/|net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(p));
  assert.deepEqual(defects,[],'no page errors, console errors or broken same-origin files');
- console.log('Web app browser smoke test passed: local Workout screen + six tabs, device-only Profile, manifest + icons, worker scope '+scope+', offline reload, desktop. Screenshots in test-results/webapp-*.png');
+ console.log('Web app browser smoke test passed: athlete Home + four tabs, device-only Profile, manifest + icons, worker scope '+scope+', offline reload, desktop. Screenshots in test-results/webapp-*.png');
 }catch(error){
  annotate('web app browser test failed at step: '+step,error && error.message || error);
  if(problems.length)annotate('web app browser test — page problems',problems.slice(0,12).join(' | '));

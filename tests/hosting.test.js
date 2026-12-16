@@ -21,7 +21,7 @@ test('vercel: serves the committed public/ directory and opens the mobile app at
 
 test('vercel: Expo Router deep links reload through the static app shell', () => {
   const rewrites = new Map(vercel.rewrites.map((rule) => [rule.source, rule.destination]));
-  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session']) {
+  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session', 'explore']) {
     assert.equal(rewrites.get(`/app/web/${route}`), '/app/web/');
     assert.equal(rewrites.get(`/app/web/${route}/`), '/app/web/');
   }
@@ -41,7 +41,7 @@ test('vercel: public nutrition endpoints proxy same-origin to Cloudflare without
 
 test('cloudflare Pages: known Expo Router paths rewrite to the app shell without a broad asset catch-all', () => {
   const redirects = read('public/_redirects').split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
-  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session']) {
+  for (const route of ['workout', 'ranks', 'nutrition', 'friends', 'profile', 'session', 'explore']) {
     assert.ok(redirects.includes(`/app/web/${route} /app/web/ 200`), `${route} deep link must reload through the Expo shell`);
     assert.ok(redirects.includes(`/app/web/${route}/ /app/web/ 200`), `${route}/ must reload through the same shell after Pages normalizes the URL`);
   }

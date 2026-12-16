@@ -12,3 +12,5 @@
 /app/web/profile/ /app/web/ 200
 /app/web/session /app/web/ 200
 /app/web/session/ /app/web/ 200
+/app/web/explore /app/web/ 200
+/app/web/explore/ /app/web/ 200
