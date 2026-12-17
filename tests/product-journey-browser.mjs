@@ -99,7 +99,9 @@ try {
   await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 20000 });
   await tab(page, 'Analysis').click();
   await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
-  await page.getByText('Empty Workout', { exact: true }).waitFor({ timeout: 10000 });
+  // Covered tab screens stay mounted under the ranks route, so the finished session can
+  // appear on more than one screen — target the newest (ranks) copy, as elsewhere above.
+  await page.getByText('Empty Workout', { exact: true }).last().waitFor({ timeout: 10000 });
 
   step = 'installability: standalone manifest with resolvable icons';
   const manifest = await page.request.get(APP + 'manifest.webmanifest');
