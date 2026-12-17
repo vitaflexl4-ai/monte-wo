@@ -362,3 +362,25 @@ test('one-tap swap offers same-pattern substitutes and carries logged sets over'
   const layout = fs.readFileSync(path.join(root, 'src/app/(tabs)/_layout.tsx'), 'utf8');
   assert.match(layout, /if \(!active\) startWorkout\(\)/);
 });
+
+test('signup onboarding: confirmation step, make-it-yours, and an explicit first backup', () => {
+  const state = fs.readFileSync(path.join(root, 'src/rebuild/state.tsx'), 'utf8');
+  assert.match(state, /createAccount: \(email: string, password: string\) => Promise<\{ confirmationRequired: boolean \}>/);
+  assert.match(state, /return \{ confirmationRequired: true \}/);
+  assert.match(state, /Open the confirmation email first, then sign in\./);
+  const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
+  assert.match(screens, /CONFIRM YOUR EMAIL/);
+  assert.match(screens, /I've confirmed — sign in/);
+  assert.match(screens, /Make it yours/);
+  assert.match(screens, /Your first backup/);
+  assert.match(screens, /Nothing uploads until you choose — not even now/);
+  assert.match(screens, /onboardingStore\.seen\(\)/);
+  assert.match(screens, /finishOnboarding\(true\)/);
+  const store = fs.readFileSync(path.join(root, 'src/session-store.ts'), 'utf8');
+  assert.match(store, /montewo\.onboarding\.v1/);
+  assert.match(store, /never part of AppData and never synced/);
+  // Onboarding never uploads on its own: syncAccountData runs only from the two explicit
+  // buttons (profile Sync row and the "Back up now" choice), never from an effect.
+  const syncCalls = screens.match(/\bsyncAccountData\b/g) || [];
+  assert.equal(syncCalls.length, 3);
+});

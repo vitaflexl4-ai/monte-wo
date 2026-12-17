@@ -95,3 +95,16 @@ export const syncQueueStore = {
     return next;
   },
 };
+
+/** One-time signup onboarding flag — device-local, never part of AppData and never synced. */
+const ONBOARDING_KEY = "montewo.onboarding.v1";
+
+export const onboardingStore = {
+  async seen(): Promise<boolean> {
+    try { return (await readText(ONBOARDING_KEY)) === "1"; } catch { return false; }
+  },
+  async markSeen(): Promise<void> {
+    // Non-critical: if storage refuses, the flow may show again rather than lose anything.
+    try { await writeText(ONBOARDING_KEY, "1"); } catch { /* nothing to recover */ }
+  },
+};

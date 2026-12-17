@@ -113,7 +113,7 @@ type ContextValue = {
   accountStatus: string;
   accountBusy: boolean;
   offline: boolean;
-  createAccount: (email: string, password: string) => Promise<void>;
+  createAccount: (email: string, password: string) => Promise<{ confirmationRequired: boolean }>;
   signInToAccount: (email: string, password: string) => Promise<void>;
   signOutOfAccount: () => Promise<void>;
   syncAccountData: () => Promise<SyncSummary>;
@@ -452,7 +452,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     });
   }
 
-  async function createAccount(email: string, password: string): Promise<void> {
+  async function createAccount(email: string, password: string): Promise<{ confirmationRequired: boolean }> {
     const config = supabaseConfigRef.current;
     if (!config) throw new Error("Account backup is not configured. Your local records are unchanged.");
     if (!config.signUpEnabled) throw new Error("New account creation is currently disabled. Sign in with an existing account or contact the MONTE WO team.");
@@ -462,13 +462,14 @@ export function AppProvider({ children }: PropsWithChildren) {
       if (!result.session) {
         setAccountEmail(null);
         setAccountStatus("Check your email to confirm the account, then sign in here. Nothing has been uploaded.");
-        return;
+        return { confirmationRequired: true };
       }
       const user = await getAuthUser(config, result.session.access_token, boundedFetch);
       await writeStoredAuthSession(result.session);
       authSessionRef.current = result.session;
       setAccountEmail(user.email);
       setAccountStatus("Account created and signed in. Local data stays here until you choose Sync.");
+      return { confirmationRequired: false };
     } catch (error) {
       const message = error instanceof Error ? error.message : "Account could not be created.";
       setAccountStatus(message);
@@ -488,9 +489,11 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAccountEmail(user.email);
       setAccountStatus("Signed in. Nothing uploads until you choose Sync.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Sign-in failed.";
+      const raw = error instanceof Error ? error.message : "Sign-in failed.";
+      // The confirmation path is a step, not a failure: say what to do next instead of the raw auth error.
+      const message = /email/i.test(raw) && /confirm/i.test(raw) ? "Open the confirmation email first, then sign in." : raw;
       setAccountStatus(message);
-      throw error;
+      throw error instanceof Error ? new Error(message) : error;
     } finally { setAccountBusy(false); }
   }
 

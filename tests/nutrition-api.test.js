@@ -10,7 +10,7 @@ test('USDA food search validates queries and keeps its API key server-side', asy
   let upstreamUrl;
   globalThis.fetch = async (url, options) => {
     upstreamUrl = new URL(url);
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'follow');
     return new Response(JSON.stringify({ foods: [{ fdcId: 123, description: 'Brown rice', foodNutrients: [] }] }), { status: 200 });
   };
   const missingKey = await handleNutrition({ request: request('/api/nutrition/foods?q=rice'), env: {} });
@@ -81,6 +81,18 @@ test('USDA search failures name the upstream cause, log diagnostics, and never l
   const failed = await search();
   assert.equal(failed.status, 502);
   assert.equal((await failed.json()).error, 'usda-search-unavailable');
+
+  // A network-level failure on the first attempt is retried once inside the same budget.
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls === 1) throw new TypeError('fetch failed');
+    return new Response(JSON.stringify({ foods: [{ fdcId: 7, description: 'Rolled oats', foodNutrients: [] }] }), { status: 200 });
+  };
+  const retried = await search();
+  assert.equal(calls, 2, 'the search retries exactly once after a network-level failure');
+  assert.equal(retried.status, 200);
+  assert.equal((await retried.json()).foods[0].description, 'Rolled oats');
 
   const allLogs = logged.join('\n');
   assert.match(allLogs, /status=429 ratelimit_remaining=0/);

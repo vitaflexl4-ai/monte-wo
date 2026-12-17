@@ -42,8 +42,20 @@ async function searchUsdaFoods(request, env) {
   // Failures log the upstream status and rate-limit headers — never the key or the full
   // URL — so Cloudflare's Logs tab shows exactly why a search failed instead of a flat 502.
   const logFailure = (detail) => console.error(`[nutrition] USDA search failed ${detail} ms=${Date.now() - startedAt}`);
+  const attempt = () => fetch(endpoint, { method: "GET", headers: { Accept: "application/json" }, redirect: "follow", signal: controller.signal });
   try {
-    const upstream = await fetch(endpoint, { method: "GET", headers: { Accept: "application/json" }, redirect: "error", signal: controller.signal });
+    let upstream;
+    try {
+      upstream = await attempt();
+    } catch (firstError) {
+      // Network-level failure opening the connection (DNS/TCP/TLS reset, or a redirect the
+      // old strict mode refused to follow): log it, pause briefly, and try once more inside
+      // the same 8-second budget before giving up.
+      if (controller.signal.aborted) throw firstError;
+      logFailure(`attempt=1 error=${String(firstError?.name || "Error")} cause=${String(firstError?.cause?.code || "none")}`);
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      upstream = await attempt();
+    }
     if (!upstream.ok) {
       const status = upstream.status;
       const remaining = upstream.headers.get("X-RateLimit-Remaining");
