@@ -7,6 +7,7 @@ import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgre
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
+import { onboardingStore } from "../session-store";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
 import { nutritionApiBase } from "./nutrition-api-base";
@@ -533,6 +534,10 @@ export function ProfileScreen() {
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"sign-in" | "create">("sign-in");
   const [message, setMessage] = useState("");
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [onboardName, setOnboardName] = useState(data.displayName);
+  const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
+  const [onboardingStep, setOnboardingStep] = useState<1 | 2 | null>(null);
   const snapshot = summarizeTrainingSnapshot(data.sessions);
   const progress = summarizeExerciseProgress(data.sessions);
   const today = localDateKey() || "";
@@ -543,6 +548,16 @@ export function ProfileScreen() {
   const initials = data.displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
 
   useEffect(() => { setName(data.displayName); }, [data.displayName]);
+
+  // Short onboarding for new accounts: opens once after the first sign-in (flag is
+  // device-local via session-store; a failed flag read simply lets it show again).
+  useEffect(() => { void onboardingStore.seen().then(setOnboardingSeen); }, []);
+  useEffect(() => {
+    if (onboardingSeen === false && accountReady && accountEmail && onboardingStep === null) {
+      setOnboardName(data.displayName);
+      setOnboardingStep(1);
+    }
+  }, [onboardingSeen, accountReady, accountEmail, onboardingStep, data.displayName]);
 
   const saveName = async () => { try { await updateName(name); setMessage("Name saved on this device."); } catch (e) { setMessage(e instanceof Error ? e.message : "Name could not be saved."); } };
   const runAccountAction = async (action: () => Promise<unknown>) => {
@@ -580,6 +595,17 @@ export function ProfileScreen() {
     setMessage("");
     try { await updateAvatar(null); setMessage("Profile picture removed."); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Profile picture could not be removed."); }
+  };
+  const finishOnboarding = async (backup: boolean) => {
+    if (backup) {
+      setMessage("");
+      try { await syncAccountData(); }
+      catch (e) { setMessage(isNetworkError(e) ? "No internet connection — try again when you reconnect." : e instanceof Error ? e.message : "Sync could not finish."); return; }
+    }
+    await onboardingStore.markSeen();
+    setOnboardingSeen(true);
+    setOnboardingStep(null);
+    setMessage(backup ? "Backup complete. You're all set." : "You're all set. Nothing uploads until you choose Sync.");
   };
   return <Screen>
     <Intro eyebrow="Profile · A product of VitaFlex" title={`Your profile, ${firstName}.`} detail="A clear view of your training, food logs, and private account controls—grounded in what you have actually saved." />
@@ -636,13 +662,32 @@ export function ProfileScreen() {
       <Heading size={17}>Optional cloud backup</Heading>
       <Copy>MONTE WO stays local-first. Signing in does not upload anything; tap Sync when you choose to back up or merge your records.</Copy>
       {offline ? <Copy>You're offline — your records stay on this device. Sync and account checks resume when you reconnect.</Copy> : null}
-      {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /><Button label="Delete account" variant="danger" onPress={confirmAccountDelete} disabled={accountBusy} /></> : accountAvailable ? <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(() => authMode === "sign-in" ? signInToAccount(email, password) : createAccount(email, password))} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></> : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
+      {accountEmail ? <><Tag tone="green">SIGNED IN</Tag><Copy>{accountEmail}</Copy><Copy>{accountStatus}</Copy><Button label={accountBusy ? "Syncing…" : "Sync workouts and food entries"} onPress={() => void runAccountAction(syncAccountData)} disabled={accountBusy || !storageWritable} /><Copy>Sync merges missing records by ID. If the same ID has different data, neither copy is overwritten. Local deletes do not delete the cloud copy.</Copy><Button label="Sign out" variant="outline" onPress={() => void runAccountAction(signOutOfAccount)} disabled={accountBusy} /><Button label="Delete cloud backup" variant="danger" onPress={confirmCloudDelete} disabled={accountBusy} /><Button label="Delete account" variant="danger" onPress={confirmAccountDelete} disabled={accountBusy} /></> : accountAvailable ? (confirmPending ? <><Tag tone="gold">CONFIRM YOUR EMAIL</Tag><Heading size={16} style={{ marginTop: 6 }}>Confirm your email</Heading><Copy>We sent a confirmation link to {email}. Open it on this device, then come back here.</Copy><Copy>Nothing has been uploaded — your records stay on this device until you choose Sync.</Copy><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label="I've confirmed — sign in" onPress={() => { setConfirmPending(false); setAuthMode("sign-in"); setMessage("Sign in with your email and password."); }} /><Button label="Use a different email" variant="outline" onPress={() => { setConfirmPending(false); setEmail(""); setMessage(""); }} /></View><Copy>{accountStatus}</Copy></> : <><Field label="Email" value={email} onChange={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none" maxLength={254} /><Field label="Password" value={password} onChange={setPassword} placeholder="At least 8 characters" autoCapitalize="none" secureTextEntry maxLength={128} /><View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button label={accountBusy ? "Please wait…" : authMode === "sign-in" ? "Sign in" : "Create account"} onPress={() => void runAccountAction(async () => { if (authMode === "sign-in") await signInToAccount(email, password); else { const created = await createAccount(email, password); if (created.confirmationRequired) setConfirmPending(true); }})} disabled={accountBusy || !email.trim() || !password} />{accountSignUpEnabled ? <Button label={authMode === "sign-in" ? "Create account" : "I already have an account"} variant="outline" onPress={() => { setAuthMode(authMode === "sign-in" ? "create" : "sign-in"); setConfirmPending(false); setMessage(""); }} disabled={accountBusy} /> : null}</View><Copy>{accountStatus}</Copy><Copy>Only your completed workouts and nutrition entries are included. Routines, plans, water logs and display name stay on this device. {accountSignUpEnabled ? "Email confirmation may be required." : "New account creation is currently disabled; sign in with an existing account."}</Copy></>) : <><Tag tone="muted">DEVICE ONLY</Tag><Copy>{accountReady ? accountStatus : "Checking optional account configuration…"}</Copy></>}
       <Copy style={{ fontSize: 11 }}>Account data is private to your signed-in account. Signing out keeps the cloud copy; deleting the cloud backup keeps your local records.</Copy>
     </Panel>
 
     <Panel><Heading size={17}>Your data</Heading><Copy>{data.sessions.length} workout session{data.sessions.length === 1 ? "" : "s"} · {data.meals.length} food entr{data.meals.length === 1 ? "y" : "ies"} · {data.waterEntries.length} water entr{data.waterEntries.length === 1 ? "y" : "ies"} · {data.routines.length} routine{data.routines.length === 1 ? "" : "s"}</Copy><Copy>{storageStatus}</Copy><Copy>Food search shares queries with the listed food providers. Meal descriptions are not uploaded for AI estimates while that service is unconfigured.</Copy></Panel>
     <Panel><Tag tone="gold">STRENGTH INDEX RULES</Tag><Copy>Four independent disciplines. Draft standards are not official, and no rank is awarded from routine completion, streaks, or activity points. Logged workout estimates stay separate from verified D1 results.</Copy></Panel>
     <Copy style={{ textAlign: "center", fontSize: 11 }}>A product of VitaFlex · MONTE WO · native and web app</Copy>
+    <SimpleModal visible={onboardingStep === 1} title="Make it yours" onClose={() => void finishOnboarding(false)}>
+      <View style={{ gap: 10, marginTop: 12 }}>
+        <Copy>This name and picture stay on this device — sync never uploads them.</Copy>
+        <Field label="Display name" value={onboardName} onChange={setOnboardName} placeholder="Your name" maxLength={48} />
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <Button compact variant="outline" label={data.avatar ? "Change profile picture" : "Add profile picture"} onPress={() => void pickAvatar()} />
+          {data.avatar ? <Button compact variant="outline" label="Remove picture" onPress={() => void removeAvatar()} /> : null}
+        </View>
+        <Button label="Continue" onPress={() => void (async () => { try { await updateName(onboardName); setOnboardingStep(2); } catch (e) { setMessage(e instanceof Error ? e.message : "Name could not be saved."); } })()} disabled={!onboardName.trim() || !storageWritable} />
+      </View>
+    </SimpleModal>
+    <SimpleModal visible={onboardingStep === 2} title="Your first backup" onClose={() => void finishOnboarding(false)}>
+      <View style={{ gap: 10, marginTop: 12 }}>
+        <Copy>Your workouts and food entries can stay only on this device, or keep a private copy in your account. Nothing uploads until you choose — not even now.</Copy>
+        <Button label={accountBusy ? "Backing up…" : "Back up now"} onPress={() => void finishOnboarding(true)} disabled={accountBusy || !storageWritable} />
+        <Button label="Not now" variant="outline" onPress={() => void finishOnboarding(false)} />
+        <Copy style={{ fontSize: 11 }}>You can back up any time with Sync in your profile.</Copy>
+      </View>
+    </SimpleModal>
     {message ? <Text style={{ color: R.muted, textAlign: "center" }}>{message}</Text> : null}
   </Screen>;
 }
