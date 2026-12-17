@@ -92,7 +92,10 @@ try {
   step = 'local workout persists across a full reload';
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  // The browser restored the deep-linked rank route from the URL; the segment state resets to Your Rank.
+  // Reload restores the last tab (Profile was active), so navigate back to the ranks screen
+  // the same way a user would; the segment state resets to Your Rank.
+  await tab(page, 'Home').click();
+  await page.getByRole('button', { name: /View my rank/ }).click();
   await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 20000 });
   await tab(page, 'Analysis').click();
   await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
