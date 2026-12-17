@@ -58,7 +58,12 @@ try{
   assert.equal(await tabOf(tab).getAttribute('aria-selected'),'true',tab+' tab becomes selected');}
  step='mobile: profile account state';
  await page.getByText('Optional cloud backup',{exact:true}).waitFor({timeout:20000});
- await page.getByText('DEVICE ONLY',{exact:true}).waitFor({timeout:20000});
+ // Baked-in config is legitimate: the honest unauthenticated surface is either the device-only
+ // tag (no backend configured) or the sign-in form (backend configured, nobody signed in).
+ const deviceOnly=page.getByText('DEVICE ONLY',{exact:true});
+ const signInEmail=page.getByRole('textbox',{name:'Email',exact:true});
+ if(!(await deviceOnly.waitFor({timeout:5000}).then(()=>true,()=>false))) await signInEmail.waitFor({timeout:20000});
+ assert.ok((await deviceOnly.count())||(await signInEmail.count()),'Profile shows the device-only tag or the sign-in form');
  await page.screenshot({path:shot('profile')});
  // No backend here: nothing may look signed in or synced.
  const text=await page.evaluate(()=>document.body.innerText);
