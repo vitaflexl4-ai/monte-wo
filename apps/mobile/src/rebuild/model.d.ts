@@ -21,3 +21,4 @@ export type ExerciseExposure = { completedAt: string; loadKg: number; reps: numb
 export type ExerciseProgress = { exercise: string; exposures: ExerciseExposure[]; latest: ExerciseExposure; previous: ExerciseExposure | null; changeKg: number | null; trend: "first" | "up" | "down" | "steady" };
 export function summarizeExerciseProgress(sessions: { completedAt: string; logs: { exercise: string; sets: { reps: number; loadKg: number }[] }[] }[]): ExerciseProgress[];
 export function bestLoggedEstimate(sessions: { completedAt: string; logs: { exercise: string; sets: { reps: number; loadKg: number }[] }[] }[], exerciseNames: string[]): { estimateKg: number; loadKg: number; reps: number; completedAt: string } | null;
+export function swapCandidates(catalog: { name: string; group?: string; aliases?: string[] }[], current: string, taken?: string[]): string[] | null;

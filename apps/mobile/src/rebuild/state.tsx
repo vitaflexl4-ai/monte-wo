@@ -36,7 +36,7 @@ export type MovementPrescription = { exercise: string; targets: RepTarget[]; not
 export type Routine = { id: string; name: string; exercises: string[]; source?: "starter" | "custom"; prescriptions?: MovementPrescription[] };
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
-type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[] };
+type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[]; logs?: SetLog[] };
 type AppData = { revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
@@ -124,6 +124,8 @@ type ContextValue = {
   startWorkout: (routine?: Routine) => void;
   cancelWorkout: () => void;
   finishWorkout: (logs: SetLog[]) => Promise<void>;
+  swapExercise: (from: string, to: string) => Promise<void>;
+  updateActiveLogs: (logs: SetLog[]) => void;
   updateName: (name: string) => Promise<void>;
   updateAvatar: (dataUrl: string | null) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -363,9 +365,26 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
   function startWorkout(routine?: Routine) {
     const chosen = routine || { id: "empty", name: "Empty Workout", exercises: [] };
-    setActive({ id: `session-${Crypto.randomUUID()}`, name: chosen.name, exercises: chosen.exercises, prescriptions: chosen.prescriptions });
+    setActive({ id: `session-${Crypto.randomUUID()}`, name: chosen.name, exercises: chosen.exercises, prescriptions: chosen.prescriptions, logs: (chosen.exercises || []).map((exercise) => ({ exercise, sets: [] })) });
   }
   function cancelWorkout() { setActive(null); }
+  /** One-tap swap: rename the movement in the live session; logged sets ride along untouched. */
+  function swapExercise(from: string, to: string): Promise<void> {
+    const next = to.trim();
+    if (!next || next.length > 80) return Promise.reject(new Error("Choose a substitute movement (80 characters max)."));
+    const key = from.trim().toLocaleLowerCase();
+    setActive((current) => (current ? {
+      ...current,
+      exercises: current.exercises.map((name) => (name.toLocaleLowerCase() === key ? next : name)),
+      logs: current.logs?.map((log) => (log.exercise.toLocaleLowerCase() === key ? { ...log, exercise: next } : log)),
+    } : current));
+    return Promise.resolve();
+  }
+  /** Mirrors the session screen's working set log into the live session so a dismissed
+      modal (or remount) resumes with everything already logged instead of an empty list. */
+  function updateActiveLogs(next: SetLog[]) {
+    setActive((current) => (current ? { ...current, logs: next } : current));
+  }
   function finishWorkout(logs: SetLog[]) {
     if (!active) return Promise.reject(new Error("There is no active workout to save."));
     const normalizedLogs = normalizeWorkoutLogs(logs);
@@ -571,7 +590,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
     createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
-    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, updateName, addMeal, removeMeal, addWater,
+    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, addMeal, removeMeal, addWater,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

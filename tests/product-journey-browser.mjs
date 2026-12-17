@@ -77,21 +77,31 @@ try {
   assert.match(progress, /not verified strength or ranks/i);
   assert.doesNotMatch(progress, /Official rank awarded|Verified rank earned|\bXP\b|streak restored/i);
 
-  step = 'Profile reports device-only without a configured backend';
+  step = 'Profile stays unauthenticated (device-only tag or sign-in form)';
   await tab(page, 'Profile').click();
   await page.getByText('Optional cloud backup', { exact: true }).waitFor({ timeout: 10000 });
-  await page.getByText('DEVICE ONLY', { exact: true }).waitFor({ timeout: 15000 });
+  // Baked-in config is legitimate: with no session the honest surface is the sign-in form;
+  // without config it is the device-only tag. Either way nothing may look signed in (asserted below).
+  const deviceOnly = page.getByText('DEVICE ONLY', { exact: true });
+  const signInEmail = page.getByRole('textbox', { name: 'Email', exact: true });
+  if (!(await deviceOnly.waitFor({ timeout: 5000 }).then(() => true, () => false))) await signInEmail.waitFor({ timeout: 20000 });
+  assert.ok((await deviceOnly.count()) || (await signInEmail.count()), 'Profile shows the device-only tag or the sign-in form');
   const profile = await page.evaluate(() => document.body.innerText);
   assert.doesNotMatch(profile, /SIGNED IN|Synced\.|Signed in as/i);
 
   step = 'local workout persists across a full reload';
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => document.getElementById('root')?.childElementCount > 0, null, { timeout: 45000 });
-  // The browser restored the deep-linked rank route from the URL; the segment state resets to Your Rank.
+  // Reload restores the last tab (Profile was active), so navigate back to the ranks screen
+  // the same way a user would; the segment state resets to Your Rank.
+  await tab(page, 'Home').click();
+  await page.getByRole('button', { name: /View my rank/ }).click();
   await page.getByText('Your Discipline Ranks', { exact: true }).waitFor({ timeout: 20000 });
   await tab(page, 'Analysis').click();
   await page.getByText(/Latest top set 100 kg × 5/).first().waitFor({ timeout: 15000 });
-  await page.getByText('Empty Workout', { exact: true }).waitFor({ timeout: 10000 });
+  // Covered tab screens stay mounted under the ranks route, so the finished session can
+  // appear on more than one screen — target the newest (ranks) copy, as elsewhere above.
+  await page.getByText('Empty Workout', { exact: true }).last().waitFor({ timeout: 10000 });
 
   step = 'installability: standalone manifest with resolvable icons';
   const manifest = await page.request.get(APP + 'manifest.webmanifest');

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Activity, Apple, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
+import { Activity, Apple, ArrowLeftRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag } from "./ui";
-import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater } from "./model.js";
+import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater, swapCandidates } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
@@ -55,7 +55,7 @@ function SimpleModal({ visible, title, children, onClose }: React.PropsWithChild
 
 export function WorkoutScreen() {
   const router = useRouter();
-  const { data, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
+  const { data, active, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
   const snapshot = summarizeTrainingSnapshot(data.sessions);
   const [trackerTab, setTrackerTab] = useState("Tracker");
   const [planOpen, setPlanOpen] = useState(false);
@@ -67,7 +67,8 @@ export function WorkoutScreen() {
   const [message, setMessage] = useState("");
   const { width } = useWindowDimensions();
   const cols = width > 940;
-  const begin = (routine?: Routine) => { startWorkout(routine); router.push("/session"); };
+  // An in-progress session is never silently replaced: resume it (cancel first to start another).
+  const begin = (routine?: Routine) => { if (!active) startWorkout(routine); router.push("/session"); };
   const savePlan = async () => {
     try { await createPlan(planName, planRoutineId); setPlanOpen(false); setTrackerTab("My Plan"); setMessage("Plan saved on this device."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not saved."); }
@@ -648,11 +649,15 @@ export function ProfileScreen() {
 
 export function SessionScreen() {
   const router = useRouter();
-  const { active, finishWorkout, cancelWorkout } = useAppData();
-  const [logs, setLogs] = useState<SetLog[]>(() => (active?.exercises || []).map((exercise) => ({ exercise, sets: [] })));
+  const { active, finishWorkout, cancelWorkout, swapExercise, updateActiveLogs } = useAppData();
+  const [logs, setLogs] = useState<SetLog[]>(() => active?.logs ?? (active?.exercises || []).map((exercise) => ({ exercise, sets: [] })));
   const [newExercise, setNewExercise] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [swapIndex, setSwapIndex] = useState<number | null>(null);
+  // Mirror the working log into the live session so a dismissed modal resumes with
+  // everything already logged instead of an empty list. Re-runs only when logs change.
+  useEffect(() => { if (active) updateActiveLogs(logs); }, [logs]);
   const loggedSets = logs.reduce((sum, log) => sum + log.sets.length, 0);
   const finish = async () => {
     setSaving(true); setError("");
@@ -679,6 +684,19 @@ export function SessionScreen() {
     if (logs.some((log) => log.exercise.toLocaleLowerCase() === exercise.toLocaleLowerCase())) { setError("That movement is already in this workout."); return; }
     setLogs((current) => [...current, { exercise, sets: [] }]); setNewExercise(""); setError("");
   };
+  const swapOptions = swapIndex !== null ? swapCandidates(movementCatalog, logs[swapIndex]?.exercise || "", logs.map((log) => log.exercise)) : null;
+  const doSwap = (index: number, next: string) => {
+    const previous = logs[index]?.exercise;
+    if (!previous) return;
+    if (logs.some((log, i) => i !== index && log.exercise.toLocaleLowerCase() === next.toLocaleLowerCase())) {
+      setError("That movement is already in this workout.");
+      return;
+    }
+    void swapExercise(previous, next);
+    setLogs((current) => current.map((log, i) => (i === index ? { ...log, exercise: next } : log)));
+    setSwapIndex(null);
+    setError("");
+  };
   return <Screen wide={false}>
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><Pressable accessibilityRole="button" accessibilityLabel="Cancel workout" onPress={cancel}><X color={R.muted} size={23} /></Pressable><View style={{ flex: 1 }}><Intro eyebrow="Workout in progress" title={active.name} detail="Log the reps and weight for each set. Your session saves on this device when you finish." /></View><Clock3 color={R.blue} size={22} /></View>
     {logs.map((log, index) => {
@@ -686,7 +704,7 @@ export function SessionScreen() {
       const nextTarget = prescription?.targets[Math.min(log.sets.length, prescription.targets.length - 1)];
       const nextTargetLabel = nextTarget ? (nextTarget.min === nextTarget.max ? `${nextTarget.min}` : `${nextTarget.min}–${nextTarget.max}`) : "";
       return <Panel key={`${log.exercise}-${index}`}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={log.exercise} size={36} /><Heading size={16} style={{ flex: 1 }}>{log.exercise}</Heading><Text style={{ color: R.muted, fontSize: 12 }}>{log.sets.length} set{log.sets.length === 1 ? "" : "s"}</Text></View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={log.exercise} size={36} /><Heading size={16} style={{ flex: 1 }}>{log.exercise}</Heading><Text style={{ color: R.muted, fontSize: 12 }}>{log.sets.length} set{log.sets.length === 1 ? "" : "s"}</Text><Pressable accessibilityRole="button" accessibilityLabel={`Swap ${log.exercise}`} onPress={() => setSwapIndex(index)} hitSlop={8}><ArrowLeftRight size={16} color={R.dim} /></Pressable></View>
       {prescription ? <View style={{ gap: 3, marginTop: 7 }}><Copy>Program guide · {formatPrescription(prescription.targets)} reps</Copy>{prescription.note ? <Text style={{ color: R.dim, fontSize: 11 }}>{prescription.note}</Text> : null}</View> : null}
       {log.sets.map((set, setIndex) => <View key={setIndex} style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         <View style={{ width: 34, paddingBottom: 12 }}><Text style={{ color: R.dim, fontSize: 11, fontWeight: "800" }}>{String(setIndex + 1).padStart(2, "0")}</Text></View>
@@ -694,10 +712,21 @@ export function SessionScreen() {
         <View style={{ flex: 1 }}><Field label="Reps" value={String(set.reps)} onChange={(v) => updateSet(index, setIndex, { reps: Math.min(100, Math.max(1, Math.floor(Number(v) || 1))) })} keyboardType="numeric" placeholder="8" /></View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${setIndex + 1} of ${log.exercise}`} onPress={() => removeSet(index, setIndex)} hitSlop={8} style={{ paddingBottom: 13 }}><Trash2 size={17} color={R.dim} /></Pressable>
       </View>)}
+      {log.sets.length === 0 ? <Copy style={{ fontSize: 11, marginTop: 6 }}>No sets logged yet.</Copy> : null}
       <Button compact label={`＋ Add set${nextTarget ? ` · ${nextTargetLabel} reps` : ""}`} onPress={() => addSet(index)} disabled={loggedSets >= 100 || log.sets.length >= 20} />
     </Panel>;
     })}
     <Panel><Heading size={16}>Add exercise</Heading><Field label="Movement name" value={newExercise} onChange={setNewExercise} placeholder="For example, Push-up" /><Button compact label="Add movement" onPress={addExercise} disabled={!newExercise.trim() || logs.length >= 40} /></Panel>
+    <SimpleModal visible={swapIndex !== null} title={swapIndex !== null ? `Swap ${logs[swapIndex]?.exercise ?? "movement"}` : "Swap movement"} onClose={() => setSwapIndex(null)}>
+      <View style={{ gap: 10, marginTop: 12 }}>
+        <Copy>Same movement pattern — your logged sets carry over to the new movement.</Copy>
+        {swapIndex !== null ? (swapOptions === null
+          ? <Copy>This movement is not in the catalog, so no substitutes are suggested. Use Add exercise to pick a different movement.</Copy>
+          : swapOptions.length
+            ? swapOptions.map((name) => <Button key={name} compact variant="outline" label={name} onPress={() => doSwap(swapIndex, name)} />)
+            : <Copy>Every other same-pattern catalog movement is already in this workout.</Copy>) : null}
+      </View>
+    </SimpleModal>
     {error ? <Text style={{ color: R.red }}>{error}</Text> : null}
     <Copy>{loggedSets ? `${loggedSets} set${loggedSets === 1 ? "" : "s"} ready to save.` : "Log at least one set before saving this workout."}</Copy>
     <Button label={saving ? "Saving…" : "Finish workout"} onPress={() => void finish()} disabled={saving || loggedSets === 0} icon={<Check size={18} color={R.buttonText} />} />

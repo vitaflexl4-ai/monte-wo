@@ -231,4 +231,35 @@ function normalizeWorkoutLogs(logs) {
   return normalized;
 }
 
-module.exports = { countThisWeek, summarizeTrainingSnapshot, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, summarizeExerciseProgress, bestLoggedEstimate };
+function normalizeMovementGroup(group) {
+  return typeof group === "string" ? group.trim().toLocaleLowerCase() : "";
+}
+
+/** Same-pattern substitutes for the one-tap active-workout swap. Returns null when the
+    current movement has no catalog pattern (nothing honest to suggest), otherwise the
+    catalog names sharing its group that are not already taken by this session. */
+function swapCandidates(catalog, current, taken) {
+  if (!Array.isArray(catalog) || typeof current !== "string") return null;
+  const key = current.trim().toLocaleLowerCase();
+  if (!key) return null;
+  const entry = catalog.find((item) => item && typeof item.name === "string"
+    && (item.name.trim().toLocaleLowerCase() === key
+      || (Array.isArray(item.aliases) && item.aliases.some((alias) => typeof alias === "string" && alias.trim().toLocaleLowerCase() === key))));
+  if (!entry) return null;
+  const group = normalizeMovementGroup(entry.group);
+  if (!group) return null;
+  const session = new Set((Array.isArray(taken) ? taken : [current]).map((name) => String(name).trim().toLocaleLowerCase()));
+  session.add(key);
+  const seen = new Set();
+  const options = [];
+  for (const item of catalog) {
+    if (!item || typeof item.name !== "string" || normalizeMovementGroup(item.group) !== group) continue;
+    const nameKey = item.name.trim().toLocaleLowerCase();
+    if (session.has(nameKey) || seen.has(nameKey)) continue;
+    seen.add(nameKey);
+    options.push(item.name.trim());
+  }
+  return options;
+}
+
+module.exports = { countThisWeek, summarizeTrainingSnapshot, estimateOneRepMax, localDateKey, summarizeNutrition, sumWater, normalizeNutritionInput, isValidWaterAmount, normalizeRoutineInput, normalizeWorkoutLogs, calendarGrid, summarizeMovementSets, summarizeExerciseProgress, bestLoggedEstimate, swapCandidates };

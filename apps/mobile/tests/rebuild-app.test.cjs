@@ -167,7 +167,7 @@ test('Limitless Split is free for now, preserves the supplied six-day schedule, 
   assert.deepEqual(dayTwo.exercises, LIMITLESS_SPLIT.days[1].exercises.map((exercise) => exercise.name));
   assert.deepEqual(dayTwo.prescriptions[0].targets.map((target) => target.min), [10, 8, 6, 4, 2]);
   const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
-  assert.match(screens, /\["Tracker", "My Plan", "Programs"\]/);
+  assert.match(screens, /\["Tracker", "My Plan", "Programs", "History"\]/);
   assert.match(screens, /FREE FOR NOW · NO PAYWALL/);
   assert.match(screens, /Program guide/);
 });
@@ -260,7 +260,7 @@ test('personal training snapshot counts real sessions and sets, orders recent wo
   });
 });
 
-test('Black Steel + Cobalt theme matches MONTE WO branding and meets contrast for key text actions', () => {
+test('Black Steel + Volt theme matches MONTE WO branding and meets contrast for key text actions', () => {
   const theme = fs.readFileSync(path.join(root, 'src/theme.ts'), 'utf8');
   const tokens = Object.fromEntries([...theme.matchAll(/([A-Za-z]+):\s*"(#[0-9A-Fa-f]{6})"/g)].map((match) => [match[1], match[2]]));
   const luminance = (hex) => {
@@ -271,8 +271,8 @@ test('Black Steel + Cobalt theme matches MONTE WO branding and meets contrast fo
     const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
     return (values[0] + 0.05) / (values[1] + 0.05);
   };
-  assert.equal(tokens.ink, '#080B12');
-  assert.equal(tokens.accent, '#1673F9');
+  assert.equal(tokens.ink, '#0A0A0C');
+  assert.equal(tokens.accent, '#CDFF4F');
   assert.equal(tokens.brandRed, '#E32636');
   assert.ok(contrast(tokens.accent, tokens.ink) >= 4.5);
   assert.ok(contrast(tokens.accentText, tokens.inkCardAlt) >= 4.5);
@@ -293,10 +293,12 @@ test('new app has the six requested real-product sections and keeps social data 
     assert.match(tabs, new RegExp(`<Tabs\\.Screen name="${name}"`));
   }
   const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
-  assert.match(screens, /monte-wo-logo\.webp/);
-  assert.match(screens, /MONTE WO — Leve\. Klase\. Monte Wo\. Lift\. Rank\. Climb High\./);
+  const home = fs.readFileSync(path.join(root, 'src/rebuild/home.tsx'), 'utf8');
+  assert.match(screens, /source=\{view === "f" \? figureFront : figureBack\}/);
+  assert.match(home, /LIFT\. RANK\. CLIMB HIGH\./);
+  assert.match(home, /Sessions · last 7 days/);
   assert.match(screens, /A product of VitaFlex/);
-  assert.match(screens, /Your week at a glance/);
+  assert.match(screens, /WeeklyMovementMap/);
   assert.match(screens, /Recent workouts/);
   assert.match(screens, /summarizeTrainingSnapshot\(data\.sessions\)/);
   assert.match(screens, /Personal progress/);
@@ -321,9 +323,42 @@ test('new app has the six requested real-product sections and keeps social data 
   assert.match(screens, /TRAINING MEMORIES/);
   assert.match(screens, /Movement balance/);
   assert.match(screens, /not muscle activation or rank/);
-  assert.match(screens, /<PremiumMuscleMap view={bodyView} selected={selectedMuscle}/);
-  assert.match(screens, /label: "Front"/);
-  assert.match(screens, /label: "Back"/);
-  assert.match(screens, /Tap a muscle region or its card to highlight it/);
+  assert.match(screens, /computeMuscleGroups\(data\.sessions, movementCatalog\)/);
+  assert.match(screens, /items=\{\["Front", "Back", "Both"\]\}/);
+  assert.match(screens, /Toggle the front, back, or combined figures/);
   assert.match(screens, /Training estimate/);
+});
+
+test('one-tap swap offers same-pattern substitutes and carries logged sets over', () => {
+  const { swapCandidates } = require('../src/rebuild/model.js');
+  const catalog = [
+    { name: 'Bench Press', group: 'Chest', aliases: ['flat bench'] },
+    { name: 'Push-up', group: 'chest', aliases: [] },
+    { name: 'Incline Press', group: 'Chest', aliases: [] },
+    { name: 'Seated Cable Row', group: 'Back', aliases: [] },
+  ];
+  // Same group regardless of casing; current movement and everything already in the session are excluded.
+  assert.deepEqual(swapCandidates(catalog, 'Bench Press', ['Bench Press']), ['Push-up', 'Incline Press']);
+  // Aliases resolve to the catalog entry's pattern.
+  assert.deepEqual(swapCandidates(catalog, 'flat bench', ['Bench Press', 'Push-up']), ['Incline Press']);
+  // Known pattern but every substitute is taken: honest empty list, not null.
+  assert.deepEqual(swapCandidates(catalog, 'Bench Press', ['Bench Press', 'Push-up', 'Incline Press']), []);
+  // No catalog pattern: nothing honest to suggest.
+  assert.equal(swapCandidates(catalog, 'Mystery Move', []), null);
+  // Deduplicates repeated catalog names case-insensitively.
+  const withDupes = catalog.concat([{ name: 'push-up', group: 'chest', aliases: [] }]);
+  assert.deepEqual(swapCandidates(withDupes, 'Bench Press', ['Bench Press']), ['Push-up', 'Incline Press']);
+
+  const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
+  assert.match(screens, /accessibilityLabel=\{`Swap \$\{log\.exercise\}`\}/);
+  assert.match(screens, /swapCandidates\(movementCatalog, logs\[swapIndex\]\?\.exercise/);
+  assert.match(screens, /your logged sets carry over to the new movement/);
+  assert.match(screens, /No sets logged yet\./);
+  assert.match(screens, /updateActiveLogs\(logs\)/);
+  const state = fs.readFileSync(path.join(root, 'src/rebuild/state.tsx'), 'utf8');
+  assert.match(state, /function swapExercise\(from: string, to: string\)/);
+  assert.match(state, /logs: \(chosen\.exercises \|\| \[\]\)\.map\(\(exercise\) => \(\{ exercise, sets: \[\] \}\)\)/);
+  assert.match(state, /updateActiveLogs: \(logs: SetLog\[\]\) => void/);
+  const layout = fs.readFileSync(path.join(root, 'src/app/(tabs)/_layout.tsx'), 'utf8');
+  assert.match(layout, /if \(!active\) startWorkout\(\)/);
 });
