@@ -82,11 +82,11 @@ export function buildRequest(config, path, { method = 'GET', body, accessToken, 
   const query = split < 0 ? '' : path.slice(split + 1);
   if (!API_PATH.test(pathname) || pathname.includes('..') || pathname.includes('\\') || (query && !QUERY_SHAPE.test(query)))
     throw new Error('supabase-path-not-allowed');
-  if (!['GET', 'POST'].includes(method)) throw new Error('supabase-method-not-allowed');
+  if (!['GET', 'POST', 'PUT'].includes(method)) throw new Error('supabase-method-not-allowed');
   const allowed =
     (pathname === '/auth/v1/signup' && method === 'POST' && !query)
     || (pathname === '/auth/v1/token' && method === 'POST' && ['grant_type=password', 'grant_type=refresh_token'].includes(query))
-    || (pathname === '/auth/v1/user' && method === 'GET' && !query)
+    || (pathname === '/auth/v1/user' && ['GET', 'PUT'].includes(method) && !query)
     || (pathname === '/auth/v1/logout' && method === 'POST' && !query)
     || (pathname === '/rest/v1/mw_app_sync_records' && method === 'GET' && query === SYNC_READ_QUERY)
     || (pathname === '/rest/v1/rpc/mw_sync_app_records' && method === 'POST' && !query)
@@ -152,8 +152,9 @@ export async function supabaseRequest(config, path, options = {}) {
   let response;
   try {
     response = await fetcher(request.url, request.init);
-  } catch {
-    throw new Error('Supabase is unreachable. Your local data is unchanged. Try again when online.');
+  } catch (error) {
+    if (error?.name === 'AbortError') throw new Error('The request timed out. Its outcome is unknown. Your local data is unchanged.');
+    throw new Error('Could not reach Supabase. Check your connection and try again; your local data is unchanged.');
   }
   let payload = null;
   try { payload = await response.json(); } catch { /* empty response is valid for sign-out */ }
@@ -181,6 +182,18 @@ export async function signUpWithPassword(config, email, password, fetcher = glob
   const payload = await supabaseRequest(config, '/auth/v1/signup', { method: 'POST', body: { email: normalizedEmail, password }, fetcher });
   const session = toSession(payload);
   return { session, user: payload?.user || session?.user || null, confirmationRequired: !session };
+}
+
+/** Update credentials only for the current authenticated user. Email changes may require confirmation. */
+export async function updateAccountCredentials(config, accessToken, change, fetcher = globalThis.fetch) {
+  if (!change || typeof change !== 'object' || Array.isArray(change)) throw new Error('Choose an email or password to update.');
+  const keys = Object.keys(change);
+  if (keys.length !== 1 || !['email', 'password'].includes(keys[0])) throw new Error('Change one account setting at a time.');
+  const value = change[keys[0]];
+  if (keys[0] === 'email' && (typeof value !== 'string' || !EMAIL_SHAPE.test(value.trim()) || value.trim().length > 254)) throw new Error('Enter a valid email address.');
+  if (keys[0] === 'password' && (typeof value !== 'string' || value.length < 8 || value.length > 128)) throw new Error('Password must be 8–128 characters.');
+  const body = keys[0] === 'email' ? { email: value.trim().toLowerCase() } : { password: value };
+  return supabaseRequest(config, '/auth/v1/user', { method: 'PUT', body, accessToken, fetcher });
 }
 
 /** Permanently delete the signed-in account: the edge function removes the cloud backup

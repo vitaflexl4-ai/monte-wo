@@ -181,5 +181,28 @@ test('legacy session adapter stores credentials only and discards corrupt or rem
 
 test('conflicts and transient account failures remain distinguishable', async () => {
   await assert.rejects(S.signInWithPassword(CFG, 'athlete@example.com', 'password123', async () => json({ message: 'bad credentials' }, 400)), /bad credentials/);
-  await assert.rejects(S.supabaseRequest(CFG, '/rest/v1/mw_app_sync_records?select=record_type,record_id,payload&order=record_type.asc,record_id.asc', { accessToken: session.access_token, fetcher: async () => { throw Error('offline'); } }), /unreachable/);
+  await assert.rejects(S.supabaseRequest(CFG, '/rest/v1/mw_app_sync_records?select=record_type,record_id,payload&order=record_type.asc,record_id.asc', { accessToken: session.access_token, fetcher: async () => { throw Error('offline'); } }), /Could not reach Supabase/);
+});
+
+test('credential updates require a user session and only allow one validated change', async () => {
+  const token = 'user-token-' + 'a'.repeat(30);
+  const requests = [];
+  const fetcher = async (url, init) => { requests.push({ url, init }); return new Response('{}', { status: 200 }); };
+  await S.updateAccountCredentials(CFG, token, { email: '  NEW@example.com ' }, fetcher);
+  await S.updateAccountCredentials(CFG, token, { password: 'strongpassword123' }, fetcher);
+  assert.equal(requests[0].init.method, 'PUT');
+  assert.equal(requests[0].init.headers.Authorization, `Bearer ${token}`);
+  assert.deepEqual(JSON.parse(requests[0].init.body), { email: 'new@example.com' });
+  assert.deepEqual(JSON.parse(requests[1].init.body), { password: 'strongpassword123' });
+  await assert.rejects(S.updateAccountCredentials(CFG, '', { email: 'person@example.com' }, fetcher), /session-required/);
+  await assert.rejects(S.updateAccountCredentials(CFG, token, { email: 'bad' }, fetcher), /valid email/);
+  await assert.rejects(S.updateAccountCredentials(CFG, token, { password: 'short' }, fetcher), /8–128/);
+  await assert.rejects(S.updateAccountCredentials(CFG, token, { email: 'a@b.com', password: 'strongpassword123' }, fetcher), /one account setting/);
+  assert.throws(() => S.buildRequest(CFG, '/rest/v1/mw_app_sync_records', { method: 'PUT', accessToken: token }), /path-not-allowed/);
+});
+
+
+test('a timed out auth request does not claim that nothing happened', async () => {
+  const fetcher = async () => { const e = new Error('aborted'); e.name = 'AbortError'; throw e; };
+  await assert.rejects(S.signUpWithPassword(CFG, 'person@example.com', 'strongpassword123', fetcher), /outcome is unknown/);
 });

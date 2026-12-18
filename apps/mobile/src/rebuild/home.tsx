@@ -15,6 +15,7 @@ import { Button, Copy, EmptyState, Heading, Panel, R, Screen, Section, Tag } fro
 import { bestLoggedEstimate, summarizeExerciseProgress, summarizeTrainingSnapshot } from "./model.js";
 import { normalizeD1RankProfile, type D1DisciplineRank, type D1RankProfile } from "./rank-profile.js";
 import { useAppData } from "./state";
+import { formatWeight } from "./weight-units.js";
 import { DISCIPLINES, Metric, formatTrainingDate, rankArtwork, timeOfDayGreeting } from "./screens";
 import { request as requestMobileApi, restoreSession } from "../api";
 import rankCatalog from "../generated/ranks.json";
@@ -22,6 +23,8 @@ import rankCatalog from "../generated/ranks.json";
 // Layered hero photo (spec: assets/home) — trimmed, exported @1x/@2x/@3x; typography and CTA
 // are native layers on top so text stays sharp at every density.
 const athleteHero = require("../../assets/home/athlete-hero.webp");
+const athleteFocus = require("../../assets/home/athlete/focus.webp");
+const athleteDrive = require("../../assets/home/athlete/drive.webp");
 
 
 type RankPick = { discipline: string; rankId: string } | null;
@@ -54,15 +57,15 @@ function disciplineBadge(d1: D1DisciplineRank | undefined, hasProfile: boolean):
   return { label: hasProfile ? "NO RANK YET" : "NOT RANKED", tone: "muted" };
 }
 
-function DisciplinePR({ name, best }: { name: string; best: { estimateKg: number; loadKg: number; reps: number } | null }) {
+function DisciplinePR({ name, best, unit }: { name: string; unit: "kg" | "lb"; best: { estimateKg: number; loadKg: number; reps: number } | null }) {
   return (
     <Panel pad={13} style={{ flex: 1, minWidth: 150, gap: 5 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
         <Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>{name}</Text>
         {best ? <Tag tone="green">BEST LOG</Tag> : <Tag tone="muted">NO LOG</Tag>}
       </View>
-      <Text style={{ color: best ? R.dataBlue : R.dim, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 }}>{best ? `${best.estimateKg} kg` : "—"}</Text>
-      <Copy style={{ fontSize: 11 }}>{best ? `Est. 1RM from ${best.loadKg} kg × ${best.reps}` : "Log a 1–12 rep set to fill this slot"}</Copy>
+      <Text style={{ color: best ? R.dataBlue : R.dim, fontSize: 26, fontWeight: "900", letterSpacing: -0.8 }}>{best ? formatWeight(best.estimateKg, unit) : "—"}</Text>
+      <Copy style={{ fontSize: 11 }}>{best ? `Est. 1RM from ${formatWeight(best.loadKg, unit)} × ${best.reps}` : "Log a 1–12 rep set to fill this slot"}</Copy>
     </Panel>
   );
 }
@@ -120,7 +123,7 @@ export function HomeScreen() {
     <Screen>
       {/* Layered hero: photo layer, scrim, then native type — the CTA stays a real button. */}
       <View style={{ borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2 }}>
-        <Image source={athleteHero} resizeMode="cover" accessibilityLabel="Athlete training in the gym — MONTE WO" style={{ width: "100%", aspectRatio: 864 / 535 }} />
+        <Image source={snapshot.sessionsThisWeek > 0 ? athleteDrive : snapshot.totalSessions > 0 ? athleteFocus : athleteHero} resizeMode="cover" accessibilityLabel="MONTE WO training inspiration" style={{ width: "100%", aspectRatio: 864 / 535 }} />
         <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 14, paddingTop: 30, backgroundColor: "rgba(10, 10, 12, 0.78)" }}>
           <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.6 }}>LIFT. RANK. CLIMB HIGH.</Text>
           <View style={{ marginTop: 9 }}>
@@ -165,7 +168,7 @@ export function HomeScreen() {
           <Copy style={{ fontSize: 12 }}>No awarded rank yet. Local estimates never award one — official results come only from the published D1 service.</Copy>
         )}
         {strongest ? (
-          <Copy style={{ fontSize: 12 }}>Strongest estimate · {strongest.discipline.name} {strongest.best!.estimateKg} kg ({strongest.best!.loadKg} kg × {strongest.best!.reps}).</Copy>
+          <Copy style={{ fontSize: 12 }}>Strongest estimate · {strongest.discipline.name} {formatWeight(strongest.best!.estimateKg, data.workoutWeightUnit)} ({formatWeight(strongest.best!.loadKg, data.workoutWeightUnit)} × {strongest.best!.reps}).</Copy>
         ) : null}
 
         {/* B — progression: the ladder shows identity and position only, never a fabricated progress ratio. */}
@@ -228,7 +231,7 @@ export function HomeScreen() {
       {hasAnyLog ? (
         <>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            {DISCIPLINES.map((discipline) => <DisciplinePR key={discipline.id} name={discipline.name} best={personalRecords.get(discipline.name) || null} />)}
+            {DISCIPLINES.map((discipline) => <DisciplinePR key={discipline.id} name={discipline.name} best={personalRecords.get(discipline.name) || null} unit={data.workoutWeightUnit} />)}
           </View>
           {topGain ? (
             <Panel pad={13} style={{ gap: 4 }}>
@@ -236,7 +239,7 @@ export function HomeScreen() {
                 <Activity size={16} color={R.green} />
                 <Text style={{ color: R.green, fontSize: 12, fontWeight: "800" }}>RECENT GAIN · {topGain.exercise}</Text>
               </View>
-              <Copy style={{ fontSize: 12 }}>Estimated {topGain.changeKg! > 0 ? "+" : ""}{topGain.changeKg} kg versus your previous exposure ({topGain.latest.loadKg} kg × {topGain.latest.reps}).</Copy>
+              <Copy style={{ fontSize: 12 }}>Estimated {topGain.changeKg! > 0 ? "+" : ""}{formatWeight(topGain.changeKg!, data.workoutWeightUnit)} versus your previous exposure ({formatWeight(topGain.latest.loadKg, data.workoutWeightUnit)} × {topGain.latest.reps}).</Copy>
             </Panel>
           ) : null}
           <Copy style={{ fontSize: 11 }}>Epley estimates from your own logged sets (1–12 reps). Training estimates are not verified results or ranks.</Copy>

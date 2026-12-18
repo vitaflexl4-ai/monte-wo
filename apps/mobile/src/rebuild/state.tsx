@@ -22,6 +22,7 @@ import {
   signInWithPassword,
   signOut as supabaseSignOut,
   signUpWithPassword,
+  updateAccountCredentials,
   type SupabaseConfig,
   type SupabaseSession,
 } from "../supabase.js";
@@ -37,7 +38,7 @@ export type Routine = { id: string; name: string; exercises: string[]; source?: 
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[]; logs?: SetLog[] };
-type AppData = { revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
+type AppData = { workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
@@ -46,7 +47,7 @@ export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-legs", name: "Legs", source: "starter", exercises: ["Squat", "Deadlift", "Lying Leg Curl", "Calf Raise"] },
   { id: "starter-push", name: "Push", source: "starter", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"] },
 ];
-const EMPTY: AppData = { revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
+const EMPTY: AppData = { workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
 const SYNC_BATCH = 100;
@@ -82,7 +83,7 @@ async function readData(): Promise<AppData> {
           const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
           if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
-          valid.push({ revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
+          valid.push({ workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
     }
@@ -116,6 +117,8 @@ type ContextValue = {
   createAccount: (email: string, password: string) => Promise<{ confirmationRequired: boolean }>;
   signInToAccount: (email: string, password: string) => Promise<void>;
   signOutOfAccount: () => Promise<void>;
+  changeAccountEmail: (email: string) => Promise<void>;
+  changeAccountPassword: (password: string) => Promise<void>;
   syncAccountData: () => Promise<SyncSummary>;
   deleteCloudBackup: () => Promise<void>;
   createPlan: (name: string, routineId: string) => Promise<void>;
@@ -127,6 +130,7 @@ type ContextValue = {
   swapExercise: (from: string, to: string) => Promise<void>;
   updateActiveLogs: (logs: SetLog[]) => void;
   updateName: (name: string) => Promise<void>;
+  updateWorkoutWeightUnit: (unit: "kg" | "lb") => Promise<void>;
   updateAvatar: (dataUrl: string | null) => Promise<void>;
   deleteAccount: () => Promise<void>;
   addMeal: (meal: Omit<NutritionEntry, "id" | "loggedAt">) => Promise<void>;
@@ -401,34 +405,36 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   // Profile picture: a capped data URL stored with the local profile (same lifetime as the
   // display name — this device only, never uploaded by sync).
+  function updateWorkoutWeightUnit(unit: "kg" | "lb") {
+    return commit((current) => ({ ...current, workoutWeightUnit: unit }));
+  }
+
   function updateAvatar(dataUrl: string | null) {
     const valid = typeof dataUrl === "string" && dataUrl.startsWith("data:image/") && dataUrl.length <= 400_000;
     return commit((current) => ({ ...current, avatar: valid ? dataUrl : null }));
   }
 
   async function deleteAccount(): Promise<void> {
-    const config = supabaseConfigRef.current;
-    const token = authSessionRef.current?.access_token;
-    if (!config || !token) throw new Error("Sign in first to delete your account.");
+    if (!supabaseConfigRef.current || !authSessionRef.current) throw new Error("Sign in first to delete your account.");
     if (webOffline()) {
       setAccountStatus("You're offline — nothing was changed. Try again when you reconnect.");
       throw new Error("You're offline — nothing was changed. Try again when you reconnect.");
     }
     setAccountBusy(true);
     try {
-      await supabaseDeleteAccount(config, token, boundedFetch);
+      const { config, session } = await ensureFreshAccountSession();
+      await supabaseDeleteAccount(config, session.access_token, boundedFetch);
       authSessionRef.current = null;
       await writeStoredAuthSession(null);
       setAccountEmail(null);
       setAccountStatus("Account deleted. Your sign-in and cloud backup are gone; local records remain on this device.");
     } catch (error) {
-      if (isNetworkError(error)) {
-        setAccountStatus("No internet connection — nothing was changed. Try again when you reconnect.");
-        throw new Error("No internet connection — nothing was changed. Try again when you reconnect.");
-      }
-      const message = error instanceof Error ? error.message : "Account could not be deleted.";
+      const detail = error instanceof Error ? error.message : "Unknown error.";
+      // The server deletes the backup before the account, and a lost response can
+      // hide success. Never promise that nothing changed after sending a request.
+      const message = `Account deletion was not confirmed; the cloud backup may already have been removed. Local records remain on this device. ${detail}`;
       setAccountStatus(message);
-      throw error;
+      throw new Error(message);
     } finally { setAccountBusy(false); }
   }
   function addMeal(input: Omit<NutritionEntry, "id" | "loggedAt">) {
@@ -458,7 +464,7 @@ export function AppProvider({ children }: PropsWithChildren) {
     if (!config.signUpEnabled) throw new Error("New account creation is currently disabled. Sign in with an existing account or contact the MONTE WO team.");
     setAccountBusy(true);
     try {
-      const result = await signUpWithPassword(config, email, password, boundedFetch);
+      const result = await signUpWithPassword(config, email, password, (input, init) => boundedFetch(input, init, 30000));
       if (!result.session) {
         setAccountEmail(null);
         setAccountStatus("Check your email to confirm the account, then sign in here. Nothing has been uploaded.");
@@ -471,9 +477,10 @@ export function AppProvider({ children }: PropsWithChildren) {
       setAccountStatus("Account created and signed in. Local data stays here until you choose Sync.");
       return { confirmationRequired: false };
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Account could not be created.";
+      const raw = error instanceof Error ? error.message : "Account could not be created.";
+      const message = /outcome is unknown/i.test(raw) ? `${raw} Check your email before trying again.` : raw;
       setAccountStatus(message);
-      throw error;
+      throw new Error(message);
     } finally { setAccountBusy(false); }
   }
 
@@ -496,6 +503,22 @@ export function AppProvider({ children }: PropsWithChildren) {
       throw error instanceof Error ? new Error(message) : error;
     } finally { setAccountBusy(false); }
   }
+
+  async function changeCredentials(change: { email: string } | { password: string }): Promise<void> {
+    setAccountBusy(true);
+    try {
+      const { config, session } = await ensureFreshAccountSession();
+      await updateAccountCredentials(config, session.access_token, change, boundedFetch);
+      setAccountStatus("email" in change
+        ? "Email change requested. Check your old and new inboxes for any confirmation links."
+        : "Password updated. Use your new password the next time you sign in.");
+    } catch (error) {
+      setAccountStatus(error instanceof Error ? error.message : "Account update could not be confirmed.");
+      throw error;
+    } finally { setAccountBusy(false); }
+  }
+  const changeAccountEmail = (email: string) => changeCredentials({ email });
+  const changeAccountPassword = (password: string) => changeCredentials({ password });
 
   async function signOutOfAccount(): Promise<void> {
     const config = supabaseConfigRef.current;
@@ -592,8 +615,8 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
-    createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
-    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, addMeal, removeMeal, addWater,
+    createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
+    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, addMeal, removeMeal, addWater,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

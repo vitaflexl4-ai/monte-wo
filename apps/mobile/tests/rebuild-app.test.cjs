@@ -384,3 +384,14 @@ test('signup onboarding: confirmation step, make-it-yours, and an explicit first
   const syncCalls = screens.match(/\bsyncAccountData\b/g) || [];
   assert.equal(syncCalls.length, 3);
 });
+
+test('workout weight units convert without changing stored kg', () => {
+  const { fromKg, toKg, formatWeight } = require('../src/rebuild/weight-units.js');
+  assert.equal(fromKg(100, 'kg'), 100);
+  assert.equal(toKg(100, 'kg'), 100);
+  assert.ok(Math.abs(fromKg(100, 'lb') - 220.46226218) < 1e-8);
+  assert.ok(Math.abs(toKg(fromKg(137.5, 'lb'), 'lb') - 137.5) < 1e-10);
+  assert.equal(formatWeight(100, 'lb'), '220.46 lb');
+  assert.equal(formatWeight(100, 'kg'), '100 kg');
+  assert.equal(formatWeight(-5, 'lb'), '-11.02 lb');
+});
