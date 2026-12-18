@@ -49,3 +49,19 @@ test('the config endpoint accepts GET and HEAD only', async () => {
   assert.equal(response.status, 405);
   assert.equal(response.headers.get('allow'), 'GET, HEAD');
 });
+
+
+test('production Pages uses its public project even with missing or stale bindings', async () => {
+  const request = new Request('https://vitaflex-monte-wo.pages.dev/api/supabase/config');
+  for (const env of [{}, { MONTE_WO_SUPABASE_URL: 'wrong', MONTE_WO_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_never_expose' }]) {
+    const res = await handleSupabaseConfig({ request, env });
+    assert.deepEqual(await res.json(), {
+      available: true,
+      url: 'https://oldohuuwqxcsgjotrfat.supabase.co',
+      publishableKey: 'sb_publishable_heka8CXXaLUXFzNmw7vD_g_kizBtpjQ',
+      signUpEnabled: true,
+    });
+  }
+  const disabled = await handleSupabaseConfig({ request, env: { MONTE_WO_SUPABASE_SIGNUP_ENABLED: 'false' } });
+  assert.equal((await disabled.json()).signUpEnabled, false);
+});
