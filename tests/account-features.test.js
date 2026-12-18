@@ -21,7 +21,8 @@ test('delete account: edge function path is allowlisted and requires the user se
   assert.ok(api.includes("pathname.startsWith('/functions/v1/')"), 'function calls require a user token');
   assert.ok(api.includes('refusing-to-use-privileged-key'), 'privileged keys stay refused');
   const state = read('apps/mobile/src/rebuild/state.tsx');
-  assert.ok(state.includes('supabaseDeleteAccount(config, token, boundedFetch)'), 'state calls the delete function with the session token');
+  assert.match(state, /const \{ config, session \} = await ensureFreshAccountSession\(\);\s*await supabaseDeleteAccount\(config, session.access_token, boundedFetch\)/, 'deletion uses a refreshed session token');
+  assert.ok(state.includes('the cloud backup may already have been removed'), 'partial deletion is reported honestly');
   assert.ok(state.includes('writeStoredAuthSession(null)'), 'local session cleared after deletion');
   const screens = read('apps/mobile/src/rebuild/screens.tsx');
   assert.ok(screens.includes('label="Delete account"'), 'Profile offers account deletion');

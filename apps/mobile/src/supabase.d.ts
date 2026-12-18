@@ -13,6 +13,7 @@ export function signOut(config: SupabaseConfig | null, accessToken: string, fetc
 export function fetchAppSyncRecords(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<AppSyncRecord[]>;
 export function saveAppSyncBatch(config: SupabaseConfig | null, accessToken: string, records: AppSyncRecord[], fetcher?: typeof fetch): Promise<{ saved: number; alreadySaved: number }>;
 export function deleteAppSyncRecords(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<{ deleted: number }>;
+export function updateAccountCredentials(config: SupabaseConfig | null, accessToken: string, change: { email: string } | { password: string }, fetcher?: typeof fetch): Promise<unknown>;
 export function deleteAccount(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<void>;
 export function mapQueuedOperation(op: unknown): { ok: boolean; reason?: string; path?: string; body?: unknown };
 export type SaveResult = { state: 'saved' | 'signed-out' | 'conflict' | 'invalid' | 'retry'; alreadySaved?: boolean; retry: boolean; message?: string };

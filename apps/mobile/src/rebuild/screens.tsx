@@ -11,6 +11,7 @@ import { onboardingStore } from "../session-store";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
 import { nutritionApiBase } from "./nutrition-api-base";
+import { formatWeight, fromKg, toKg } from "./weight-units.js";
 
 // Generated brand + exercise artwork (webp). require() keeps Metro inlining the bytes for both web and native.
 import { errorMessage as mobileAuthErrorMessage, onSessionCleared, request as requestMobileApi, restoreSession, signIn as signInToRankProfile, signOut as signOutOfRankProfile } from "../api";
@@ -258,7 +259,8 @@ export function RanksScreen() {
   const [rankSessionPresent, setRankSessionPresent] = useState(false);
   const [rankBusy, setRankBusy] = useState(false);
   const [rankMessage, setRankMessage] = useState("");
-  const estimate = estimateOneRepMax(Number(load), Number(reps));
+  const estimate = estimateOneRepMax(toKg(Number(load), data.workoutWeightUnit), Number(reps));
+  useEffect(() => { setLoad(""); }, [data.workoutWeightUnit]);
   const personalRecords = new Map(DISCIPLINES.map((discipline) => [discipline.name, bestLoggedEstimate(data.sessions, discipline.exercises)]));
   const exerciseProgress = summarizeExerciseProgress(data.sessions);
   const disciplinesWithTrainingData = [...personalRecords.values()].filter(Boolean).length;
@@ -335,7 +337,7 @@ export function RanksScreen() {
         const tone = verifiedName ? "green" : provisionalName ? "blue" : d1?.pending ? "gold" : "muted";
         return <Panel key={discipline.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: R.surface3, alignItems: "center", justifyContent: "center" }}><Dumbbell color={R.blue} size={20} /></View>
-          <View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{verifiedName ? `D1 verified result · ${verifiedName}` : provisionalName ? `D1 provisional result · ${provisionalName}` : d1?.pending || d1?.latestStatus === "verification-required" ? "D1 result is awaiting an independent evidence review" : d1 && !d1.approved ? "No rank: this discipline’s D1 methodology is still draft" : rankProfile ? "No awarded D1 rank for this discipline yet" : best ? `Training estimate ${best.estimateKg} kg · from ${best.loadKg} kg × ${best.reps}` : "No matching training set recorded yet"}</Copy>
+          <View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{verifiedName ? `D1 verified result · ${verifiedName}` : provisionalName ? `D1 provisional result · ${provisionalName}` : d1?.pending || d1?.latestStatus === "verification-required" ? "D1 result is awaiting an independent evidence review" : d1 && !d1.approved ? "No rank: this discipline’s D1 methodology is still draft" : rankProfile ? "No awarded D1 rank for this discipline yet" : best ? `Training estimate ${formatWeight(best.estimateKg, data.workoutWeightUnit)} · from ${formatWeight(best.loadKg, data.workoutWeightUnit)} × ${best.reps}` : "No matching training set recorded yet"}</Copy>
             {verifiedName && provisionalName ? <Text style={{ color: R.dim, fontSize: 11 }}>Higher self-reported result: Provisional · {provisionalName}</Text> : null}
             <Text style={{ color: R.dim, fontSize: 11 }}>{rankProfile ? "D1 result · independent discipline" : "Independent discipline · personal training data only"}</Text>
           </View>
@@ -346,14 +348,14 @@ export function RanksScreen() {
       <Panel><Heading size={17}>Your workout record</Heading><Copy>{data.sessions.length} saved session{data.sessions.length === 1 ? "" : "s"}. Workout logs are not rank decisions.</Copy></Panel>
     </> : view === "Calculator" ? <>
       <Intro eyebrow="Training estimate" title="Estimate a one-rep max" detail="A training estimate only. It is not a Discipline Rank or a verified performance." />
-      <Panel><Field label="Weight lifted (kg)" value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 60" /><Field label="Repetitions (1–12)" value={reps} onChange={setReps} keyboardType="numeric" placeholder="5" /><View style={{ backgroundColor: R.surface3, borderRadius: 14, padding: 18, alignItems: "center", gap: 3 }}><Text style={{ color: R.muted, fontSize: 12 }}>ESTIMATED 1RM</Text><Text style={{ color: R.dataBlue, fontSize: 32, fontWeight: "900" }}>{estimate ? `${estimate} kg` : "—"}</Text><Text style={{ color: R.dim, fontSize: 11 }}>Epley estimate · not an official result</Text></View></Panel>
+      <Panel><Field label={`Weight lifted (${data.workoutWeightUnit})`} value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 60" /><Field label="Repetitions (1–12)" value={reps} onChange={setReps} keyboardType="numeric" placeholder="5" /><View style={{ backgroundColor: R.surface3, borderRadius: 14, padding: 18, alignItems: "center", gap: 3 }}><Text style={{ color: R.muted, fontSize: 12 }}>ESTIMATED 1RM</Text><Text style={{ color: R.dataBlue, fontSize: 32, fontWeight: "900" }}>{estimate ? formatWeight(estimate, data.workoutWeightUnit) : "—"}</Text><Text style={{ color: R.dim, fontSize: 11 }}>Epley estimate · not an official result</Text></View></Panel>
     </> : view === "Analysis" ? <>
       <Intro eyebrow="Analysis" title="Your training activity" detail="Computed only from sessions you saved on this device." />
       <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}><Metric icon={<Dumbbell size={16} color={R.blue} />} label="Sessions" value={`${data.sessions.length}`} /><Metric icon={<BarChart3 size={16} color={R.blue} />} label="Sets recorded" value={`${data.sessions.reduce((sum, s) => sum + s.logs.reduce((n, l) => n + l.sets.length, 0), 0)}`} tone={R.blue} /></View>
       <Section title="Progress since last exposure" />
       {exerciseProgress.length ? exerciseProgress.slice(0, 8).map((item) => {
         const tone = item.trend === "up" ? R.green : item.trend === "down" ? R.gold : item.trend === "first" ? R.dim : R.blue;
-        const label = item.trend === "up" ? `EST. +${item.changeKg} kg` : item.trend === "down" ? `EST. −${Math.abs(item.changeKg || 0)} kg` : item.trend === "steady" ? "EST. ABOUT EVEN" : "FIRST LOG";
+        const label = item.trend === "up" ? `EST. +${formatWeight(item.changeKg || 0, data.workoutWeightUnit)}` : item.trend === "down" ? `EST. −${formatWeight(Math.abs(item.changeKg || 0), data.workoutWeightUnit)}` : item.trend === "steady" ? "EST. ABOUT EVEN" : "FIRST LOG";
         const values = item.exposures.map((exposure) => exposure.estimateKg);
         const min = Math.min(...values), span = Math.max(0.1, Math.max(...values) - min);
         return <Panel key={item.exercise} style={{ gap: 9 }}>
@@ -361,8 +363,8 @@ export function RanksScreen() {
           <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 4, height: 34 }} accessibilityLabel={`${values.length} estimated performance points, oldest to newest`}>
             {item.exposures.map((exposure, index) => <View key={`${exposure.completedAt}-${index}`} style={{ flex: 1, minWidth: 5, height: 7 + ((exposure.estimateKg - min) / span) * 25, borderRadius: 3, backgroundColor: index === item.exposures.length - 1 ? tone : R.blueDark }} />)}
           </View>
-          <Copy>Latest top set {item.latest.loadKg} kg × {item.latest.reps} · Epley estimate {item.latest.estimateKg} kg · {new Date(item.latest.completedAt).toLocaleDateString()}</Copy>
-          {item.previous ? <Copy>Previous {item.previous.loadKg} kg × {item.previous.reps} · estimate {item.previous.estimateKg} kg · {new Date(item.previous.completedAt).toLocaleDateString()}</Copy> : <Copy>This is your first comparable logged set for this movement.</Copy>}
+          <Copy>Latest top set {formatWeight(item.latest.loadKg, data.workoutWeightUnit)} × {item.latest.reps} · Epley estimate {formatWeight(item.latest.estimateKg, data.workoutWeightUnit)} · {new Date(item.latest.completedAt).toLocaleDateString()}</Copy>
+          {item.previous ? <Copy>Previous {formatWeight(item.previous.loadKg, data.workoutWeightUnit)} × {item.previous.reps} · estimate {formatWeight(item.previous.estimateKg, data.workoutWeightUnit)} · {new Date(item.previous.completedAt).toLocaleDateString()}</Copy> : <Copy>This is your first comparable logged set for this movement.</Copy>}
         </Panel>;
       }) : <EmptyState title="No comparable working sets yet" body="Log a set of 1–12 reps on a movement to build a private, personal progress view. No ranks or peer comparisons." />}
       <Copy style={{ fontSize: 11 }}>Comparisons use the best Epley estimate from each exposure, up to six logged exposures. Estimates are approximate, depend on rep count, and are not verified strength or ranks.</Copy>
@@ -528,13 +530,15 @@ export function FriendsScreen() {
 }
 export function ProfileScreen() {
   const router = useRouter();
-  const { data, updateName, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline, createAccount, signInToAccount, signOutOfAccount, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
+  const { data, updateName, updateWorkoutWeightUnit, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline, createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
   const [name, setName] = useState(data.displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"sign-in" | "create">("sign-in");
   const [message, setMessage] = useState("");
   const [confirmPending, setConfirmPending] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [onboardName, setOnboardName] = useState(data.displayName);
   const [onboardingSeen, setOnboardingSeen] = useState<boolean | null>(null);
   const [onboardingStep, setOnboardingStep] = useState<1 | 2 | null>(null);
@@ -642,8 +646,8 @@ export function ProfileScreen() {
     {latestProgress ? <Panel style={{ borderColor: R.blue, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><BarChart3 size={18} color={R.blue} /><Heading size={16} style={{ flex: 1 }}>Latest comparable movement</Heading><Tag tone={latestProgress.trend === "up" ? "green" : latestProgress.trend === "down" ? "gold" : "blue"}>{latestProgress.trend === "up" ? "ESTIMATE UP" : latestProgress.trend === "down" ? "ESTIMATE DOWN" : latestProgress.trend === "steady" ? "ABOUT EVEN" : "FIRST LOG"}</Tag></View>
       <Heading size={19}>{latestProgress.exercise}</Heading>
-      <Copy>Latest top set {latestProgress.latest.loadKg} kg × {latestProgress.latest.reps} · Epley estimate {latestProgress.latest.estimateKg} kg · {formatTrainingDate(latestProgress.latest.completedAt)}.</Copy>
-      {latestProgress.previous ? <Copy>Compared with the previous logged exposure, the estimate changed by {latestProgress.changeKg! > 0 ? "+" : ""}{latestProgress.changeKg} kg.</Copy> : <Copy>This is the first comparable set logged for this movement.</Copy>}
+      <Copy>Latest top set {formatWeight(latestProgress.latest.loadKg, data.workoutWeightUnit)} × {latestProgress.latest.reps} · Epley estimate {formatWeight(latestProgress.latest.estimateKg, data.workoutWeightUnit)} · {formatTrainingDate(latestProgress.latest.completedAt)}.</Copy>
+      {latestProgress.previous ? <Copy>Compared with the previous logged exposure, the estimate changed by {latestProgress.changeKg! > 0 ? "+" : ""}{formatWeight(latestProgress.changeKg!, data.workoutWeightUnit)}.</Copy> : <Copy>This is the first comparable set logged for this movement.</Copy>}
       <Copy style={{ fontSize: 11 }}>A personal training estimate, not a verified performance or rank. It is not a recommendation.</Copy>
     </Panel> : <EmptyState title="Your progress starts with a set" body="Log a 1–12 rep set in a workout to see how your own comparable training estimates change over time. No peer comparisons or ranks are inferred." action="Log a workout" onAction={() => router.push("/(tabs)/workout")} />}
 
@@ -656,6 +660,25 @@ export function ProfileScreen() {
       </View>
       <Copy>{nutritionToday.calories.toLocaleString()} kcal entered · Protein {nutritionToday.proteinG} g · Carbs {nutritionToday.carbsG} g · Fat {nutritionToday.fatG} g. These are user-entered/source values, not goals or nutrition advice.</Copy>
       <Button compact label="Open nutrition log" variant="outline" onPress={() => router.push("/(tabs)/nutrition")} />
+    </Panel>
+
+    <Section title="Settings" />
+    <Panel>
+      <Heading size={17}>Account settings</Heading>
+      {accountEmail ? <>
+        <Copy>Signed in as {accountEmail}. Changing your email may require confirmation in both inboxes.</Copy>
+        <Field label="New email address" value={newEmail} onChange={setNewEmail} keyboardType="email-address" autoCapitalize="none" maxLength={254} />
+        <Button label="Request email change" variant="outline" disabled={accountBusy || !newEmail.trim()} onPress={() => void runAccountAction(async () => { await changeAccountEmail(newEmail); setNewEmail(""); })} />
+        <Field label="New password" value={newPassword} onChange={setNewPassword} secureTextEntry autoCapitalize="none" maxLength={128} />
+        <Button label="Change password" variant="outline" disabled={accountBusy || !newPassword} onPress={() => void runAccountAction(async () => { await changeAccountPassword(newPassword); setNewPassword(""); })} />
+      </> : <Copy>Sign in below to manage your email, password and account deletion.</Copy>}
+      <Heading size={16}>Weight units</Heading>
+      <Copy>Use your preferred unit for workout sets and training estimates. Records stay stored in kilograms on this device.</Copy>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Button compact label={data.workoutWeightUnit === "kg" ? "✓ kg" : "kg"} variant={data.workoutWeightUnit === "kg" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateWorkoutWeightUnit("kg").catch((e) => setMessage(e.message))} />
+        <Button compact label={data.workoutWeightUnit === "lb" ? "✓ lb" : "lb"} variant={data.workoutWeightUnit === "lb" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateWorkoutWeightUnit("lb").catch((e) => setMessage(e.message))} />
+      </View>
+      <Copy>Theme and notification preferences are not available yet.</Copy>
     </Panel>
 
     <Panel>
@@ -692,9 +715,27 @@ export function ProfileScreen() {
   </Screen>;
 }
 
+function WorkoutWeightField({ loadKg, unit, onChange }: { loadKg: number; unit: "kg" | "lb"; onChange: (kg: number) => void }) {
+  const [text, setText] = useState(() => loadKg ? String(Math.round(fromKg(loadKg, unit) * 100) / 100) : "");
+  useEffect(() => {
+    const parsed = text.trim() ? Number(text) : 0;
+    if (!Number.isFinite(parsed) || Math.abs(toKg(parsed, unit) - loadKg) > 0.005) {
+      setText(loadKg ? String(Math.round(fromKg(loadKg, unit) * 100) / 100) : "");
+    }
+  }, [loadKg, unit]);
+  return <Field label={`Weight (${unit})`} value={text} onChange={(value) => {
+    if (!/^\d*(?:\.\d*)?$/.test(value)) return;
+    const amount = Number(value);
+    if (value && (!Number.isFinite(amount) || toKg(amount, unit) > 1000)) return;
+    setText(value);
+    if (value.trim() && Number.isFinite(amount) && amount >= 0) onChange(Math.min(1000, toKg(amount, unit)));
+    else if (!value.trim()) onChange(0);
+  }} keyboardType="decimal-pad" placeholder="0" />;
+}
+
 export function SessionScreen() {
   const router = useRouter();
-  const { active, finishWorkout, cancelWorkout, swapExercise, updateActiveLogs } = useAppData();
+  const { data, active, finishWorkout, cancelWorkout, swapExercise, updateActiveLogs } = useAppData();
   const [logs, setLogs] = useState<SetLog[]>(() => active?.logs ?? (active?.exercises || []).map((exercise) => ({ exercise, sets: [] })));
   const [newExercise, setNewExercise] = useState("");
   const [saving, setSaving] = useState(false);
@@ -753,7 +794,7 @@ export function SessionScreen() {
       {prescription ? <View style={{ gap: 3, marginTop: 7 }}><Copy>Program guide · {formatPrescription(prescription.targets)} reps</Copy>{prescription.note ? <Text style={{ color: R.dim, fontSize: 11 }}>{prescription.note}</Text> : null}</View> : null}
       {log.sets.map((set, setIndex) => <View key={setIndex} style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
         <View style={{ width: 34, paddingBottom: 12 }}><Text style={{ color: R.dim, fontSize: 11, fontWeight: "800" }}>{String(setIndex + 1).padStart(2, "0")}</Text></View>
-        <View style={{ flex: 1 }}><Field label="Weight (kg)" value={set.loadKg ? String(set.loadKg) : ""} onChange={(v) => updateSet(index, setIndex, { loadKg: Math.min(1000, Math.max(0, Number(v) || 0)) })} keyboardType="decimal-pad" placeholder="0" /></View>
+        <View style={{ flex: 1 }}><WorkoutWeightField key={data.workoutWeightUnit} loadKg={set.loadKg} unit={data.workoutWeightUnit} onChange={(loadKg) => updateSet(index, setIndex, { loadKg })} /></View>
         <View style={{ flex: 1 }}><Field label="Reps" value={String(set.reps)} onChange={(v) => updateSet(index, setIndex, { reps: Math.min(100, Math.max(1, Math.floor(Number(v) || 1))) })} keyboardType="numeric" placeholder="8" /></View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Remove set ${setIndex + 1} of ${log.exercise}`} onPress={() => removeSet(index, setIndex)} hitSlop={8} style={{ paddingBottom: 13 }}><Trash2 size={17} color={R.dim} /></Pressable>
       </View>)}
