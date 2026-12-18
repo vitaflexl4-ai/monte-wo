@@ -38,7 +38,7 @@ export type Routine = { id: string; name: string; exercises: string[]; source?: 
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[]; logs?: SetLog[] };
-type AppData = { workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
+type AppData = { theme: "steel" | "midnight"; workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
@@ -47,7 +47,7 @@ export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-legs", name: "Legs", source: "starter", exercises: ["Squat", "Deadlift", "Lying Leg Curl", "Calf Raise"] },
   { id: "starter-push", name: "Push", source: "starter", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"] },
 ];
-const EMPTY: AppData = { workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
+const EMPTY: AppData = { theme: "steel", workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
 const SYNC_BATCH = 100;
@@ -83,7 +83,7 @@ async function readData(): Promise<AppData> {
           const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
           if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
-          valid.push({ workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
+          valid.push({ theme: parsed.theme === "midnight" ? "midnight" : "steel", workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
     }
@@ -131,6 +131,7 @@ type ContextValue = {
   updateActiveLogs: (logs: SetLog[]) => void;
   updateName: (name: string) => Promise<void>;
   updateWorkoutWeightUnit: (unit: "kg" | "lb") => Promise<void>;
+  updateTheme: (theme: "steel" | "midnight") => Promise<void>;
   updateAvatar: (dataUrl: string | null) => Promise<void>;
   deleteAccount: () => Promise<void>;
   addMeal: (meal: Omit<NutritionEntry, "id" | "loggedAt">) => Promise<void>;
@@ -405,6 +406,10 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   // Profile picture: a capped data URL stored with the local profile (same lifetime as the
   // display name — this device only, never uploaded by sync).
+  function updateTheme(theme: "steel" | "midnight") {
+    return commit((current) => ({ ...current, theme }));
+  }
+
   function updateWorkoutWeightUnit(unit: "kg" | "lb") {
     return commit((current) => ({ ...current, workoutWeightUnit: unit }));
   }
@@ -616,7 +621,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
     createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
-    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, addMeal, removeMeal, addWater,
+    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, updateTheme, addMeal, removeMeal, addWater,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -60,6 +60,7 @@ export default {
     // Keep launch and route surfaces on the shared Black Steel background to avoid a flash on rotation.
     backgroundColor: "#0A0A0C",
     plugins: [
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
@@ -72,7 +73,8 @@ export default {
       [
         "expo-image-picker",
         {
-          photosPermission: "MONTE WO uses your photos so you can set a profile picture."
+          photosPermission: "MONTE WO uses your photos so you can set a profile picture.",
+          microphonePermission: false
         }
       ]
     ],
@@ -83,13 +85,14 @@ export default {
         foregroundImage: "./assets/native/adaptive-icon-foreground.png",
         backgroundColor: BRAND_BACKGROUND
       },
-      // The app only needs INTERNET. Evidence files are chosen through the system document picker
+      // Notifications request permission only when the user enables a reminder. Evidence files use the system document picker
       // (Storage Access Framework), so the storage permissions Expo adds by default are not required —
       // keeping the manifest minimal keeps the Play Console data-safety / permissions declaration honest.
       blockedPermissions: [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO",
         "android.permission.VIBRATE"
       ]
     },

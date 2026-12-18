@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Alert, AppState, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Activity, Apple, ArrowLeftRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
-import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag } from "./ui";
+import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag, useColors } from "./ui";
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater, swapCandidates } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
@@ -11,6 +11,8 @@ import { onboardingStore } from "../session-store";
 import { LIMITLESS_SPLIT, formatPrescription, routineForProgramDay } from "./limitless-split.js";
 import { requestNutritionEstimate, searchNutritionFoods, type FoodSearchItem } from "./nutrition-services.js";
 import { nutritionApiBase } from "./nutrition-api-base";
+import { remindersSupported, reminderStatus, enableReminder, disableReminder } from "./reminders";
+import type { ReminderState } from "./reminder-core.js";
 import { formatWeight, fromKg, toKg } from "./weight-units.js";
 
 // Generated brand + exercise artwork (webp). require() keeps Metro inlining the bytes for both web and native.
@@ -37,25 +39,36 @@ const figureFront = require("../../assets/blueprint/front.webp");
 const figureBack = require("../../assets/blueprint/back.webp");
 const silhouettePush = require("../../assets/folders/push_chest_silhouette.webp");
 const silhouetteLegs = require("../../assets/folders/legs_core_silhouette.webp");
+// Supplied athlete portraits are decorative training posters, never exercise demonstrations or user avatars.
+const trainingPosters = {
+  tracker: require("../../assets/training-posters/focus.webp"),
+  programs: require("../../assets/training-posters/flex.webp"),
+  history: require("../../assets/training-posters/back.webp"),
+};
 
 export const rankArtwork: Record<string, number> = { debitan: require("../../assets/ranks/debitan.webp"), bati: require("../../assets/ranks/bati.webp"), solid: require("../../assets/ranks/solid.webp"), fo: require("../../assets/ranks/fo.webp"), avanse: require("../../assets/ranks/avanse.webp"), met: require("../../assets/ranks/met.webp"), chanpyon: require("../../assets/ranks/chanpyon.webp"), titan: require("../../assets/ranks/titan.webp"), lejand: require("../../assets/ranks/lejand.webp") };
 const posterIds: Record<string, string> = { "Seated Cable Row": "seated-cable-row", "Lat Pulldown": "lat-pulldown", "Barbell Shrug": "dumbbell-shrug", "Biceps Curl": "barbell-curl", Squat: "back-squat", Deadlift: "deadlift", "Lying Leg Curl": "standing-leg-curl", "Calf Raise": "calf-raise", "Bench Press": "bench-press", "Overhead Press": "overhead-press", "Incline Dumbbell Press": "incline-dumbbell-press", "Triceps Pushdown": "triceps-pushdown" };
 function ExerciseArt({ name, size = 38 }: { name: string; size?: number }) {
+  const R = useColors();
   const image = workoutPosters[posterIds[name]];
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: R.surface3, borderWidth: 1, borderColor: R.line, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>{image ? <Image source={image} resizeMode="cover" style={{ width: size, height: size }} /> : <Dumbbell size={size * 0.45} color={R.blue} />}</View>;
 }
 
 export function Metric({ icon, label, value, tone = R.blue }: { icon: React.ReactNode; label: string; value: string; tone?: string }) {
+  const R = useColors();
   return <Panel pad={13} style={{ flex: 1, minWidth: 120, gap: 5 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>{icon}<Text style={{ color: R.muted, fontSize: 12 }}>{label}</Text></View><Text style={{ color: tone, fontSize: 23, fontWeight: "900" }}>{value}</Text></Panel>;
 }
 function Segments({ items, value, onChange }: { items: string[]; value: string; onChange: (value: string) => void }) {
+  const R = useColors();
   return <View style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: R.line, gap: 3 }}>{items.map((item) => <Pressable key={item} onPress={() => onChange(item)} accessibilityRole="tab" accessibilityState={{ selected: value === item }} style={{ flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", borderBottomWidth: value === item ? 2 : 0, borderBottomColor: R.blue }}><Text style={{ color: value === item ? R.blue : R.muted, fontWeight: value === item ? "800" : "500", fontSize: 13 }}>{item}</Text></Pressable>)}</View>;
 }
 function SimpleModal({ visible, title, children, onClose }: React.PropsWithChildren<{ visible: boolean; title: string; onClose: () => void }>) {
+  const R = useColors();
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}><View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.75)", justifyContent: "center", padding: 18 }}><Panel style={{ width: "100%", maxWidth: 520, alignSelf: "center", maxHeight: "90%", padding: 20 }}><View style={{ flexDirection: "row", alignItems: "center" }}><Heading size={19} style={{ flex: 1 }}>{title}</Heading><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={10}><X color={R.muted} size={22} /></Pressable></View>{children}</Panel></View></Modal>;
 }
 
 export function WorkoutScreen() {
+  const R = useColors();
   const router = useRouter();
   const { data, active, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
   const snapshot = summarizeTrainingSnapshot(data.sessions);
@@ -86,11 +99,14 @@ export function WorkoutScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Suggestion was not saved."); }
   };
   return <Screen>
-    <Panel style={{ gap: 5 }}>
-      <Tag tone="brand">LOCAL TRAINING</Tag>
-      <Heading size={17}>Every session is a step forward.</Heading>
-      <Copy>Build a routine. Log your work. Climb higher.</Copy>
-    </Panel>
+    <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface }}>
+      <Image source={trackerTab === "History" ? trainingPosters.history : trackerTab === "Programs" ? trainingPosters.programs : trainingPosters.tracker} resizeMode="cover" accessibilityLabel="Training inspiration poster" style={{ width: "100%", height: 190 }} />
+      <View style={{ padding: 16, gap: 5 }}>
+        <Tag tone="brand">LOCAL TRAINING</Tag>
+        <Heading size={17}>Every session is a step forward.</Heading>
+        <Copy>Build a routine. Log your work. Climb higher.</Copy>
+      </View>
+    </View>
     <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>
       <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
@@ -124,11 +140,13 @@ export function WorkoutScreen() {
   </Screen>;
 }
 function RoutineCard({ routine, onStart, wide }: { routine: Routine; onStart: () => void; wide: boolean }) {
+  const R = useColors();
   return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />
   </Panel>;
 }
 
 function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => void }) {
+  const R = useColors();
   const { data } = useAppData();
   const folders = computeFolders(data.sessions);
   const [selectedDay, setSelectedDay] = useState(1);
@@ -174,6 +192,7 @@ function LimitlessProgramScreen({ onStart }: { onStart: (routine?: Routine) => v
 }
 
 function TrainingCalendar({ sessions }: { sessions: import("./state").Session[] }) {
+  const R = useColors();
   const today = localDateKey() || "";
   const [monthShift, setMonthShift] = useState(0);
   const [selectedDay, setSelectedDay] = useState(today);
@@ -209,6 +228,7 @@ function TrainingCalendar({ sessions }: { sessions: import("./state").Session[] 
 }
 
 function WeeklyMovementMap({ sessions }: { sessions: import("./state").Session[] }) {
+  const R = useColors();
   const [view, setView] = useState<BodyView>("f");
   const summary = summarizeMovementSets(sessions, movementCatalog);
   const groups = ["Chest", "Back", "Shoulders", "Arms", "Legs", "Core", "Cardio"];
@@ -245,6 +265,7 @@ function rankName(id: string | null) {
   return id ? (rankCatalog as any[]).find((rank) => rank.id === id)?.name || null : null;
 }
 export function RanksScreen() {
+  const R = useColors();
   const { data } = useAppData();
   // Deep links (Home blueprint card, Explore rows) can open a specific segment: ?view=Bodygraph|Calculator|Analysis.
   const params = useLocalSearchParams<{ view?: string }>();
@@ -402,6 +423,7 @@ export function RanksScreen() {
   </Screen>;
 }
 export function NutritionScreen() {
+  const R = useColors();
   const { data, addMeal, removeMeal, addWater, storageStatus } = useAppData();
   const nutritionBase = nutritionApiBase();
   const [foodQuery, setFoodQuery] = useState("");
@@ -526,17 +548,22 @@ export function NutritionScreen() {
   </Screen>;
 }
 export function FriendsScreen() {
+  const R = useColors();
   return <Screen><Intro eyebrow="Friends" title="Training is better together" detail="Connect with people you choose and share only what you intend." /><Panel style={{ alignItems: "center", paddingVertical: 26, gap: 10 }}><UsersRound size={34} color={R.brandRed} /><Heading size={19}>Friends are not connected yet</Heading><Copy style={{ textAlign: "center", maxWidth: 480 }}>No fake followers, social posts, or activity feed. Account and privacy controls must be ready before social features are enabled.</Copy><Tag tone="muted">ACCOUNT SERVICE PENDING</Tag></Panel><Panel><Heading size={16}>Your control comes first</Heading><Copy>Friend requests, profile visibility, blocks, and report tools will be required before any community feature goes live.</Copy></Panel></Screen>;
 }
 export function ProfileScreen() {
+  const R = useColors();
   const router = useRouter();
-  const { data, updateName, updateWorkoutWeightUnit, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline, createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
+  const { data, updateName, updateWorkoutWeightUnit, updateTheme, storageStatus, storageWritable, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline, createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount } = useAppData();
   const [name, setName] = useState(data.displayName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"sign-in" | "create">("sign-in");
   const [message, setMessage] = useState("");
   const [confirmPending, setConfirmPending] = useState(false);
+  const [reminder, setReminder] = useState<ReminderState | null>(null);
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [reminderError, setReminderError] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [onboardName, setOnboardName] = useState(data.displayName);
@@ -552,6 +579,24 @@ export function ProfileScreen() {
   const initials = data.displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "A";
 
   useEffect(() => { setName(data.displayName); }, [data.displayName]);
+  useEffect(() => {
+    if (!remindersSupported) return;
+    let mounted = true;
+    const check = () => void reminderStatus().then((result) => { if (mounted) { setReminder(result); setReminderError(""); } }).catch(() => { if (mounted) setReminderError("Could not check device reminders."); });
+    check();
+    const listener = AppState.addEventListener("change", (state) => { if (state === "active") check(); });
+    return () => { mounted = false; listener.remove(); };
+  }, []);
+  const changeReminder = async (enabled: boolean) => {
+    setReminderBusy(true); setReminderError("");
+    try { setReminder(await (enabled ? enableReminder() : disableReminder())); }
+    catch (error) {
+      setReminderError(error instanceof Error ? error.message : "Reminder could not be updated.");
+      try { setReminder(await reminderStatus()); } catch { setReminder(null); }
+    }
+    finally { setReminderBusy(false); }
+  };
+
 
   // Short onboarding for new accounts: opens once after the first sign-in (flag is
   // device-local via session-store; a failed flag read simply lets it show again).
@@ -678,7 +723,19 @@ export function ProfileScreen() {
         <Button compact label={data.workoutWeightUnit === "kg" ? "✓ kg" : "kg"} variant={data.workoutWeightUnit === "kg" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateWorkoutWeightUnit("kg").catch((e) => setMessage(e.message))} />
         <Button compact label={data.workoutWeightUnit === "lb" ? "✓ lb" : "lb"} variant={data.workoutWeightUnit === "lb" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateWorkoutWeightUnit("lb").catch((e) => setMessage(e.message))} />
       </View>
-      <Copy>Theme and notification preferences are not available yet.</Copy>
+      <Heading size={16}>Theme</Heading>
+      <Copy>Choose a dark look. Your preference stays on this device.</Copy>
+      <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+        <Button compact label={data.theme === "steel" ? "✓ Black Steel" : "Black Steel"} variant={data.theme === "steel" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateTheme("steel").catch((e) => setMessage(e.message))} />
+        <Button compact label={data.theme === "midnight" ? "✓ Midnight" : "Midnight"} variant={data.theme === "midnight" ? "blue" : "outline"} disabled={!storageWritable} onPress={() => void updateTheme("midnight").catch((e) => setMessage(e.message))} />
+      </View>
+      <Heading size={16}>Training reminder</Heading>
+      {remindersSupported ? <>
+        <Copy>Optional daily reminder at 9:00 AM, using your device's local time. It stays on this device and does not upload your data.</Copy>
+        <Copy>{reminder ? reminder.scheduled ? reminder.permission ? "Daily reminder scheduled." : "Reminder scheduled, but device notification permission is off." : "Daily reminder is off." : "Checking device reminders…"}</Copy>
+        {reminder?.scheduled ? <Button compact label="Turn reminder off" variant="outline" disabled={reminderBusy} onPress={() => void changeReminder(false)} /> : <Button compact label="Enable daily reminder" disabled={reminderBusy || !reminder} onPress={() => void changeReminder(true)} />}
+        {reminderError ? <Copy>{reminderError}</Copy> : null}
+      </> : <Copy>Daily reminders are available in the native app, not in this web app.</Copy>}
     </Panel>
 
     <Panel>
@@ -734,6 +791,7 @@ function WorkoutWeightField({ loadKg, unit, onChange }: { loadKg: number; unit: 
 }
 
 export function SessionScreen() {
+  const R = useColors();
   const router = useRouter();
   const { data, active, finishWorkout, cancelWorkout, swapExercise, updateActiveLogs } = useAppData();
   const [logs, setLogs] = useState<SetLog[]>(() => active?.logs ?? (active?.exercises || []).map((exercise) => ({ exercise, sets: [] })));

@@ -5,13 +5,14 @@ import React from "react";
 import { Image, View, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { Apple, BarChart3, Trophy, UsersRound } from "lucide-react-native";
-import { ActionRow, Button, Copy, EmptyState, Intro, Panel, R, Screen, Section, Tag } from "./ui";
+import { ActionRow, Button, Copy, EmptyState, Intro, Panel, R, Screen, Section, Tag, useColors } from "./ui";
 import { rankArtwork } from "./screens";
 import rankCatalog from "../generated/ranks.json";
 
 const RANKS = rankCatalog as Array<{ id: string; name: string; ordinal: number }>;
 
 export function ExploreScreen() {
+  const R = useColors();
   const router = useRouter();
   return (
     <Screen>
