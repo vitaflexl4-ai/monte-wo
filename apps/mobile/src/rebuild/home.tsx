@@ -11,7 +11,7 @@ import React, { useEffect, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Activity, CalendarDays, Dumbbell, Trophy, UsersRound } from "lucide-react-native";
-import { Button, Copy, EmptyState, Heading, Panel, R, Screen, Section, Tag } from "./ui";
+import { Button, Copy, EmptyState, Heading, Panel, R, Screen, Section, Tag, useColors } from "./ui";
 import { bestLoggedEstimate, summarizeExerciseProgress, summarizeTrainingSnapshot } from "./model.js";
 import { normalizeD1RankProfile, type D1DisciplineRank, type D1RankProfile } from "./rank-profile.js";
 import { useAppData } from "./state";
@@ -58,6 +58,7 @@ function disciplineBadge(d1: D1DisciplineRank | undefined, hasProfile: boolean):
 }
 
 function DisciplinePR({ name, best, unit }: { name: string; unit: "kg" | "lb"; best: { estimateKg: number; loadKg: number; reps: number } | null }) {
+  const R = useColors();
   return (
     <Panel pad={13} style={{ flex: 1, minWidth: 150, gap: 5 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
@@ -71,6 +72,7 @@ function DisciplinePR({ name, best, unit }: { name: string; unit: "kg" | "lb"; b
 }
 
 export function HomeScreen() {
+  const R = useColors();
   const router = useRouter();
   const { data, startWorkout } = useAppData();
   const snapshot = summarizeTrainingSnapshot(data.sessions);

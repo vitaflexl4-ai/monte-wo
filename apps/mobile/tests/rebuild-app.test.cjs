@@ -395,3 +395,15 @@ test('workout weight units convert without changing stored kg', () => {
   assert.equal(formatWeight(100, 'kg'), '100 kg');
   assert.equal(formatWeight(-5, 'lb'), '-11.02 lb');
 });
+
+test('dark theme selection is device-local and applies to the app shell', () => {
+  const state = fs.readFileSync(path.join(root, 'src/rebuild/state.tsx'), 'utf8');
+  const ui = fs.readFileSync(path.join(root, 'src/rebuild/ui.tsx'), 'utf8');
+  const tabs = fs.readFileSync(path.join(root, 'src/app/(tabs)/_layout.tsx'), 'utf8');
+  const screens = fs.readFileSync(path.join(root, 'src/rebuild/screens.tsx'), 'utf8');
+  assert.match(state, /theme: parsed\.theme === "midnight" \? "midnight" : "steel"/);
+  assert.match(state, /function updateTheme/);
+  assert.match(ui, /data\.theme === "midnight"/);
+  assert.match(tabs, /const R = useColors\(\)/);
+  assert.match(screens, /updateTheme\("midnight"\)/);
+});

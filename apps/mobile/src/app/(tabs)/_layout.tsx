@@ -3,10 +3,11 @@ import { Image, Pressable, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Apple, Compass, Dumbbell, Flame, House, Plus, Trophy, UserRound, UsersRound } from "lucide-react-native";
-import { R } from "../../rebuild/ui";
+import { R, useColors } from "../../rebuild/ui";
 import { thisWeekCount, useAppData } from "../../rebuild/state";
 
 function AppHeader() {
+  const R = useColors();
   const router = useRouter();
   const { data, active, startWorkout } = useAppData();
   const count = thisWeekCount(data.sessions);
@@ -19,6 +20,7 @@ function AppHeader() {
 }
 
 export default function TabLayout() {
+  const R = useColors();
   const insets = useSafeAreaInsets();
   return <View style={{ flex: 1, backgroundColor: R.bg }}><AppHeader /><Tabs initialRouteName="index" screenOptions={({ route }) => ({
     headerShown: false,
