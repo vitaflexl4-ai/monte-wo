@@ -32,9 +32,11 @@ test('assets: role folders carry base + @2x + @3x exports with real bytes', () =
 
 test('home: layered athlete hero is wired with a native CTA', () => {
   const home = read('apps/mobile/src/rebuild/home.tsx');
-  assert.ok(home.includes('assets/home/athlete-hero.webp'), 'hero photo layer required');
+  assert.ok(home.includes('assets/home/athlete/focus.webp') && home.includes('assets/home/athlete/drive.webp'), 'supplied portraits used for both session states');
   assert.ok(home.includes('Open workout tracker'), 'native CTA button on the hero');
-  assert.ok(home.includes('aspectRatio: 864 / 535'), 'hero keeps its trimmed aspect');
+  assert.match(home, /accessibilityLabel="MONTE WO training inspiration"/);
+  assert.match(home, /resizeMode="contain" accessibilityLabel="MONTE WO training inspiration"/, 'portrait stays visible rather than cropping on wide screens');
+  assert.match(home, /maxWidth: 340, height: 220/, 'hero artwork remains bounded on tablets');
   assert.ok(!home.includes('assets/generated'), 'no legacy generated embeds on Home');
 });
 
@@ -103,4 +105,13 @@ test('offline: the app service worker keeps its shell and offline fallback', () 
 test('splash: the boot screen keeps only the brand poster', () => {
   const splash = read('apps/mobile/public/index.html');
   assert.match(splash, /id="mw-splash"[\s\S]{0,200}assets\/generated\/brand-poster\.webp/, 'boot splash shows the poster');
+});
+
+
+test('training posters preserve faces at phone and tablet widths', () => {
+  const screens = read('apps/mobile/src/rebuild/screens.tsx');
+  assert.match(screens, /trackerTab === "History" \? trainingPosters\.history : trackerTab === "Programs" \? trainingPosters\.programs : trainingPosters\.tracker/);
+  assert.match(screens, /resizeMode="contain" accessibilityLabel="Training inspiration poster"/);
+  assert.match(screens, /maxWidth: 340, height: 200/);
+  for (const name of ['back', 'flex', 'focus']) assert.ok(sizeOf(`apps/mobile/assets/training-posters/${name}.webp`) > 6000);
 });

@@ -99,13 +99,13 @@ export function WorkoutScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Suggestion was not saved."); }
   };
   return <Screen>
-    <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface }}>
-      <Image source={trackerTab === "History" ? trainingPosters.history : trackerTab === "Programs" ? trainingPosters.programs : trainingPosters.tracker} resizeMode="cover" accessibilityLabel="Training inspiration poster" style={{ width: "100%", height: 190 }} />
-      <View style={{ padding: 16, gap: 5 }}>
+    <View style={{ borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2, flexDirection: "row", alignItems: "center", minHeight: 190 }}>
+      <View style={{ flex: 1, minWidth: 0, padding: 16, gap: 7 }}>
         <Tag tone="brand">LOCAL TRAINING</Tag>
         <Heading size={17}>Every session is a step forward.</Heading>
         <Copy>Build a routine. Log your work. Climb higher.</Copy>
       </View>
+      <Image source={trackerTab === "History" ? trainingPosters.history : trackerTab === "Programs" ? trainingPosters.programs : trainingPosters.tracker} resizeMode="contain" accessibilityLabel="Training inspiration poster" style={{ width: "43%", maxWidth: 340, height: 200, alignSelf: "flex-end" }} />
     </View>
     <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>

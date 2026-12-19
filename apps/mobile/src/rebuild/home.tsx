@@ -22,7 +22,6 @@ import rankCatalog from "../generated/ranks.json";
 
 // Layered hero photo (spec: assets/home) — trimmed, exported @1x/@2x/@3x; typography and CTA
 // are native layers on top so text stays sharp at every density.
-const athleteHero = require("../../assets/home/athlete-hero.webp");
 const athleteFocus = require("../../assets/home/athlete/focus.webp");
 const athleteDrive = require("../../assets/home/athlete/drive.webp");
 
@@ -123,15 +122,15 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      {/* Layered hero: photo layer, scrim, then native type — the CTA stays a real button. */}
-      <View style={{ borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2 }}>
-        <Image source={snapshot.sessionsThisWeek > 0 ? athleteDrive : snapshot.totalSessions > 0 ? athleteFocus : athleteHero} resizeMode="cover" accessibilityLabel="MONTE WO training inspiration" style={{ width: "100%", aspectRatio: 864 / 535 }} />
-        <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: 14, paddingTop: 30, backgroundColor: "rgba(10, 10, 12, 0.78)" }}>
+      {/* Portrait and live controls stay separate so faces and calls to action remain visible. */}
+      <View style={{ borderRadius: 16, overflow: "hidden", borderWidth: 1, borderColor: R.line, backgroundColor: R.surface2, flexDirection: "row", alignItems: "center", minHeight: 200 }}>
+        <View style={{ flex: 1, minWidth: 0, padding: 16, gap: 10 }}>
           <Text style={{ color: R.blue, fontSize: 11, fontWeight: "900", letterSpacing: 1.6 }}>LIFT. RANK. CLIMB HIGH.</Text>
-          <View style={{ marginTop: 9 }}>
-            <Button compact label="Open workout tracker" onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} />
-          </View>
+          <Heading size={20}>Your work. Your climb.</Heading>
+          <Copy>Every session starts with you.</Copy>
+          <Button compact label="Open workout tracker" onPress={() => router.push("/(tabs)/workout")} icon={<Dumbbell size={15} color={R.buttonText} />} />
         </View>
+        <Image source={snapshot.sessionsThisWeek > 0 ? athleteDrive : athleteFocus} resizeMode="contain" accessibilityLabel="MONTE WO training inspiration" style={{ width: "43%", maxWidth: 340, height: 220, alignSelf: "flex-end" }} />
       </View>
 
       {/* A + F — athlete identity hero with the dominant START TRAINING action. */}
