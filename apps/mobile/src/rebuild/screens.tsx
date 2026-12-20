@@ -5,6 +5,7 @@ import { Activity, Apple, ArrowLeftRight, BarChart3, CalendarDays, Check, Chevro
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag, useColors } from "./ui";
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater, swapCandidates } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
+import { RankDiagram } from "./RankDiagram";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { onboardingStore } from "../session-store";
@@ -266,6 +267,7 @@ function rankName(id: string | null) {
 }
 export function RanksScreen() {
   const R = useColors();
+  const router = useRouter();
   const { data } = useAppData();
   // Deep links (Home blueprint card, Explore rows) can open a specific segment: ?view=Bodygraph|Calculator|Analysis.
   const params = useLocalSearchParams<{ view?: string }>();
@@ -348,6 +350,19 @@ export function RanksScreen() {
       <Panel style={{ borderColor: rankProfile?.approvedCount === DISCIPLINES.length ? R.green : R.gold }}>
         {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
       </Panel>
+      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} />
+      <Panel style={{ gap: 10 }}>
+        <Heading size={17}>Your starting point</Heading>
+        <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>
+        {DISCIPLINES.map((discipline) => {
+          const best = personalRecords.get(discipline.name);
+          return <View key={discipline.id} style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 5 }}>
+            <Text style={{ color: R.text, fontWeight: "800" }}>{discipline.name}</Text>
+            <Text style={{ color: R.muted }}>{best ? `Estimated ${formatWeight(best.estimateKg, data.workoutWeightUnit)} · ${formatWeight(best.loadKg, data.workoutWeightUnit)} × ${best.reps}` : "No matching training set yet"}</Text>
+          </View>;
+        })}
+        <Button compact label="Log a training set" onPress={() => router.push("/(tabs)/workout")} />
+      </Panel>
       <Panel><Heading size={17}>MONTE Climb Scale</Heading><Copy>Reference ladder · rank identities, not personal results</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>{(rankCatalog as any[]).map((rank) => <View key={rank.id} style={{ width: "30%", alignItems: "center", gap: 4, paddingVertical: 5 }}><Image source={rankArtwork[rank.id]} resizeMode="contain" style={{ width: 54, height: 54 }} /><Text style={{ color: R.text, fontSize: 12, fontWeight: "800", textAlign: "center" }}>{rank.name}</Text><Text style={{ color: R.dim, fontSize: 9 }}>RANK {String(rank.ordinal).padStart(2, "0")}</Text></View>)}</View></Panel>
       {DISCIPLINES.map((discipline) => {
         const best = personalRecords.get(discipline.name);
@@ -359,7 +374,7 @@ export function RanksScreen() {
         return <Panel key={discipline.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: R.surface3, alignItems: "center", justifyContent: "center" }}><Dumbbell color={R.blue} size={20} /></View>
           <View style={{ flex: 1, gap: 3 }}><Heading size={16}>{discipline.name}</Heading><Copy>{verifiedName ? `D1 verified result · ${verifiedName}` : provisionalName ? `D1 provisional result · ${provisionalName}` : d1?.pending || d1?.latestStatus === "verification-required" ? "D1 result is awaiting an independent evidence review" : d1 && !d1.approved ? "No rank: this discipline’s D1 methodology is still draft" : rankProfile ? "No awarded D1 rank for this discipline yet" : best ? `Training estimate ${formatWeight(best.estimateKg, data.workoutWeightUnit)} · from ${formatWeight(best.loadKg, data.workoutWeightUnit)} × ${best.reps}` : "No matching training set recorded yet"}</Copy>
-            {verifiedName && provisionalName ? <Text style={{ color: R.dim, fontSize: 11 }}>Higher self-reported result: Provisional · {provisionalName}</Text> : null}
+            {verifiedName && provisionalName ? <Text style={{ color: R.dim, fontSize: 11 }}>Self-reported result: Provisional · {provisionalName}</Text> : null}
             <Text style={{ color: R.dim, fontSize: 11 }}>{rankProfile ? "D1 result · independent discipline" : "Independent discipline · personal training data only"}</Text>
           </View>
           <Tag tone={tone}>{badge}</Tag>
@@ -392,7 +407,7 @@ export function RanksScreen() {
       <Section title="Recent sessions" />
       {data.sessions.length ? data.sessions.slice(0, 14).map((s) => <Panel key={s.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><CalendarDays size={19} color={R.blue} /><View style={{ flex: 1 }}><Heading size={15}>{s.name}</Heading><Copy>{new Date(s.completedAt).toLocaleDateString()} · {s.logs.length} movements</Copy></View></Panel>) : <EmptyState title="No training history yet" body="Finish a workout to start building your local activity history." />}
     </> : view === "Bodygraph" ? <>
-      <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Toggle the front, back, or combined figures. Tier cards are computed from your own logged sessions." />
+      <Intro eyebrow="Muscle regions" title="Your body. Your blueprint." detail="Toggle the front, back, or combined figures. Cards show local session milestones, not discipline ranks." />
       <Segments items={["Front", "Back", "Both"]} value={bothViews ? "Both" : bodyView === "f" ? "Front" : "Back"} onChange={(next) => { setBothViews(next === "Both"); if (next !== "Both") setBodyView(next === "Front" ? "f" : "b"); }} />
       {bothViews ? (
         <View style={{ flexDirection: "row", gap: 8 }}>
@@ -409,9 +424,9 @@ export function RanksScreen() {
               <Text style={{ color: R.text, fontSize: 13, fontWeight: "800" }}>{group.label}</Text>
               <Text style={{ color: R.muted, fontSize: 9, fontWeight: "900" }}>{group.views.map((viewPart) => (viewPart === "front" ? "F" : "B")).join("+")}</Text>
             </View>
-            <Text style={{ color: group.accentHex, fontSize: 15, fontWeight: "900" }}>{group.rankTitle} · {group.tierLabel}</Text>
+            <Text style={{ color: group.accentHex, fontSize: 15, fontWeight: "900" }}>LOCAL MILESTONE · {group.tierLabel}</Text>
             <View style={{ height: 5, borderRadius: 4, backgroundColor: R.surface3, overflow: "hidden" }}><View style={{ height: 5, width: `${group.progressPercent}%`, backgroundColor: group.accentHex, borderRadius: 4 }} /></View>
-            <Text style={{ color: R.muted, fontSize: 10 }}>{group.sessionsCompleted}/{group.sessionsTarget} sessions · {group.progressPercent}% to Mèt</Text>
+            <Text style={{ color: R.muted, fontSize: 10 }}>{group.sessionsCompleted}/{group.sessionsTarget} sessions · {group.progressPercent}% of 20-session goal</Text>
           </View>
         ))}
       </View>
