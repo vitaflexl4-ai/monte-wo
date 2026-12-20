@@ -6,6 +6,7 @@ import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, S
 import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgress, summarizeMovementSets, summarizeNutrition, summarizeTrainingSnapshot, sumWater, swapCandidates } from "./model.js";
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { RankDiagram } from "./RankDiagram";
+import { InitialAssessment } from "./InitialAssessment";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { onboardingStore } from "../session-store";
@@ -351,6 +352,7 @@ export function RanksScreen() {
         {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
       </Panel>
       <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} />
+      <InitialAssessment defaultUnit={data.workoutWeightUnit} />
       <Panel style={{ gap: 10 }}>
         <Heading size={17}>Your starting point</Heading>
         <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>
