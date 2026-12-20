@@ -38,7 +38,7 @@ function canonical(value) {
   return JSON.stringify(value);
 }
 
-function validateCloudRow(row) {
+export function validateCloudRow(row) {
   if (!hasOnlyKeys(row, ["record_type", "record_id", "payload"])
       || !["workout", "nutrition"].includes(row.record_type)
       || typeof row.record_id !== "string" || !RECORD_ID.test(row.record_id)

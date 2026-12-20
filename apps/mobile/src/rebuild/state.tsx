@@ -7,11 +7,14 @@ import { File, Paths } from "expo-file-system";
 import { countThisWeek, estimateOneRepMax, isValidWaterAmount, normalizeNutritionInput, normalizeRoutineInput, normalizeWorkoutLogs } from "./model.js";
 import { nutritionApiBase } from "./nutrition-api-base";
 import { mergeCloudRows, MEAL_CAP, SESSION_CAP, suppressCloudRecord, validateSuppressedCloudRecords } from "./sync-model.js";
+import { planSyncV2, applyLocalSyncAction, nextSyncBaseline, localActionStillCurrent } from "./sync-v2-planner.js";
 import { editMeal as changeMeal, editWater as changeWater, editSession as changeSession, remove as removeRecord } from "./record-edits.js";
 import { changeCustomRoutine, deleteCustomRoutine } from "./routine-edits.js";
 import {
   deleteAppSyncRecords,
   fetchAppSyncRecords,
+  fetchAppSyncDeletions,
+  mutateAppSyncRecord,
   getAuthUser,
   parseSession,
   deleteAccount as supabaseDeleteAccount,
@@ -40,7 +43,7 @@ export type Routine = { id: string; name: string; exercises: string[]; source?: 
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[]; logs?: SetLog[] };
-type AppData = { theme: "steel" | "midnight"; workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[]; suppressedCloudRecords: { record_type: "workout" | "nutrition"; record_id: string }[] };
+type AppData = { theme: "steel" | "midnight"; workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[]; suppressedCloudRecords: { record_type: "workout" | "nutrition"; record_id: string }[]; syncBaseline: { accountId: string; records: CloudRow[] } | null };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
@@ -49,7 +52,7 @@ export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-legs", name: "Legs", source: "starter", exercises: ["Squat", "Deadlift", "Lying Leg Curl", "Calf Raise"] },
   { id: "starter-push", name: "Push", source: "starter", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"] },
 ];
-const EMPTY: AppData = { theme: "steel", workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [], suppressedCloudRecords: [] };
+const EMPTY: AppData = { theme: "steel", workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [], suppressedCloudRecords: [], syncBaseline: null };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
 const SYNC_BATCH = 100;
@@ -63,7 +66,7 @@ async function readData(): Promise<AppData> {
         const file = new File(Paths.document, `${slotKey(slot)}.json`);
         if (!file.exists) raw.push(null);
         else {
-          if (file.size > 2_000_000) throw new Error("Saved training data is unexpectedly large.");
+          if (file.size > 8_000_000) throw new Error("Saved training data is unexpectedly large.");
           raw.push(await file.text());
         }
       }
@@ -78,6 +81,7 @@ async function readData(): Promise<AppData> {
           const meals = parsed.meals === undefined ? [] : parsed.meals;
           const waterEntries = parsed.waterEntries === undefined ? [] : parsed.waterEntries;
           const suppressedCloudRecords = parsed.suppressedCloudRecords === undefined ? [] : parsed.suppressedCloudRecords;
+          const syncBaseline = parsed.syncBaseline === undefined ? null : parsed.syncBaseline;
           const sessions = parsed.sessions.map((item: any) => {
             const logs = normalizeWorkoutLogs(item?.logs);
             if (!item || typeof item.id !== "string" || item.id.length > 128 || typeof item.name !== "string" || item.name.length > 80 || typeof item.completedAt !== "string" || !Number.isFinite(Date.parse(item.completedAt)) || !logs || logs.reduce((sum, log) => sum + log.sets.length, 0) < 1) return null;
@@ -86,7 +90,11 @@ async function readData(): Promise<AppData> {
           const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
           if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater) || !validateSuppressedCloudRecords(suppressedCloudRecords)) continue;
-          valid.push({ theme: parsed.theme === "midnight" ? "midnight" : "steel", workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries, suppressedCloudRecords });
+          if (syncBaseline !== null) {
+            try { planSyncV2({accountId:syncBaseline.accountId, baseline:syncBaseline, current:{sessions,meals,suppressedCloudRecords}, remote:[], deletions:[]}); }
+            catch { continue; }
+          }
+          valid.push({ theme: parsed.theme === "midnight" ? "midnight" : "steel", workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries, suppressedCloudRecords, syncBaseline });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
     }
@@ -100,6 +108,7 @@ async function readData(): Promise<AppData> {
 async function writeData(data: AppData) {
   const slot = data.revision % 2;
   const serialized = JSON.stringify({ version: 1, ...data });
+  if (serialized.length > 1_900_000) throw new Error("Local storage limit reached. Nothing was overwritten.");
   if (Platform.OS === "web") window.localStorage.setItem(slotKey(slot), serialized);
   else await new File(Paths.document, `${slotKey(slot)}.json`).write(serialized);
 }
@@ -195,7 +204,7 @@ export function webOffline(): boolean {
 /** Network-level failures (fetch TypeError, boundedFetch abort) wear friendly copy on every surface. */
 export function isNetworkError(error: unknown): boolean {
   if (error instanceof TypeError) return true;
-  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError" || /network request failed|fetch failed|load failed/i.test(error.message));
+  return error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError" || /network request failed|fetch failed|load failed|could not reach supabase|the request timed out/i.test(error.message));
 }
 
 export function AppProvider({ children }: PropsWithChildren) {
@@ -588,31 +597,84 @@ export function AppProvider({ children }: PropsWithChildren) {
     try {
       if (webOffline()) throw new Error("You're offline — try Sync again when you reconnect.");
       const { config, session } = await ensureFreshAccountSession();
-      const remote = await fetchAppSyncRecords(config, session.access_token, boundedFetch) as CloudRow[];
-      // Merge on the serialized local write queue so a workout logged during the network read is never lost.
-      const merge = await enqueueCommit((current) => {
-        const result = mergeCloudRows(current, remote);
-        return { data: result.data, result };
-      });
-      let uploaded = 0;
-      for (let offset = 0; offset < merge.toUpload.length; offset += SYNC_BATCH) {
-        const batch = merge.toUpload.slice(offset, offset + SYNC_BATCH);
-        const result = await saveAppSyncBatch(config, session.access_token, batch, boundedFetch);
-        if (!result || !Number.isInteger(result.saved) || !Number.isInteger(result.alreadySaved)) throw new Error("Supabase returned an invalid sync receipt. Local records remain saved on this device.");
-        uploaded += result.saved;
+      const user = await getAuthUser(config, session.access_token, boundedFetch);
+      const checkSession = () => {
+        if (authSessionRef.current?.access_token !== session.access_token) throw new Error("The signed-in account changed; Sync stopped. Check both copies before retrying.");
+      };
+      const readRemote = async () => {
+        checkSession();
+        const [remote, deletions] = await Promise.all([
+          fetchAppSyncRecords(config, session.access_token, boundedFetch),
+          fetchAppSyncDeletions(config, session.access_token, boundedFetch),
+        ]);
+        checkSession();
+        return {remote, deletions};
+      };
+      let initial;
+      try { initial = await readRemote(); }
+      catch (error) {
+        // Backward compatibility while the additive migration is not installed. Never
+        // interpret an authentication/network error as permission to fall back.
+        if (!['PGRST205', '42P01'].includes((error as any)?.code)) throw error;
+        checkSession();
+        const remote = await fetchAppSyncRecords(config, session.access_token, boundedFetch);
+        const merge = await enqueueCommit(current => { checkSession(); const result = mergeCloudRows(current, remote); return {data:result.data,result}; });
+        let uploaded = 0;
+        for (let offset = 0; offset < merge.toUpload.length; offset += SYNC_BATCH) {
+          checkSession();
+          const result = await saveAppSyncBatch(config, session.access_token, merge.toUpload.slice(offset, offset + SYNC_BATCH), boundedFetch);
+          uploaded += result.saved;
+        }
+        setAccountStatus(`Legacy Sync: ${uploaded} uploaded · ${merge.downloaded} restored · ${merge.conflicts} conflicts. Cloud edit/delete sync needs the server upgrade.`);
+        return {uploaded,downloaded:merge.downloaded,conflicts:merge.conflicts};
       }
-      const summary = { uploaded, downloaded: merge.downloaded, conflicts: merge.conflicts };
-      const parts = [`${uploaded} uploaded`, `${summary.downloaded} restored`];
-      if (summary.conflicts) parts.push(`${summary.conflicts} same-ID conflict${summary.conflicts === 1 ? "" : "s"} left untouched`);
+      await queue.current;
+      const original = dataRef.current;
+      const plan = planSyncV2({accountId:user.id, baseline:original.syncBaseline, current:original, remote:initial.remote, deletions:initial.deletions});
+      let skipped = 0, downloaded = 0, uploaded = 0, changed = 0;
+      for (const action of plan.localChanges) {
+        checkSession();
+        const applied = await enqueueCommit(current => {
+          checkSession();
+          const result = applyLocalSyncAction(current, action);
+          return {data:result.data,result:result.applied};
+        });
+        if (applied) downloaded++; else skipped++;
+      }
+      for (const action of plan.mutations) {
+        checkSession(); await queue.current;
+        if (!localActionStillCurrent(dataRef.current, action)) { skipped++; continue; }
+        const result = await mutateAppSyncRecord(config, session.access_token, action.record_type, action.record_id, action.expected, action.replacement, boundedFetch);
+        checkSession();
+        if (['updated','unchanged','deleted','already-deleted'].includes(result.state)) changed++;
+        else skipped++;
+      }
+      for (const row of plan.uploads) {
+        checkSession(); await queue.current;
+        if (!localActionStillCurrent(dataRef.current, row)) { skipped++; continue; }
+        const result = await saveAppSyncBatch(config, session.access_token, [row], boundedFetch);
+        checkSession(); uploaded += result.saved;
+      }
+      const final = await readRemote();
+      const remaining = await enqueueCommit(current => {
+        checkSession();
+        const baseline = nextSyncBaseline(user.id, current.syncBaseline, current, final.remote, final.deletions);
+        const unresolved = planSyncV2({accountId:user.id,baseline,current,remote:final.remote,deletions:final.deletions});
+        return {data:{...current,syncBaseline:baseline},result:unresolved.conflicts.length};
+      });
+      const conflicts = remaining + skipped;
+      const parts = [`${uploaded} uploaded`, `${downloaded} local changes`, `${changed} cloud changes`];
+      if (conflicts) parts.push(`${conflicts} change${conflicts === 1 ? "" : "s"} need review; conflicting data was not overwritten`);
       setAccountStatus(`Sync complete: ${parts.join(" · ")}. Local records remain available offline.`);
-      return summary;
+      return {uploaded,downloaded,conflicts};
     } catch (error) {
       if (isNetworkError(error)) {
-        setAccountStatus("Sync stopped: No internet connection — try Sync again when you reconnect. Local records remain on this device.");
-        throw new Error("No internet connection — try Sync again when you reconnect.");
+        const message = "Sync stopped: No internet connection or a timeout. Some changes may already have completed; check both copies before retrying.";
+        setAccountStatus(message);
+        throw new Error("Sync stopped; connection lost. Some changes may already have completed; check both copies before retrying.");
       }
       const message = error instanceof Error ? error.message : "Sync could not finish.";
-      setAccountStatus(`Sync stopped: ${message} Local records remain on this device.`);
+      setAccountStatus(`Sync stopped: ${message} Some changes may already have completed; check both copies before retrying.`);
       throw error;
     } finally { setAccountBusy(false); }
   }
@@ -625,12 +687,17 @@ export function AppProvider({ children }: PropsWithChildren) {
     setAccountBusy(true);
     try {
       const { config, session } = await ensureFreshAccountSession();
+      const user = await getAuthUser(config, session.access_token, boundedFetch);
       await deleteAppSyncRecords(config, session.access_token, boundedFetch);
+      if (authSessionRef.current?.access_token === session.access_token) {
+        try { await commit(current => current.syncBaseline?.accountId === user.id ? {...current, syncBaseline:null} : current); }
+        catch { setAccountStatus("Cloud backup was deleted, but the local sync baseline could not be cleared. Local workouts and food remain on this device."); return; }
+      }
       setAccountStatus("Cloud backup deleted. Your local workouts and food entries remain on this device.");
     } catch (error) {
       if (isNetworkError(error)) {
-        setAccountStatus("No internet connection — nothing was changed. Try again when you reconnect.");
-        throw new Error("No internet connection — nothing was changed. Try again when you reconnect.");
+        setAccountStatus("Cloud backup deletion was not confirmed. It may already have completed; local records remain on this device.");
+        throw new Error("Cloud backup deletion was not confirmed. It may already have completed; local records remain on this device.");
       }
       const message = error instanceof Error ? error.message : "Cloud backup could not be deleted.";
       setAccountStatus(`Cloud backup was not confirmed deleted: ${message}`);

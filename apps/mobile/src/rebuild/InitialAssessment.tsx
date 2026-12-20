@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { deviceStrength, strengthMessage, type StrengthState, type PerformanceInput } from "../strength-local";
+import { deviceStrength, strengthMessage, localAssessmentResult, type StrengthState, type PerformanceInput } from "../strength-local";
 import { ruleFor, today } from "../model";
+import rankCatalog from "../generated/ranks.json";
 import { Button, Copy, Field, Heading, Panel, Tag, useColors } from "./ui";
 
 const lifts = [
@@ -11,7 +12,7 @@ const lifts = [
 type Unit = "kg" | "lb";
 type Category = "male" | "female" | "unclassified";
 
-/** A device-only assessment record. It never uploads or awards a rank. */
+/** A device-only assessment. Self-reported ratings are not official or verified. */
 export function InitialAssessment({ defaultUnit, selection, onChange }: { defaultUnit: Unit; selection?: { id: string; request: number } | null; onChange?: (state: StrengthState) => void }) {
   const R = useColors();
   const [opened, setOpened] = useState(false);
@@ -57,18 +58,26 @@ export function InitialAssessment({ defaultUnit, selection, onChange }: { defaul
     setBusy(true); setMessage("");
     try {
       const saved = await deviceStrength.saveProfile({ bodyweight: bodyweight.trim(), unit: profileUnit, sexCategory: category, ageYears: Number(age) });
-      setState(saved); setMessage("Profile saved on this device. Nothing was uploaded.");
+      setState(saved); setMessage("Profile saved on this device. Enter your lift below and save the assessment to see your rating. Nothing was uploaded.");
     } catch (error) { setMessage(strengthMessage(error)); } finally { setBusy(false); }
   };
   const saveLift = async () => {
     if (!rule) return;
+    if (!load.trim()) { setMessage("Enter the total weight you lifted before saving."); return; }
+    if (!rule.checks.every((check: { id: string }) => checks[check.id] === true)) { setMessage("Confirm every standard below that you met before saving. Do not check a standard you did not meet."); return; }
     setBusy(true); setMessage("");
     try {
       const count = Number(reps);
       const input: PerformanceInput = { discipline, load: load.trim(), unit, reps: count, resultType: count === 1 ? "tested" : "estimated", performedOn: date.trim(), checks };
-      const saved = editingId ? await deviceStrength.editPerformance(editingId, input) : (await deviceStrength.addPerformance(input)).state;
-      setState(saved); setLoad(""); setChecks({}); setEditingId(null);
-      setMessage("Assessment saved on this device and was not uploaded. Your self-reported rank appears on the card when supported.");
+      const result = editingId ? { state: await deviceStrength.editPerformance(editingId, input), id: editingId } : await deviceStrength.addPerformance(input).then(({ state, record }) => ({ state, id: record.id }));
+      const record = result.state.performances.find(item => item.id === result.id);
+      const rating = record ? localAssessmentResult(record) : null;
+      setState(result.state); setLoad(""); setChecks({}); setEditingId(null);
+      if (rating?.status === "ranked") {
+        const name = (rankCatalog as { id: string; name: string }[]).find(rank => rank.id === rating.rankId)?.name || rating.rankId;
+        setMessage(`${rating.resultType === "estimated" ? "Estimated" : "Self-reported"} rating: ${name}.${rating.verificationRequired ? " A higher rating requires a tested lift and independent review." : ""} Saved on this device and was not uploaded.`);
+      } else if (rating?.status === "below-first") setMessage("Assessment saved on this device. This result is below the Debitan threshold, so no rank is assigned yet. It was not uploaded.");
+      else setMessage("Assessment saved on this device, but no rating is available for this reference category or bodyweight. It was not uploaded.");
     } catch (error) { setMessage(strengthMessage(error)); } finally { setBusy(false); }
   };
   const startEdit = (record: NonNullable<StrengthState>["performances"][number]) => {
@@ -105,7 +114,7 @@ export function InitialAssessment({ defaultUnit, selection, onChange }: { defaul
         {confirmClear ? <><Copy>This permanently removes the assessment profile and all assessment records on this device, not your workouts or account.</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete all assessments" disabled={busy} onPress={() => void clearAll()} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmClear(false)} /></View></> : <Button compact variant="outline" label="Delete assessment profile and records" onPress={() => setConfirmClear(true)} />}
       </View> : null}
       <Heading size={16}>{editingId ? "2. Edit assessment" : "2. Record a lift"}</Heading>{editingId ? <><Copy>Original bodyweight, age and category are retained. Reconfirm the form checks before saving.</Copy><Button compact variant="outline" label="Cancel editing" onPress={() => { setEditingId(null); setLoad(""); setChecks({}); }} /></> : null}
-      <Copy>Use safe loads and appropriate support. A tested single is one completed rep, not proof of a true maximum. Only tested singles can earn a self-reported rank. Multi-rep records are not used for rank.</Copy>
+      <Copy>Enter the weight and completed reps, then confirm the standards you met. A single uses the entered weight; 2–10 reps use an approximate Epley estimate. Both ratings are self-reported and not verified. Use safe loads and support.</Copy>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{lifts.map((lift) => option(lift.name, discipline === lift.id, () => { setDiscipline(lift.id); setChecks({}); }))}</View>
       <Field label={`Total weight lifted (${unit})`} value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 40" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["kg", "lb"] as Unit[]).map((item) => option(item, unit === item, () => { setUnit(item); setLoad(""); }))}</View>
@@ -114,7 +123,9 @@ export function InitialAssessment({ defaultUnit, selection, onChange }: { defaul
       {rule ? <><Copy>Required variation: {rule.variation}. Equipment: {rule.equipment.join(", ")}.</Copy><Copy>{rule.safety}</Copy>
         {rule.checks.map((check: { id: string; text: string }) => <Pressable key={check.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!checks[check.id] }} onPress={() => setChecks((previous) => ({ ...previous, [check.id]: !previous[check.id] }))} style={{ flexDirection: "row", gap: 9, paddingVertical: 7 }}><Text style={{ color: checks[check.id] ? R.blue : R.muted, fontSize: 18 }}>{checks[check.id] ? "☑" : "☐"}</Text><Text style={{ flex: 1, color: R.text, fontSize: 13, lineHeight: 19 }}>{check.text}</Text></Pressable>)}
       </> : null}
-      <Button compact label={editingId ? "Save assessment changes" : "Save assessment locally"} disabled={!ready || busy || !state?.profile} onPress={() => void saveLift()} />
+      {!state?.profile ? <Copy>Save your reference profile above before entering an assessment.</Copy> : null}
+      {message ? <Text accessibilityRole="alert" style={{ color: R.text, fontSize: 13 }}>{message}</Text> : null}
+      <Button compact label={editingId ? "Save changes and see rating" : "Save and see rating"} disabled={!ready || busy || !state?.profile} onPress={() => void saveLift()} />
       <Heading size={16}>3. Your saved assessments</Heading>
       {state?.performances.length ? state.performances.map((record) => <View key={record.id} style={{ gap: 5, padding: 10, borderWidth: 1, borderColor: R.line, borderRadius: 10 }}>
         <Text style={{ color: R.text, fontWeight: "800" }}>{lifts.find((lift) => lift.id === record.data.discipline)?.name || record.data.discipline} · {record.data.load} {record.data.unit} × {record.data.reps}</Text>
@@ -122,6 +133,6 @@ export function InitialAssessment({ defaultUnit, selection, onChange }: { defaul
         <Button compact variant="outline" label="Edit assessment" onPress={() => startEdit(record)} />{confirmDelete === record.id ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete" disabled={busy} onPress={() => void remove(record.id)} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmDelete(null)} /></View> : <Button compact variant="outline" label="Delete assessment" onPress={() => setConfirmDelete(record.id)} />}
       </View>) : <Copy>No assessments saved yet.</Copy>}
     </> : null}
-    {message ? <Text accessibilityRole="alert" style={{ color: R.text, fontSize: 13 }}>{message}</Text> : null}
+    {!opened && message ? <Text accessibilityRole="alert" style={{ color: R.text, fontSize: 13 }}>{message}</Text> : null}
   </Panel>;
 }

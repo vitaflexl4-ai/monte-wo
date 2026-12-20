@@ -44,7 +44,7 @@ test('personal references use exact single-rep thresholds and never create offic
  assert.deepEqual(run({bodyweight:'95',load:'57.199'}),{state:'below-first',referenceId:null,verificationRequired:false});
  assert.deepEqual(run({bodyweight:'49',load:'100'}),{state:'unsupported-population',referenceId:null,verificationRequired:false});
  assert.deepEqual(run({sexCategory:'unclassified'}),{state:'unsupported-population',referenceId:null,verificationRequired:false});
- assert.deepEqual(run({reps:2,resultType:'estimated'}),{state:'unsupported-repetitions',referenceId:null,verificationRequired:false});
+ assert.deepEqual(run({reps:2,resultType:'estimated'}),{state:'reference',referenceId:'chanpyon',verificationRequired:false});
  assert.deepEqual(run({unit:'lb',load:'51.588'}),{state:'below-first',referenceId:null,verificationRequired:false});
  assert.deepEqual(run({unit:'lb',load:'51.589'}),{state:'reference',referenceId:'debitan',verificationRequired:false});
  assert.throws(()=>run({checks:{}}), e=>e.code==='monte-standard-not-attested');
@@ -72,4 +72,29 @@ test('self-reported rank is capped below the independent-verification floor', ()
  const rule=load('../content/strength/squat-standard-draft-1.json');
  const result=personalReference(perf('squat',rule,{load:'300'}),{model,rule,today:'2026-11-01'});
  assert.deepEqual(result,{state:'reference',referenceId:'chanpyon',verificationRequired:true});
+});
+
+test('multi-rep ratings use exact Epley estimates, retain rank gates, and do not enable official estimates', () => {
+ const model=load('../content/strength/proposals/squat-model-owner-proposal-1.json');
+ const rule=load('../content/strength/squat-standard-draft-1.json');
+ const options={model,rule,today:'2026-11-01'};
+ const run=changes=>personalReference(perf('squat',rule,{reps:10,resultType:'estimated',...changes}),options);
+ assert.deepEqual(run({load:'17.550'}),{state:'reference',referenceId:'debitan',verificationRequired:false});
+ assert.deepEqual(run({load:'17.549'}),{state:'below-first',referenceId:null,verificationRequired:false});
+ assert.deepEqual(run({load:'300'}),{state:'reference',referenceId:'chanpyon',verificationRequired:true});
+ assert.equal(model.estimate,null);
+ assert.equal(evaluate(perf('squat',rule,{load:'17.550',reps:10,resultType:'estimated'}),{model,rule,modelApproved:true,ruleApproved:true,testing:true}).rankId,null);
+});
+test('multi-rep reference matches the canonical rational Epley calculation in test mode',()=>{
+ for (const d of names) {
+  const model=load(`../content/strength/proposals/${d}-model-owner-proposal-1.json`);
+  const rule=load(`../content/strength/${d}-standard-draft-1.json`);
+  const scenario={...model,estimate:{formula:'epley',minReps:2,maxReps:10}};
+  for(const sexCategory of ['male','female']) for(const bodyweight of sexCategory==='male'?['50','95','140']:['40','80','120']) for(const unit of ['kg','lb']) for(const reps of [2,5,8,10]) for(const load of ['10','50','100','250']) {
+   const p=perf(d,rule,{sexCategory,bodyweight,unit,reps,load,resultType:'estimated'});
+   const local=personalReference(p,{model,rule,today:'2026-11-01'});
+   const canonical=evaluate(p,{model:scenario,rule,modelApproved:true,ruleApproved:true,testing:true});
+   assert.equal(local.referenceId,canonical.rankId,`${d}/${sexCategory}/${bodyweight}/${load}${unit}/${reps}`);
+  }
+ }
 });

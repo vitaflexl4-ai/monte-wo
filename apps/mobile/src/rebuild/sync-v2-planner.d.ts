@@ -1,0 +1,10 @@
+export type SyncKind = 'workout' | 'nutrition';
+export type SyncRow = { record_type: SyncKind; record_id: string; payload: Record<string, unknown> };
+export type SyncIdentity = { record_type: SyncKind; record_id: string };
+export type SyncMutation = SyncIdentity & { expected: Record<string, unknown>; replacement: Record<string, unknown> | null };
+export type SyncLocalAction = SyncIdentity & { action: 'restore' | 'replace' | 'delete'; expected: Record<string, unknown> | null; replacement?: Record<string, unknown> };
+export type SyncBaseline = { accountId: string; records: SyncRow[] };
+export function planSyncV2(input: { accountId: string; baseline: any; current: any; remote: any[]; deletions: SyncIdentity[] }): { uploads: SyncRow[]; mutations: SyncMutation[]; localChanges: SyncLocalAction[]; unchanged: SyncIdentity[]; conflicts: (SyncIdentity & { reason: string })[] };
+export function applyLocalSyncAction(current: any, action: SyncLocalAction): { data: any; applied: boolean };
+export function nextSyncBaseline(accountId: string, baseline: any, current: any, remote: any[], deletions: SyncIdentity[]): SyncBaseline;
+export function localActionStillCurrent(current: any, action: SyncMutation | SyncRow): boolean;

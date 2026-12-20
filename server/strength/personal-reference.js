@@ -12,7 +12,6 @@ export function personalReference(p, {model, rule, today}) {
   validateModel(model);
   requireThat(model.purpose === 'preview' && model.status === 'draft', 'not-a-preview-model');
   requireThat(model.discipline === p.discipline && model.rulebookId === rule.id, 'model-rulebook-mismatch');
-  if (p.resultType !== 'tested' || p.reps !== 1) return {state:'unsupported-repetitions', referenceId:null, verificationRequired:false};
   const category = model.categories.find(c => c.sexCategory === p.sexCategory && p.ageYears >= c.minAge && p.ageYears <= c.maxAge);
   if (!category) return {state:'unsupported-population', referenceId:null, verificationRequired:false};
   const bodyweight = mass(p.bodyweight, p.bodyweightUnit || p.unit);
@@ -23,7 +22,12 @@ export function personalReference(p, {model, rule, today}) {
   }
   if (!pair) return {state:'unsupported-population', referenceId:null, verificationRequired:false};
   const [a,b] = pair, lo = BigInt(a.bodyweightUg), span = BigInt(b.bodyweightUg) - lo;
-  const lifted = mass(p.load,p.unit);
+  const actual = mass(p.load,p.unit);
+  // Multi-rep references use Epley as an approximate, non-verified personal rating only.
+  // Keep exact rational arithmetic; no estimate is enabled in the official ranking engine.
+  const lifted = p.resultType === 'estimated'
+    ? {n:actual.n * BigInt(30 + p.reps), d:actual.d * 30n}
+    : actual;
   let index = -1;
   a.thresholdsUg.forEach((v,i) => {
     const threshold = {n:BigInt(v)*span*bodyweight.d + (BigInt(b.thresholdsUg[i])-BigInt(v))*(bodyweight.n-lo*bodyweight.d), d:span*bodyweight.d};

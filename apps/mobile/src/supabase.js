@@ -8,6 +8,7 @@ const STORE_KEY = 'montewo.supabase.session.v1';
 const API_PATH = /^\/(rest|auth|functions)\/v1\/[A-Za-z0-9_\-/]+$/;
 const QUERY_SHAPE = /^[A-Za-z0-9_~.,=&:+-]*$/;
 const SYNC_READ_QUERY = 'select=record_type,record_id,payload&order=record_type.asc,record_id.asc';
+const SYNC_DELETIONS_QUERY = 'select=record_type,record_id&order=record_type.asc,record_id.asc';
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function jwtHasServiceRole(value) {
@@ -89,6 +90,8 @@ export function buildRequest(config, path, { method = 'GET', body, accessToken, 
     || (pathname === '/auth/v1/user' && ['GET', 'PUT'].includes(method) && !query)
     || (pathname === '/auth/v1/logout' && method === 'POST' && !query)
     || (pathname === '/rest/v1/mw_app_sync_records' && method === 'GET' && query === SYNC_READ_QUERY)
+    || (pathname === '/rest/v1/mw_app_sync_deletions' && method === 'GET' && query === SYNC_DELETIONS_QUERY)
+    || (pathname === '/rest/v1/rpc/mw_mutate_app_sync_record' && method === 'POST' && !query)
     || (pathname === '/rest/v1/rpc/mw_sync_app_records' && method === 'POST' && !query)
     || (pathname === '/rest/v1/rpc/mw_delete_app_sync_records' && method === 'POST' && !query)
     || (pathname === '/rest/v1/rpc/mw_save_workout' && method === 'POST' && !query)
@@ -274,6 +277,43 @@ export async function saveAppSyncBatch(config, accessToken, records, fetcher = g
       || receipt.saved < 0 || receipt.alreadySaved < 0 || receipt.saved + receipt.alreadySaved !== records.length)
     throw new Error('Supabase returned an invalid sync receipt. Local records remain on this device.');
   return { saved: receipt.saved, alreadySaved: receipt.alreadySaved };
+}
+
+/** Read owner-scoped deletion markers; these contain IDs only, not deleted food/workout data. */
+export async function fetchAppSyncDeletions(config, accessToken, fetcher = globalThis.fetch) {
+  const rows = [];
+  const seen = new Set();
+  for (let offset = 0; offset < MAX_SYNC_ROWS; offset += PAGE_SIZE) {
+    const end = offset + PAGE_SIZE - 1;
+    const page = await supabaseRequest(config, '/rest/v1/mw_app_sync_deletions?select=record_type,record_id&order=record_type.asc,record_id.asc',
+      { accessToken, headers: { 'Range-Unit': 'items', Range: `${offset}-${end}` }, fetcher });
+    if (!Array.isArray(page) || page.length > PAGE_SIZE || page.some(row => !row || Object.keys(row).sort().join(',') !== 'record_id,record_type' || !['workout','nutrition'].includes(row.record_type) || typeof row.record_id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(row.record_id)))
+      throw new Error('Supabase returned invalid deletion markers. Local records were not changed.');
+    for (const row of page) {
+      const key = `${row.record_type}\u0000${row.record_id}`;
+      if (seen.has(key)) throw new Error('Supabase returned duplicate deletion markers. Local records were not changed.');
+      seen.add(key);
+    }
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
+  // Fail closed at the cap; do not silently omit a deletion.
+  throw new Error('Cloud deletion history reached the safety limit. Local records were not changed.');
+}
+
+/** Apply one conditional change. Conflicts and missing records are returned, never overwritten. */
+export async function mutateAppSyncRecord(config, accessToken, kind, id, expected, replacement, fetcher = globalThis.fetch) {
+  const validBody = body => body && typeof body === 'object' && !Array.isArray(body) && body.id === id;
+  if (!['workout','nutrition'].includes(kind) || typeof id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id) || !validBody(expected) || (replacement !== null && !validBody(replacement)))
+    throw new Error('Invalid backup change; nothing was sent.');
+  const result = await supabaseRequest(config, '/rest/v1/rpc/mw_mutate_app_sync_record', {
+    method:'POST', accessToken, body:{p_kind:kind,p_id:id,p_expected:expected,p_replacement:replacement}, fetcher,
+  });
+  if (!result || Object.keys(result).join(',') !== 'state' || !['updated','unchanged','deleted','already-deleted','conflict','missing'].includes(result.state)
+      || (replacement === null && ['updated','unchanged'].includes(result.state))
+      || (replacement !== null && ['deleted','already-deleted'].includes(result.state)))
+    throw new Error('Supabase returned an invalid change receipt. The cloud outcome is unknown; local records remain unchanged.');
+  return { state: result.state };
 }
 
 /** Delete only this user's cloud backup; the database derives identity from auth.uid(). */

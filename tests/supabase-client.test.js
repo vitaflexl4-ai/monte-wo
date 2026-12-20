@@ -206,3 +206,37 @@ test('a timed out auth request does not claim that nothing happened', async () =
   const fetcher = async () => { const e = new Error('aborted'); e.name = 'AbortError'; throw e; };
   await assert.rejects(S.signUpWithPassword(CFG, 'person@example.com', 'strongpassword123', fetcher), /outcome is unknown/);
 });
+
+test('conditional backup mutations are owner authenticated, bounded and never accept inconsistent receipts', async () => {
+  const before = {id:'meal-1', name:'Lunch', calories:100};
+  const after = {...before, calories:120};
+  let calls = 0;
+  const fetcher = async (url, options) => {
+    calls++;
+    assert.match(String(url), /\/rpc\/mw_mutate_app_sync_record$/);
+    assert.equal(options.headers.Authorization, `Bearer ${session.access_token}`);
+    assert.deepEqual(JSON.parse(options.body), {p_kind:'nutrition',p_id:'meal-1',p_expected:before,p_replacement:after});
+    return json({state:'updated'});
+  };
+  assert.deepEqual(await S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'meal-1', before, after, fetcher), {state:'updated'});
+  await assert.rejects(S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'bad id', before, after, fetcher), /Invalid backup/);
+  await assert.rejects(S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'meal-1', before, {...after,id:'other'}, fetcher), /Invalid backup/);
+  assert.equal(calls,1);
+  await assert.rejects(S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'meal-1', before, null, async()=>json({state:'updated'})), /invalid change receipt/);
+  await assert.rejects(S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'meal-1', before, after, async()=>json({state:'deleted'})), /invalid change receipt/);
+  assert.deepEqual(await S.mutateAppSyncRecord(CFG, session.access_token, 'nutrition', 'meal-1', before, null, async()=>json({state:'conflict'})),{state:'conflict'});
+  assert.throws(()=>S.buildRequest(CFG, '/rest/v1/rpc/mw_mutate_app_sync_record', {method:'POST'}),/session-required/);
+});
+
+test('deletion marker reads are owner authenticated, allowlisted and validate every marker', async () => {
+  const rows = [{record_type:'workout',record_id:'w-1'}, {record_type:'nutrition',record_id:'m-1'}];
+  const data = await S.fetchAppSyncDeletions(CFG, session.access_token, async (url,options)=>{
+    assert.match(String(url), /mw_app_sync_deletions\?select=record_type,record_id/);
+    assert.equal(options.headers.Authorization, `Bearer ${session.access_token}`);
+    return json(rows);
+  });
+  assert.deepEqual(data,rows);
+  await assert.rejects(S.fetchAppSyncDeletions(CFG, session.access_token, async()=>json([{record_type:'workout',record_id:'x',athlete_id:'other'}])),/invalid deletion markers/);
+  await assert.rejects(S.fetchAppSyncDeletions(CFG, session.access_token, async()=>json([{record_type:'water',record_id:'x'}])),/invalid deletion markers/);
+  assert.throws(()=>S.buildRequest(CFG,'/rest/v1/mw_app_sync_deletions?select=*',{accessToken:session.access_token}),/path-not-allowed/);
+});
