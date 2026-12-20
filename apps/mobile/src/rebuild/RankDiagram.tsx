@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { Copy, Heading, Panel, useColors } from './ui';
 import { diagramCards } from './rank-diagram.js';
 import type { D1RankProfile } from './rank-profile.js';
+import type { LocalReference } from '../strength-local';
 
 const front = require('../../assets/blueprint/front.webp');
 const back = require('../../assets/blueprint/back.webp');
@@ -15,7 +16,7 @@ const points = [
   { x: 222, y: 156, labelX: 300, labelY: 180 },
 ];
 
-export function RankDiagram({ profile, ranks, references, onChoose }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[]; references: Record<string, { rankId: string; verificationRequired: boolean }>; onChoose: (id: string) => void }) {
+export function RankDiagram({ profile, ranks, references, onChoose }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[]; references: Record<string, LocalReference>; onChoose: (id: string) => void }) {
   const R = useColors();
   const cards = diagramCards(profile, ranks);
   return <Panel style={{ gap: 12 }}>
@@ -40,9 +41,11 @@ export function RankDiagram({ profile, ranks, references, onChoose }: { profile:
         <Text style={{ color: R.text, fontWeight: '800', fontSize: 14 }}>{card.number}. {card.region} · {card.discipline}</Text>
         {card.verified ? <Text style={{ color: card.color, fontWeight: '800' }}>MONTE Verified · {card.verified}</Text> : null}
         {card.provisional ? <Text style={{ color: card.color, fontWeight: '800' }}>Provisional · {card.provisional}</Text> : null}
-        {references[card.id] ? <Text style={{ color: card.color, fontWeight: '700' }}>Self-reported rank · {ranks.find(rank => rank.id === references[card.id].rankId)?.name || references[card.id].rankId}</Text> : null}
+        {references[card.id]?.status === 'ranked' ? <Text style={{ color: card.color, fontWeight: '700' }}>{references[card.id].resultType === 'estimated' ? 'Estimated rating' : 'Self-reported rating'} · {ranks.find(rank => rank.id === references[card.id].rankId)?.name || references[card.id].rankId}</Text> : null}
+        {references[card.id]?.status === 'below-first' ? <Text style={{ color: card.color, fontWeight: '700' }}>Below Debitan · {references[card.id].resultType === 'estimated' ? 'estimated' : 'self-reported'}</Text> : null}
+        {references[card.id]?.status === 'unsupported' ? <Copy>Saved · no rating for this reference category or bodyweight.</Copy> : null}
         {references[card.id] ? <Copy>Device-only · not official or independently verified</Copy> : null}
-        {references[card.id]?.verificationRequired ? <Copy>Higher result requires independent review.</Copy> : null}
+        {references[card.id]?.verificationRequired ? <Copy>Higher result requires a tested lift and independent review.</Copy> : null}
         {card.pending ? <Copy>Review pending</Copy> : null}
         {card.state === 'draft' ? <Copy>Official standard not published</Copy> : card.state === 'unranked' && !references[card.id] ? <Copy>No rank yet</Copy> : null}
         <Text style={{ color: card.color, fontSize: 12, fontWeight: '800' }}>Log assessment ›</Text>

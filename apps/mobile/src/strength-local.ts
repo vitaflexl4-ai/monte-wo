@@ -261,24 +261,37 @@ export const deviceStrength = {
   },
 };
 
-// Self-reported local ranks are separate from saved assessments and official results. A failed or unsupported
-// record never earns a local rank. Never take the current profile in place of its recorded snapshot.
-export function localReferences(state: StrengthState | null): Record<string, { rankId: string; verificationRequired: boolean }> {
+// Device-only personal ratings never certify a lift. Each record retains its own profile snapshot.
+export type LocalReference = { rankId: string | null; status: "ranked" | "below-first" | "unsupported"; resultType: "tested" | "estimated"; verificationRequired: boolean };
+export function localAssessmentResult(record: LocalPerformance): LocalReference | null {
   const models: Record<string, any> = {squat: squatReference, bench: benchReference, deadlift: deadliftReference, curl: curlReference};
+  try {
+    const discipline = record.data.discipline;
+    const rule = ruleFor(discipline);
+    if (!rule || !models[discipline]) return null;
+    const result = personalReference(record.data, {model: models[discipline], rule, today: today()});
+    return {
+      rankId: result.referenceId,
+      status: result.state === "reference" ? "ranked" : result.state === "below-first" ? "below-first" : "unsupported",
+      resultType: record.data.resultType,
+      verificationRequired: result.verificationRequired,
+    };
+  } catch { return null; }
+}
+export function localReferences(state: StrengthState | null): Record<string, LocalReference> {
   const order = ["debitan", "bati", "solid", "fo", "avanse", "met", "chanpyon", "titan", "lejand"];
-  const references: Record<string, { rankId: string; verificationRequired: boolean }> = {};
+  const references: Record<string, LocalReference> = {};
   for (const record of state?.performances || []) {
-    try {
-      const discipline = record.data.discipline;
-      const rule = ruleFor(discipline);
-      if (!rule || !models[discipline]) continue;
-      const result = personalReference(record.data, {model: models[discipline], rule, today: today()});
-      if (result.state === "reference" && result.referenceId) {
-        const previous = references[discipline];
-        const better = !previous || order.indexOf(result.referenceId) > order.indexOf(previous.rankId);
-        if (better || (previous && result.referenceId === previous.rankId && result.verificationRequired && !previous.verificationRequired)) references[discipline] = {rankId: result.referenceId, verificationRequired: result.verificationRequired};
-      }
-    } catch { /* Invalid or unsupported local data never turns into a reference. */ }
+    const current = localAssessmentResult(record);
+    if (!current) continue;
+    const discipline = record.data.discipline;
+    const previous = references[discipline];
+    const score = (value: LocalReference) => value.status === "ranked" ? order.indexOf(value.rankId || "") : value.status === "below-first" ? -1 : -2;
+    if (!previous || score(current) > score(previous) ||
+        (score(current) === score(previous) && current.verificationRequired && !previous.verificationRequired) ||
+        (score(current) === score(previous) && current.verificationRequired === previous.verificationRequired && current.resultType === "tested" && previous.resultType === "estimated")) {
+      references[discipline] = current;
+    }
   }
   return references;
 }
