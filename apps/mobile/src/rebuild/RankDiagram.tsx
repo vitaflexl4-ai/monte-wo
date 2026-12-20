@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { Copy, Heading, Panel, useColors } from './ui';
 import { diagramCards } from './rank-diagram.js';
@@ -15,7 +15,7 @@ const points = [
   { x: 222, y: 156, labelX: 300, labelY: 180 },
 ];
 
-export function RankDiagram({ profile, ranks }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[] }) {
+export function RankDiagram({ profile, ranks, onChoose }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[]; onChoose: (id: string) => void }) {
   const R = useColors();
   const cards = diagramCards(profile, ranks);
   return <Panel style={{ gap: 12 }}>
@@ -36,13 +36,14 @@ export function RankDiagram({ profile, ranks }: { profile: D1RankProfile | null;
       </Svg>
     </View>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {cards.map((card) => <View key={card.id} style={{ flexGrow: 1, flexBasis: 210, padding: 12, gap: 4, borderRadius: 12, borderWidth: 1, borderColor: R.line, borderLeftWidth: 3, borderLeftColor: card.color, backgroundColor: R.surface2 }}>
+      {cards.map((card) => <Pressable key={card.id} accessibilityRole="button" accessibilityLabel={`Log ${card.discipline} assessment`} onPress={() => onChoose(card.id)} style={{ flexGrow: 1, flexBasis: 210, padding: 12, gap: 4, borderRadius: 12, borderWidth: 1, borderColor: R.line, borderLeftWidth: 3, borderLeftColor: card.color, backgroundColor: R.surface2 }}>
         <Text style={{ color: R.text, fontWeight: '800', fontSize: 14 }}>{card.number}. {card.region} · {card.discipline}</Text>
         {card.verified ? <Text style={{ color: card.color, fontWeight: '800' }}>MONTE Verified · {card.verified}</Text> : null}
         {card.provisional ? <Text style={{ color: card.color, fontWeight: '800' }}>Provisional · {card.provisional}</Text> : null}
         {card.pending ? <Copy>Review pending</Copy> : null}
         {card.state === 'draft' ? <Copy>Draft standard · no rank awarded</Copy> : card.state === 'unranked' ? <Copy>No rank yet</Copy> : null}
-      </View>)}
+        <Text style={{ color: card.color, fontSize: 12, fontWeight: '800' }}>Log assessment ›</Text>
+      </Pressable>)}
     </View>
     <Copy>Four independent discipline ranks; there is no combined body or overall rank.</Copy>
   </Panel>;

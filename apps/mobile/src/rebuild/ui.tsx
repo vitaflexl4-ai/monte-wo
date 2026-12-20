@@ -34,13 +34,13 @@ export function useColors(): typeof R {
     : R;
 }
 
-export function Screen({ children, wide = true }: PropsWithChildren<{ wide?: boolean }>) {
+export function Screen({ children, wide = true, scrollRef }: PropsWithChildren<{ wide?: boolean; scrollRef?: React.RefObject<ScrollView | null> }>) {
   const R = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const horizontal = width >= 700 ? 22 : 14;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: R.bg }} contentContainerStyle={{ paddingHorizontal: horizontal, paddingTop: 18, paddingBottom: 28 + insets.bottom, gap: 18, width: "100%", maxWidth: wide ? 1500 : 720, alignSelf: "center" }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: R.bg }} contentContainerStyle={{ paddingHorizontal: horizontal, paddingTop: 18, paddingBottom: 28 + insets.bottom, gap: 18, width: "100%", maxWidth: wide ? 1500 : 720, alignSelf: "center" }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {children}
     </ScrollView>
   );

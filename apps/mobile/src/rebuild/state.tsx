@@ -7,6 +7,8 @@ import { File, Paths } from "expo-file-system";
 import { countThisWeek, estimateOneRepMax, isValidWaterAmount, normalizeNutritionInput, normalizeRoutineInput, normalizeWorkoutLogs } from "./model.js";
 import { nutritionApiBase } from "./nutrition-api-base";
 import { mergeCloudRows, MEAL_CAP, SESSION_CAP } from "./sync-model.js";
+import { editMeal as changeMeal, editWater as changeWater, editSession as changeSession, remove as removeRecord } from "./record-edits.js";
+import { changeCustomRoutine, deleteCustomRoutine } from "./routine-edits.js";
 import {
   deleteAppSyncRecords,
   fetchAppSyncRecords,
@@ -124,6 +126,8 @@ type ContextValue = {
   createPlan: (name: string, routineId: string) => Promise<void>;
   clearPlan: () => Promise<void>;
   addRoutine: (name: string, exercises: string[]) => Promise<void>;
+  editRoutine: (id: string, name: string, exercises: string[]) => Promise<void>;
+  removeRoutine: (id: string) => Promise<void>;
   startWorkout: (routine?: Routine) => void;
   cancelWorkout: () => void;
   finishWorkout: (logs: SetLog[]) => Promise<void>;
@@ -135,7 +139,12 @@ type ContextValue = {
   updateAvatar: (dataUrl: string | null) => Promise<void>;
   deleteAccount: () => Promise<void>;
   addMeal: (meal: Omit<NutritionEntry, "id" | "loggedAt">) => Promise<void>;
+  editMeal: (id: string, input: Omit<NutritionEntry, "id" | "loggedAt">) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
+  editWater: (id: string, amount: number) => Promise<void>;
+  removeWater: (id: string) => Promise<void>;
+  editSession: (id: string, name: string, logs: SetLog[]) => Promise<void>;
+  removeSession: (id: string) => Promise<void>;
   addWater: (milliliters: number) => Promise<void>;
 };
 const Context = createContext<ContextValue | null>(null);
@@ -354,7 +363,8 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
   function createPlan(name: string, routineId: string) {
     return commit((current) => {
-      const base = current.routines.find((routine) => routine.id === routineId) || STARTER_ROUTINES[0];
+      const base = routineId === "__current_plan__" ? current.plan : current.routines.find((routine) => routine.id === routineId);
+      if (!base) throw new Error("Choose an available routine for your plan.");
       return { ...current, plan: { ...base, id: `plan-${Date.now()}`, name: name.trim() || base.name } };
     });
   }
@@ -367,6 +377,12 @@ export function AppProvider({ children }: PropsWithChildren) {
       if (current.routines.length >= 100) throw new Error("Routine limit reached. Remove an old custom routine before adding another.");
       return { ...current, routines: [routine, ...current.routines] };
     });
+  }
+  function editRoutine(id: string, name: string, exercises: string[]) {
+    return commit((current) => ({ ...current, routines: changeCustomRoutine(current.routines, id, name, exercises) }));
+  }
+  function removeRoutine(id: string) {
+    return commit((current) => ({ ...current, routines: deleteCustomRoutine(current.routines, id) }));
   }
   function startWorkout(routine?: Routine) {
     const chosen = routine || { id: "empty", name: "Empty Workout", exercises: [] };
@@ -451,9 +467,12 @@ export function AppProvider({ children }: PropsWithChildren) {
       return { ...current, meals: [entry, ...current.meals] };
     });
   }
-  function removeMeal(id: string) {
-    return commit((current) => ({ ...current, meals: current.meals.filter((meal) => meal.id !== id) }));
-  }
+  function editMeal(id: string, input: Omit<NutritionEntry, "id" | "loggedAt">) { return commit(current => ({ ...current, meals: changeMeal(current.meals, id, input) })); }
+  function removeMeal(id: string) { return commit(current => ({ ...current, meals: removeRecord(current.meals, id) })); }
+  function editWater(id: string, amount: number) { return commit(current => ({ ...current, waterEntries: changeWater(current.waterEntries, id, amount) })); }
+  function removeWater(id: string) { return commit(current => ({ ...current, waterEntries: removeRecord(current.waterEntries, id) })); }
+  function editSession(id: string, name: string, logs: SetLog[]) { return commit(current => ({ ...current, sessions: changeSession(current.sessions, id, name, logs) })); }
+  function removeSession(id: string) { return commit(current => ({ ...current, sessions: removeRecord(current.sessions, id) })); }
   function addWater(milliliters: number) {
     if (!isValidWaterAmount(milliliters)) return Promise.reject(new Error("Water amount must be between 50 and 2,000 mL."));
     const entry: WaterEntry = { id: `water-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, milliliters, loggedAt: new Date().toISOString() };
@@ -621,7 +640,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
     createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
-    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, updateTheme, addMeal, removeMeal, addWater,
+    createPlan, clearPlan, addRoutine, editRoutine, removeRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, updateTheme, addMeal, editMeal, removeMeal, addWater, editWater, removeWater, editSession, removeSession,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

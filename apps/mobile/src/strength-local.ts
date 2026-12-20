@@ -218,6 +218,25 @@ export const deviceStrength = {
       return {state: next, record};
     });
   },
+  async editPerformance(id: string, input: PerformanceInput): Promise<StrengthState> {
+    return exclusive(async () => {
+      const state = parse(await read());
+      const original = state.performances.find((p) => p.id === id);
+      if (!original) throw Error("This assessment is no longer available.");
+      const rule = ruleFor(input.discipline) as any;
+      if (!rule) throw Error(MESSAGES["invalid-discipline"]);
+      const data: LocalPerformance["data"] = {
+        ...original.data, ...input,
+        variation: rule.variation, equipment: rule.equipment[0],
+        checks: Object.fromEntries(rule.checks.map((c: any) => [c.id, input.checks[c.id] === true])),
+      };
+      validatePerformance(data, rule, today());
+      const record: LocalPerformance = {...original, data, assessment: assess(data)};
+      const next: StrengthState = {...state, revision: state.revision + 1, performances: state.performances.map((p) => p.id === id ? record : p)};
+      await write(JSON.stringify(next));
+      return next;
+    });
+  },
   async clearAll(): Promise<StrengthState> {
     return exclusive(async () => {
       const state = parse(await read());

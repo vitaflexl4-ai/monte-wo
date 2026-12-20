@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AppState, Image, Linking, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Activity, Apple, ArrowLeftRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag, useColors } from "./ui";
@@ -72,11 +72,18 @@ function SimpleModal({ visible, title, children, onClose }: React.PropsWithChild
 export function WorkoutScreen() {
   const R = useColors();
   const router = useRouter();
-  const { data, active, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
+  const { data, active, startWorkout, createPlan, clearPlan, addRoutine, editRoutine, removeRoutine, editSession, removeSession, storageStatus } = useAppData();
   const snapshot = summarizeTrainingSnapshot(data.sessions);
   const [trackerTab, setTrackerTab] = useState("Tracker");
   const [planOpen, setPlanOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
+  const [deleteRoutineId, setDeleteRoutineId] = useState<string | null>(null);
+  const [deletePlanPending, setDeletePlanPending] = useState(false);
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null);
+  const [sessionName, setSessionName] = useState("");
+  const [sessionLogs, setSessionLogs] = useState<{ exercise: string; sets: { reps: string; loadKg: string }[] }[]>([]);
   const [planName, setPlanName] = useState("My training plan");
   const [routineName, setRoutineName] = useState("");
   const [routineExercises, setRoutineExercises] = useState("Squat, Bench Press, Seated Cable Row");
@@ -86,13 +93,43 @@ export function WorkoutScreen() {
   const cols = width > 940;
   // An in-progress session is never silently replaced: resume it (cancel first to start another).
   const begin = (routine?: Routine) => { if (!active) startWorkout(routine); router.push("/session"); };
+  const openPlan = () => {
+    setMessage(""); setPlanName(data.plan?.name || "My training plan");
+    setPlanRoutineId(data.plan ? "__current_plan__" : (data.routines[0]?.id || "")); setPlanOpen(true);
+  };
+  const openNewRoutine = () => { setMessage(""); setEditingRoutineId(null); setRoutineName(""); setRoutineExercises(""); setRoutineOpen(true); };
+  const openEditRoutine = (routine: Routine) => { setMessage(""); setEditingRoutineId(routine.id); setRoutineName(routine.name); setRoutineExercises(routine.exercises.join(", ")); setRoutineOpen(true); };
+  const deleteRoutine = async () => {
+    if (!deleteRoutineId) return;
+    try { await removeRoutine(deleteRoutineId); setDeleteRoutineId(null); setMessage("Routine deleted on this device. Saved plans and workouts were not changed."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Routine was not deleted."); }
+  };
+  const deletePlan = async () => {
+    try { await clearPlan(); setDeletePlanPending(false); setMessage("Plan removed on this device. Your routines and workouts were not changed."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not removed."); }
+  };
+  const openSession = (session: typeof data.sessions[number]) => {
+    setSessionName(session.name); setSessionLogs(session.logs.map(log => ({ exercise: log.exercise, sets: log.sets.map(set => ({ reps: String(set.reps), loadKg: String(set.loadKg) })) }))); setMessage(""); setEditingSessionId(session.id);
+  };
+  const saveSession = async () => {
+    if (!editingSessionId) return;
+    try {
+      const logs = sessionLogs.map(log => ({ exercise: log.exercise, sets: log.sets.map(set => ({ reps: set.reps.trim() ? Number(set.reps) : NaN, loadKg: set.loadKg.trim() ? Number(set.loadKg) : NaN })) }));
+      await editSession(editingSessionId, sessionName, logs); setEditingSessionId(null); setMessage("Workout updated locally. A cloud copy is unchanged and may conflict on Sync.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Workout could not be saved."); }
+  };
+  const deleteSession = async () => {
+    if (!deletingSessionId) return;
+    try { await removeSession(deletingSessionId); setDeletingSessionId(null); setMessage("Workout deleted locally. A cloud copy may be restored on Sync."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Workout could not be deleted."); }
+  };
   const savePlan = async () => {
     try { await createPlan(planName, planRoutineId); setPlanOpen(false); setTrackerTab("My Plan"); setMessage("Plan saved on this device."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not saved."); }
   };
   const saveRoutine = async () => {
     const exercises = routineExercises.split(",").map((name) => name.trim()).filter(Boolean);
-    try { await addRoutine(routineName, exercises); setRoutineOpen(false); setRoutineName(""); setRoutineExercises("Squat, Bench Press, Seated Cable Row"); setMessage("Routine saved on this device."); }
+    try { if (editingRoutineId) await editRoutine(editingRoutineId, routineName, exercises); else await addRoutine(routineName, exercises); setRoutineOpen(false); setRoutineName(""); setRoutineExercises("Squat, Bench Press, Seated Cable Row"); setMessage("Routine saved on this device."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Routine was not saved."); }
   };
   const generate = async () => {
@@ -111,8 +148,8 @@ export function WorkoutScreen() {
     </View>
     <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>
-      <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
-      {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Remove plan" variant="outline" onPress={() => void clearPlan()} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={() => setPlanOpen(true)} />}
+      <Section title="Planned Workout" action="＋ Create" onAction={openPlan} />
+      {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Edit plan" variant="outline" onPress={openPlan} /><Button compact label="Remove plan" variant="outline" onPress={() => setDeletePlanPending(true)} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={openPlan} />}
       <Section title="New Workout" />
       <View style={{ gap: 10, flexDirection: cols ? "row" : "column" }}>
         <View style={{ flex: 1 }}><ActionRow icon={<Dumbbell color={R.blue} size={24} />} title="Start Empty Workout" detail="Build your session as you go" onPress={() => begin()} /></View>
@@ -120,30 +157,36 @@ export function WorkoutScreen() {
       </View>
       <Section title="Nutrition" />
       <ActionRow icon={<Apple color={R.green} size={24} />} title="Food & water log" detail="Search foods, review serving basis, and log meals on this device" onPress={() => router.push("/(tabs)/nutrition")} accent={R.green} />
-      <Section title="Routines" action="＋ Add" onAction={() => setRoutineOpen(true)} />
+      <Section title="Routines" action="＋ Add" onAction={openNewRoutine} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><ChevronDown size={16} color={R.muted} /><Text style={{ color: R.text, fontWeight: "800", fontSize: 14 }}>Starter & My Routines</Text><Text style={{ color: R.dim, fontWeight: "700" }}>{data.routines.length}</Text></View>
-      <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} wide={cols} />)}</View>
+      <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} onEdit={() => openEditRoutine(routine)} onDelete={() => setDeleteRoutineId(routine.id)} wide={cols} />)}</View>
     </> : trackerTab === "My Plan" ? <>
       <Intro eyebrow="Workout plan" title={data.plan?.name || "No plan yet"} detail={data.plan ? "A local plan you can start when you're ready." : "Build a simple repeatable plan from your routine templates."} />
-      {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={() => setPlanOpen(true)} /><Button label="Remove plan" variant="ghost" onPress={() => void clearPlan()} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={() => setPlanOpen(true)} />}
+      {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={openPlan} /><Button label="Remove plan" variant="ghost" onPress={() => setDeletePlanPending(true)} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={openPlan} />}
     </> : trackerTab === "History" ? <>
       <Intro eyebrow="Training history" title="Your training memory" detail="Every session saved on this device — by day, by movement, and by week." />
       <TrainingCalendar sessions={data.sessions} />
       <WeeklyMovementMap sessions={data.sessions} />
       <Section title="Recent workouts" />
-      {snapshot.recentSessions.length ? snapshot.recentSessions.map(({ session, setCount }) => <Panel key={session.id || session.completedAt} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: R.blueDark, alignItems: "center", justifyContent: "center" }}><Dumbbell size={19} color={R.blue} /></View>
-        <View style={{ flex: 1, gap: 2 }}><Heading size={15}>{session.name || "Workout"}</Heading><Copy>{formatTrainingDate(session.completedAt)} · {session.logs?.length || 0} movements · {setCount} sets</Copy></View>
+      <Copy>Edits and deletions affect this device only. A previously synced backup is unchanged: edits can conflict, and deleted records may return on Sync.</Copy>
+      {data.sessions.length ? [...data.sessions].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt)).map((session) => <Panel key={session.id} style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: R.blueDark, alignItems: "center", justifyContent: "center" }}><Dumbbell size={19} color={R.blue} /></View>
+        <View style={{ flex: 1, gap: 2 }}><Heading size={15}>{session.name || "Workout"}</Heading><Copy>{formatTrainingDate(session.completedAt)} · {session.logs.length} movements · {session.logs.reduce((total, log) => total + log.sets.length, 0)} sets</Copy></View></View>
+        <View style={{ flexDirection: "row", gap: 8 }}><Button compact label="Edit" variant="outline" onPress={() => openSession(session)} /><Button compact label="Delete" variant="outline" onPress={() => { setMessage(""); setDeletingSessionId(session.id); }} /></View>
       </Panel>) : <EmptyState title="Your training history starts here" body="Finish a workout and your real sessions, sets and movement balance appear here." action="Start a workout" onAction={() => begin()} />}
     </> : <LimitlessProgramScreen onStart={begin} />}
     <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
-    <SimpleModal visible={planOpen} title="Create a workout plan" onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text>{data.routines.slice(0, 5).map((routine) => <Pressable key={routine.id} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
-    <SimpleModal visible={routineOpen} title="Add a routine" onClose={() => setRoutineOpen(false)}><Copy>Choose your movement names. Separate entries with commas; you can log sets when you start the workout.</Copy><Field label="Routine name" value={routineName} onChange={setRoutineName} placeholder="For example, Full body" /><Field label="Movements · comma-separated" value={routineExercises} onChange={setRoutineExercises} placeholder="Squat, Push-up, Row" /><Copy>{routineExercises.split(",").map((item) => item.trim()).filter(Boolean).length} movements · up to 20 unique names</Copy><Button label="Save routine" onPress={() => void saveRoutine()} disabled={!routineName.trim()} /></SimpleModal>
+    <SimpleModal visible={!!deletingSessionId} title="Delete workout?" onClose={() => setDeletingSessionId(null)}><Copy>This deletes the workout from this device only. A previously synced cloud copy is unchanged and may be restored on Sync.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Delete local workout" variant="danger" onPress={() => void deleteSession()} /><Button label="Cancel" variant="outline" onPress={() => setDeletingSessionId(null)} /></SimpleModal>
+    <SimpleModal visible={!!editingSessionId} title="Edit workout" onClose={() => setEditingSessionId(null)}><ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 500 }}><View style={{ gap: 10 }}><Copy>Loads are in kg. Changes are local; a synced backup will remain unchanged and may conflict on Sync.</Copy><Field label="Workout name" value={sessionName} onChange={setSessionName} maxLength={80} />{sessionLogs.map((log, index) => <Panel key={index} pad={10}><Field label={`Movement ${index + 1}`} value={log.exercise} onChange={value => setSessionLogs(current => current.map((item, i) => i === index ? { ...item, exercise: value } : item))} maxLength={80} />{log.sets.map((set, setIndex) => <View key={setIndex} style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}><View style={{ flex: 1 }}><Field label={`Set ${setIndex + 1} reps`} value={set.reps} keyboardType="numeric" onChange={value => setSessionLogs(current => current.map((item, i) => i !== index ? item : { ...item, sets: item.sets.map((v, j) => j === setIndex ? { ...v, reps: value } : v) }))} /></View><View style={{ flex: 1 }}><Field label="Load (kg)" value={set.loadKg} keyboardType="decimal-pad" onChange={value => setSessionLogs(current => current.map((item, i) => i !== index ? item : { ...item, sets: item.sets.map((v, j) => j === setIndex ? { ...v, loadKg: value } : v) }))} /></View><Button compact variant="outline" label="Remove" onPress={() => setSessionLogs(current => current.map((item, i) => i !== index ? item : { ...item, sets: item.sets.filter((_, j) => j !== setIndex) }))} /></View>)}<View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}><Button compact variant="outline" label="Add set" onPress={() => setSessionLogs(current => current.map((item, i) => i !== index ? item : { ...item, sets: [...item.sets, { reps: "", loadKg: "" }] }))} /><Button compact variant="outline" label="Remove movement" onPress={() => setSessionLogs(current => current.filter((_, i) => i !== index))} /></View></Panel>)}<Button compact variant="outline" label="Add movement" onPress={() => setSessionLogs(current => [...current, { exercise: "", sets: [{ reps: "", loadKg: "" }] }])} />{message ? <Copy>{message}</Copy> : null}<Button label="Save changes" onPress={() => void saveSession()} /><Button label="Cancel" variant="outline" onPress={() => setEditingSessionId(null)} /></View></ScrollView></SimpleModal>
+    <SimpleModal visible={!!deleteRoutineId} title="Delete this routine?" onClose={() => setDeleteRoutineId(null)}><Copy>This only removes the custom routine on this device. Saved plans, active sessions, and workout history stay unchanged.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Delete routine" variant="danger" onPress={() => void deleteRoutine()} /><Button label="Cancel" variant="outline" onPress={() => setDeleteRoutineId(null)} /></SimpleModal>
+    <SimpleModal visible={deletePlanPending} title="Remove your plan?" onClose={() => setDeletePlanPending(false)}><Copy>This removes the saved plan on this device, not your routines or workout history.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Remove plan" variant="danger" onPress={() => void deletePlan()} /><Button label="Cancel" variant="outline" onPress={() => setDeletePlanPending(false)} /></SimpleModal>
+    <SimpleModal visible={planOpen} title={data.plan ? "Edit workout plan" : "Create a workout plan"} onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text><ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">{data.plan ? <Pressable accessibilityRole="radio" accessibilityState={{ checked: planRoutineId === "__current_plan__" }} onPress={() => setPlanRoutineId("__current_plan__")} style={{ borderWidth: 1, borderColor: planRoutineId === "__current_plan__" ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>Keep current movements</Text><Text style={{ color: R.muted, fontSize: 11 }}>{data.plan.exercises.join(" · ")}</Text></Pressable> : null}{data.routines.map((routine) => <Pressable key={routine.id} accessibilityRole="radio" accessibilityState={{ checked: planRoutineId === routine.id }} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}</ScrollView>{message ? <Copy>{message}</Copy> : null}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
+    <SimpleModal visible={routineOpen} title={editingRoutineId ? "Edit routine" : "Add a routine"} onClose={() => setRoutineOpen(false)}><Copy>Choose your movement names. Separate entries with commas; you can log sets when you start the workout.</Copy><Field label="Routine name" value={routineName} onChange={setRoutineName} placeholder="For example, Full body" /><Field label="Movements · comma-separated" value={routineExercises} onChange={setRoutineExercises} placeholder="Squat, Push-up, Row" /><Copy>{routineExercises.split(",").map((item) => item.trim()).filter(Boolean).length} movements · up to 20 unique names</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Save routine" onPress={() => void saveRoutine()} disabled={!routineName.trim()} /></SimpleModal>
   </Screen>;
 }
-function RoutineCard({ routine, onStart, wide }: { routine: Routine; onStart: () => void; wide: boolean }) {
+function RoutineCard({ routine, onStart, onEdit, onDelete, wide }: { routine: Routine; onStart: () => void; onEdit: () => void; onDelete: () => void; wide: boolean }) {
   const R = useColors();
-  return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />
+  return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />{routine.source === "custom" ? <><Button compact label="Edit" variant="outline" onPress={onEdit} /><Button compact label="Delete" variant="outline" onPress={onDelete} /></> : null}</View>
   </Panel>;
 }
 
@@ -283,6 +326,9 @@ export function RanksScreen() {
   const [rankSessionPresent, setRankSessionPresent] = useState(false);
   const [rankBusy, setRankBusy] = useState(false);
   const [rankMessage, setRankMessage] = useState("");
+  const rankScroll = useRef<ScrollView>(null);
+  const assessmentY = useRef(0);
+  const [assessmentSelection, setAssessmentSelection] = useState<{ id: string; request: number } | null>(null);
   const estimate = estimateOneRepMax(toKg(Number(load), data.workoutWeightUnit), Number(reps));
   useEffect(() => { setLoad(""); }, [data.workoutWeightUnit]);
   const personalRecords = new Map(DISCIPLINES.map((discipline) => [discipline.name, bestLoggedEstimate(data.sessions, discipline.exercises)]));
@@ -335,7 +381,7 @@ export function RanksScreen() {
     void restoreSession().then((session) => { if (!active) return; setRankSessionPresent(!!session); if (session) void refreshRankProfile(); }).catch((error) => { if (active) setRankMessage(mobileAuthErrorMessage(error)); });
     return () => { active = false; removeSessionListener(); };
   }, [refreshRankProfile]);
-  return <Screen>
+  return <Screen scrollRef={rankScroll}>
     <Segments items={RANK_SECTIONS} value={view} onChange={setView} />
     {view === "Your Rank" ? <>
       <Intro eyebrow={`${data.displayName} · MONTE Climb Scale`} title="Your Discipline Ranks" detail="Ranks are separate by discipline. No overall rank, streak score, or transferable result." />
@@ -351,8 +397,8 @@ export function RanksScreen() {
       <Panel style={{ borderColor: rankProfile?.approvedCount === DISCIPLINES.length ? R.green : R.gold }}>
         {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
       </Panel>
-      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} />
-      <InitialAssessment defaultUnit={data.workoutWeightUnit} />
+      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} onChoose={(id) => { setAssessmentSelection((previous) => ({ id, request: (previous?.request || 0) + 1 })); rankScroll.current?.scrollTo({ y: Math.max(0, assessmentY.current - 15), animated: true }); }} />
+      <View onLayout={(event) => { assessmentY.current = event.nativeEvent.layout.y; }}><InitialAssessment defaultUnit={data.workoutWeightUnit} selection={assessmentSelection} /></View>
       <Panel style={{ gap: 10 }}>
         <Heading size={17}>Your starting point</Heading>
         <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>
@@ -441,7 +487,7 @@ export function RanksScreen() {
 }
 export function NutritionScreen() {
   const R = useColors();
-  const { data, addMeal, removeMeal, addWater, storageStatus } = useAppData();
+  const { data, addMeal, editMeal, removeMeal, addWater, editWater, removeWater, storageStatus } = useAppData();
   const nutritionBase = nutritionApiBase();
   const [foodQuery, setFoodQuery] = useState("");
   const [foodResults, setFoodResults] = useState<FoodSearchItem[]>([]);
@@ -452,6 +498,11 @@ export function NutritionScreen() {
   const [estimateMessage, setEstimateMessage] = useState("");
   const [estimateDraft, setEstimateDraft] = useState<{ name: string; calories: number; proteinG: number; carbsG: number; fatG: number } | null>(null);
   const [mealOpen, setMealOpen] = useState(false);
+  const [editingMeal, setEditingMeal] = useState<string | null>(null);
+  const [deletingMeal, setDeletingMeal] = useState<string | null>(null);
+  const [editingWater, setEditingWater] = useState<string | null>(null);
+  const [deletingWater, setDeletingWater] = useState<string | null>(null);
+  const [waterAmount, setWaterAmount] = useState("");
   const [mealName, setMealName] = useState("");
   const [calories, setCalories] = useState("");
   const [proteinG, setProteinG] = useState("");
@@ -462,12 +513,16 @@ export function NutritionScreen() {
   const today = localDateKey() || "";
   const totals = summarizeNutrition(data.meals, today);
   const waterMl = sumWater(data.waterEntries, today);
-  const mealsToday = data.meals.filter((meal) => localDateKey(meal.loggedAt) === today);
+  const mealsToday = [...data.meals].sort((a, b) => Date.parse(b.loggedAt) - Date.parse(a.loggedAt));
+  const openMeal = (meal?: typeof data.meals[number]) => {
+    setEditingMeal(meal?.id || null); setMealName(meal?.name || ""); setCalories(meal ? String(meal.calories) : ""); setProteinG(meal ? String(meal.proteinG) : ""); setCarbsG(meal ? String(meal.carbsG) : ""); setFatG(meal ? String(meal.fatG) : ""); setMessage(""); setMealOpen(true);
+  };
   const saveMeal = async () => {
     setSaving(true); setMessage("");
     const parseGrams = (value: string) => value.trim() ? Math.round(Number(value) * 10) / 10 : 0;
     try {
-      await addMeal({ name: mealName, calories: calories.trim() ? Number(calories) : 0, proteinG: parseGrams(proteinG), carbsG: parseGrams(carbsG), fatG: parseGrams(fatG) });
+      const input = { name: mealName, calories: calories.trim() ? Number(calories) : 0, proteinG: parseGrams(proteinG), carbsG: parseGrams(carbsG), fatG: parseGrams(fatG) };
+      if (editingMeal) await editMeal(editingMeal, input); else await addMeal(input);
       setMealOpen(false); setMealName(""); setCalories(""); setProteinG(""); setCarbsG(""); setFatG(""); setMessage("Manual entry saved on this device.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Meal entry could not be saved."); }
     finally { setSaving(false); }
@@ -521,8 +576,18 @@ export function NutritionScreen() {
     catch (error) { setMessage(error instanceof Error ? error.message : "Water entry could not be saved."); }
   };
   const deleteMeal = async (id: string) => {
-    try { await removeMeal(id); setMessage("Meal entry removed."); }
+    try { await removeMeal(id); setDeletingMeal(null); setMessage("Meal entry removed locally. An existing cloud backup may restore it on Sync."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Meal entry could not be removed."); }
+  };
+  const saveWater = async () => {
+    if (!editingWater) return;
+    try { await editWater(editingWater, Number(waterAmount)); setEditingWater(null); setMessage("Water entry updated on this device."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Water entry could not be updated."); }
+  };
+  const deleteWaterEntry = async () => {
+    if (!deletingWater) return;
+    try { await removeWater(deletingWater); setDeletingWater(null); setMessage("Water entry removed on this device."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Water entry could not be removed."); }
   };
   return <Screen>
     <Intro eyebrow="Nutrition · this device" title="Fuel your training" detail="Search food records, review their serving basis, or enter meals yourself. Nutrition values vary by product and preparation; no personalized advice or calorie targets are provided." />
@@ -556,12 +621,16 @@ export function NutritionScreen() {
       <Metric icon={<Activity size={16} color={R.gold} />} label="Fat · g" value={`${totals.fatG}`} tone={R.gold} />
     </View>
     <Panel style={{ gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 9 }}><Droplets size={21} color={R.blue} /><View style={{ flex: 1 }}><Heading size={17}>Water · today</Heading><Copy>{waterMl.toLocaleString()} mL manually logged</Copy></View></View><View style={{ flexDirection: "row", gap: 9 }}><Button compact label="＋ 250 mL" onPress={() => void recordWater(250)} /><Button compact label="＋ 500 mL" variant="outline" onPress={() => void recordWater(500)} /></View></Panel>
-    <Section title="Today's food" action="＋ Add entry" onAction={() => setMealOpen(true)} />
-    <Copy>{totals.meals} logged entr{totals.meals === 1 ? "y" : "ies"}. Food-label values and portions can vary; totals are not measured results or targets.</Copy>
-    {mealsToday.length ? mealsToday.map((meal) => <Panel key={meal.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, gap: 4 }}><Heading size={15}>{meal.name}</Heading><Copy>{meal.calories} kcal · P {meal.proteinG} g · C {meal.carbsG} g · F {meal.fatG} g · {new Date(meal.loggedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</Copy>{meal.source ? <Copy style={{ fontSize: 11 }}>{meal.source}{meal.basis ? ` · ${meal.basis}` : ""}</Copy> : null}</View><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${meal.name}`} onPress={() => void deleteMeal(meal.id)} hitSlop={10}><Trash2 size={18} color={R.muted} /></Pressable></Panel>) : <EmptyState title="Nothing logged today" body="Search a food source, use your own label, or enter a meal estimate. Check the serving basis before saving." action="Add food entry" onAction={() => setMealOpen(true)} />}
+    <Panel><Heading size={16}>Water history</Heading><Copy>Water records are stored on this device only.</Copy>{data.waterEntries.length ? data.waterEntries.map(entry => <View key={entry.id} style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 8 }}><View style={{ flex: 1, minWidth: 130 }}><Copy>{entry.milliliters} mL · {new Date(entry.loggedAt).toLocaleString()}</Copy></View><Button compact variant="outline" label="Edit" onPress={() => { setWaterAmount(String(entry.milliliters)); setMessage(""); setEditingWater(entry.id); }} /><Button compact variant="outline" label="Delete" onPress={() => { setMessage(""); setDeletingWater(entry.id); }} /></View>) : <Copy>No water logged yet.</Copy>}</Panel>
+    <Section title="Food history" action="＋ Add entry" onAction={() => openMeal()} />
+    <Copy>{totals.meals} entr{totals.meals === 1 ? "y" : "ies"} today. Food-label values and portions can vary; totals are not measured results or targets.</Copy>
+    {mealsToday.length ? mealsToday.map((meal) => <Panel key={meal.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}><View style={{ flex: 1, gap: 4 }}><Heading size={15}>{meal.name}</Heading><Copy>{meal.calories} kcal · P {meal.proteinG} g · C {meal.carbsG} g · F {meal.fatG} g · {new Date(meal.loggedAt).toLocaleString()}</Copy>{meal.source ? <Copy style={{ fontSize: 11 }}>{meal.source}{meal.basis ? ` · ${meal.basis}` : ""}</Copy> : null}</View><Button compact label="Edit" variant="outline" onPress={() => openMeal(meal)} /><Pressable accessibilityRole="button" accessibilityLabel={`Remove ${meal.name}`} onPress={() => { setMessage(""); setDeletingMeal(meal.id); }} hitSlop={10}><Trash2 size={18} color={R.muted} /></Pressable></Panel>) : <EmptyState title="Nothing logged today" body="Search a food source, use your own label, or enter a meal estimate. Check the serving basis before saving." action="Add food entry" onAction={() => openMeal()} />}
     <Panel><Heading size={16}>Keep it grounded</Heading><Copy>Nutrition needs vary by person. Source values and AI suggestions can be incomplete or approximate; check labels and portions. This is not medical guidance, and the app does not set calorie or hydration goals.</Copy><Tag tone="muted">FOOD SEARCH SHARES QUERY WITH PROVIDERS · NO ACCOUNT SYNC</Tag></Panel>
     <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
-    <SimpleModal visible={mealOpen} title="Add a food entry" onClose={() => setMealOpen(false)}><View style={{ gap: 11, marginTop: 14 }}><Copy>Enter values you already know. Blank numbers are saved as zero.</Copy><Field label="Food or meal name" value={mealName} onChange={setMealName} placeholder="e.g. Lunch" /><Field label="Calories (kcal)" value={calories} onChange={setCalories} keyboardType="numeric" placeholder="Optional" /><View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Field label="Protein (g)" value={proteinG} onChange={setProteinG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Carbs (g)" value={carbsG} onChange={setCarbsG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Fat (g)" value={fatG} onChange={setFatG} keyboardType="decimal-pad" placeholder="0" /></View></View>{message ? <Copy>{message}</Copy> : null}<View style={{ flexDirection: "row", gap: 9 }}><Button label="Save entry" onPress={() => void saveMeal()} disabled={saving || !mealName.trim()} /><Button label="Cancel" variant="outline" onPress={() => setMealOpen(false)} disabled={saving} /></View></View></SimpleModal>
+    <SimpleModal visible={!!deletingMeal} title="Delete food entry?" onClose={() => setDeletingMeal(null)}><Copy>This deletes the local entry only. A previously synced cloud copy is not deleted and may be restored the next time you Sync.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Delete local entry" variant="danger" onPress={() => deletingMeal && void deleteMeal(deletingMeal)} /><Button label="Cancel" variant="outline" onPress={() => setDeletingMeal(null)} /></SimpleModal>
+    <SimpleModal visible={!!editingWater} title="Edit water entry" onClose={() => setEditingWater(null)}><Field label="Amount (mL)" value={waterAmount} onChange={setWaterAmount} keyboardType="numeric" />{message ? <Copy>{message}</Copy> : null}<Button label="Save" onPress={() => void saveWater()} /><Button label="Cancel" variant="outline" onPress={() => setEditingWater(null)} /></SimpleModal>
+    <SimpleModal visible={!!deletingWater} title="Delete water entry?" onClose={() => setDeletingWater(null)}><Copy>This removes the water entry from this device.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Delete" variant="danger" onPress={() => void deleteWaterEntry()} /><Button label="Cancel" variant="outline" onPress={() => setDeletingWater(null)} /></SimpleModal>
+    <SimpleModal visible={mealOpen} title={editingMeal ? "Edit food entry" : "Add a food entry"} onClose={() => setMealOpen(false)}><View style={{ gap: 11, marginTop: 14 }}><Copy>Enter values you already know. Blank numbers are saved as zero. Edits are local; an existing cloud backup remains unchanged and will conflict on Sync.</Copy><Field label="Food or meal name" value={mealName} onChange={setMealName} placeholder="e.g. Lunch" /><Field label="Calories (kcal)" value={calories} onChange={setCalories} keyboardType="numeric" placeholder="Optional" /><View style={{ flexDirection: "row", gap: 8 }}><View style={{ flex: 1 }}><Field label="Protein (g)" value={proteinG} onChange={setProteinG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Carbs (g)" value={carbsG} onChange={setCarbsG} keyboardType="decimal-pad" placeholder="0" /></View><View style={{ flex: 1 }}><Field label="Fat (g)" value={fatG} onChange={setFatG} keyboardType="decimal-pad" placeholder="0" /></View></View>{message ? <Copy>{message}</Copy> : null}<View style={{ flexDirection: "row", gap: 9 }}><Button label="Save entry" onPress={() => void saveMeal()} disabled={saving || !mealName.trim()} /><Button label="Cancel" variant="outline" onPress={() => setMealOpen(false)} disabled={saving} /></View></View></SimpleModal>
   </Screen>;
 }
 export function FriendsScreen() {
