@@ -35,7 +35,7 @@ test('network-bound account actions pre-flight offline and map network errors to
   assert.ok(state.includes('export function isNetworkError(error'), 'isNetworkError helper exists');
   assert.ok(state.includes('if (webOffline()) throw new Error("You\'re offline — try Sync again when you reconnect.")'), 'sync pre-flights offline');
   assert.ok(state.includes('Sync stopped: No internet connection'), 'sync maps network failures');
-  assert.ok(state.includes('No internet connection — nothing was changed. Try again when you reconnect.'), 'cloud delete and account delete map network failures');
+  assert.ok(state.includes('Cloud backup deletion was not confirmed. It may already have completed'), 'cloud deletion reports an unknown outcome after network failures');
   const screens = read('apps/mobile/src/rebuild/screens.tsx');
   assert.ok(screens.includes('isNetworkError(e) ? "No internet connection — nothing was sent.'), 'account actions map network errors centrally');
   assert.ok(screens.includes("You're offline — food search needs a connection. Your log stays on this device."), 'food search pre-flights offline');

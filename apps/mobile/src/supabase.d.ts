@@ -12,6 +12,8 @@ export function getAuthUser(config: SupabaseConfig | null, accessToken: string, 
 export function signOut(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<void>;
 export function fetchAppSyncRecords(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<AppSyncRecord[]>;
 export function saveAppSyncBatch(config: SupabaseConfig | null, accessToken: string, records: AppSyncRecord[], fetcher?: typeof fetch): Promise<{ saved: number; alreadySaved: number }>;
+export function fetchAppSyncDeletions(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<{record_type: 'workout' | 'nutrition'; record_id: string}[]>;
+export function mutateAppSyncRecord(config: SupabaseConfig | null, accessToken: string, kind: 'workout' | 'nutrition', id: string, expected: Record<string, unknown>, replacement: Record<string, unknown> | null, fetcher?: typeof fetch): Promise<{state: 'updated' | 'unchanged' | 'deleted' | 'already-deleted' | 'conflict' | 'missing'}>;
 export function deleteAppSyncRecords(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<{ deleted: number }>;
 export function updateAccountCredentials(config: SupabaseConfig | null, accessToken: string, change: { email: string } | { password: string }, fetcher?: typeof fetch): Promise<unknown>;
 export function deleteAccount(config: SupabaseConfig | null, accessToken: string, fetcher?: typeof fetch): Promise<void>;
