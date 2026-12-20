@@ -4,9 +4,9 @@
   "baseUrl": "/app/web/",
   "appVersion": "1.0.0",
   "expo": "~57.0.30",
-  "build": "864e02841d75ce79",
+  "build": "85fb1547050e5b87",
   "bundles": [
-    "_expo/static/js/web/entry-864e02841d75ce798ff0359338e068db.js"
+    "_expo/static/js/web/entry-85fb1547050e5b8703138357f7ff7022.js"
   ],
   "generatedBy": "scripts/build_webapp.py — do not edit; rebuild with `npm run build:webapp`"
 }

@@ -218,6 +218,14 @@ export const deviceStrength = {
       return {state: next, record};
     });
   },
+  async clearAll(): Promise<StrengthState> {
+    return exclusive(async () => {
+      const state = parse(await read());
+      const next: StrengthState = {version: 1, revision: state.revision + 1, profile: null, performances: []};
+      await write(JSON.stringify(next));
+      return next;
+    });
+  },
   async removePerformance(id: string): Promise<StrengthState> {
     return exclusive(async () => {
       const state = parse(await read());
