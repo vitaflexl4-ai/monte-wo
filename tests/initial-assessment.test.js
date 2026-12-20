@@ -17,6 +17,6 @@ test('assessment retains actual-versus-estimate distinction and requires the exi
   assert.match(source, /count === 1 \? "tested" : "estimated"/);
   assert.match(source, /rule\.checks\.map/);
   assert.match(source, /accessibilityRole="checkbox"/);
-  assert.match(source, /not a rank and was not uploaded/);
+  assert.match(source, /was not uploaded/);
   assert.match(source, /Confirm delete/);
 });

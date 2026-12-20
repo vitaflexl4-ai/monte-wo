@@ -1,6 +1,6 @@
 // A discipline points to a relevant region; it is not a separate muscle rank.
 const DIAGRAM_DISCIPLINES = [
-  { id: 'curl', discipline: 'Biceps Curl', region: 'Arms', color: '#b882ff' },
+  { id: 'curl', discipline: 'Strict Curl', region: 'Arms', color: '#b882ff' },
   { id: 'bench', discipline: 'Bench Press', region: 'Chest', color: '#65caff' },
   { id: 'squat', discipline: 'Squat', region: 'Legs', color: '#f5b16d' },
   { id: 'deadlift', discipline: 'Deadlift', region: 'Posterior chain', color: '#79c8d8' },

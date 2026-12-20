@@ -1,0 +1,93 @@
+{
+  "id": "curl-model-owner-proposal-1",
+  "discipline": "curl",
+  "version": "owner-proposal-1",
+  "purpose": "preview",
+  "rulebookId": "curl-standard-draft-1",
+  "normalization": "bodyweight-lookup-v1",
+  "categories": [
+    {
+      "sexCategory": "male",
+      "minAge": 18,
+      "maxAge": 100,
+      "nodes": [
+        {
+          "bodyweightUg": "50000000000",
+          "thresholdsUg": [
+            "9100000000",
+            "14000000000",
+            "18000000000",
+            "22000000000",
+            "27500000000",
+            "33000000000",
+            "46000000000",
+            "53000000000",
+            "60000000000"
+          ]
+        },
+        {
+          "bodyweightUg": "140000000000",
+          "thresholdsUg": [
+            "30550000000",
+            "47000000000",
+            "54500000000",
+            "62000000000",
+            "70500000000",
+            "79000000000",
+            "98000000000",
+            "108500000000",
+            "119000000000"
+          ]
+        }
+      ]
+    },
+    {
+      "sexCategory": "female",
+      "minAge": 18,
+      "maxAge": 100,
+      "nodes": [
+        {
+          "bodyweightUg": "40000000000",
+          "thresholdsUg": [
+            "1950000000",
+            "3000000000",
+            "6000000000",
+            "9000000000",
+            "13500000000",
+            "18000000000",
+            "32000000000",
+            "40000000000",
+            "48000000000"
+          ]
+        },
+        {
+          "bodyweightUg": "120000000000",
+          "thresholdsUg": [
+            "14950000000",
+            "23000000000",
+            "30500000000",
+            "38000000000",
+            "47000000000",
+            "56000000000",
+            "78000000000",
+            "90500000000",
+            "103000000000"
+          ]
+        }
+      ]
+    }
+  ],
+  "estimate": null,
+  "requireVerifiedFrom": "titan",
+  "evidence": {
+    "dataset": "Strength Level endpoints; owner reported permission, not independently reviewed",
+    "license": "Owner reports permission; documentation not independently reviewed",
+    "calibrationReport": "Not completed",
+    "holdoutReport": "Not completed",
+    "biasReport": "Not completed",
+    "rankMeaningReport": "Not completed",
+    "population": "Adults 18–100; sex-reference and bodyweight endpoints only",
+    "limitations": "Two-node approximation, unvalidated age treatment and mismatched exercise protocols; not a published or verified ranking standard."
+  },
+  "status": "draft"
+}

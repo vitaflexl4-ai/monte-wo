@@ -11,7 +11,13 @@ import {
   validatePerformance,
   validateProfile,
 } from "../../../server/strength/engine.js";
+import {personalReference} from "../../../server/strength/personal-reference.js";
 import {standards, ruleFor, today} from "./model";
+import squatReference from "../../../content/strength/proposals/squat-model-owner-proposal-1.json";
+import benchReference from "../../../content/strength/proposals/bench-model-owner-proposal-1.json";
+import deadliftReference from "../../../content/strength/proposals/deadlift-model-owner-proposal-1.json";
+import curlReference from "../../../content/strength/proposals/curl-model-owner-proposal-1.json";
+
 
 export type LocalProfile = {
   bodyweight: string;
@@ -254,6 +260,28 @@ export const deviceStrength = {
     });
   },
 };
+
+// Self-reported local ranks are separate from saved assessments and official results. A failed or unsupported
+// record never earns a local rank. Never take the current profile in place of its recorded snapshot.
+export function localReferences(state: StrengthState | null): Record<string, { rankId: string; verificationRequired: boolean }> {
+  const models: Record<string, any> = {squat: squatReference, bench: benchReference, deadlift: deadliftReference, curl: curlReference};
+  const order = ["debitan", "bati", "solid", "fo", "avanse", "met", "chanpyon", "titan", "lejand"];
+  const references: Record<string, { rankId: string; verificationRequired: boolean }> = {};
+  for (const record of state?.performances || []) {
+    try {
+      const discipline = record.data.discipline;
+      const rule = ruleFor(discipline);
+      if (!rule || !models[discipline]) continue;
+      const result = personalReference(record.data, {model: models[discipline], rule, today: today()});
+      if (result.state === "reference" && result.referenceId) {
+        const previous = references[discipline];
+        const better = !previous || order.indexOf(result.referenceId) > order.indexOf(previous.rankId);
+        if (better || (previous && result.referenceId === previous.rankId && result.verificationRequired && !previous.verificationRequired)) references[discipline] = {rankId: result.referenceId, verificationRequired: result.verificationRequired};
+      }
+    } catch { /* Invalid or unsupported local data never turns into a reference. */ }
+  }
+  return references;
+}
 
 // Heaviest logged load of a discipline (by mass, so kg and lb compare correctly). A log entry, not a rank.
 export function heaviest(performances: LocalPerformance[], discipline: string): LocalPerformance | null {

@@ -6,6 +6,28 @@ const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const WORKOUT_KEYS = ["id", "name", "completedAt", "logs"];
 const NUTRITION_KEYS = ["id", "name", "calories", "proteinG", "carbsG", "fatG", "loggedAt", "source", "basis", "sourceUrl"];
 
+// Device-local suppression only. It is never sent to Supabase and is not a cloud deletion.
+export function validateSuppressedCloudRecords(items) {
+  if (!Array.isArray(items) || items.length > SESSION_CAP + MEAL_CAP) return false;
+  const seen = new Set();
+  for (const item of items) {
+    if (!hasOnlyKeys(item, ['record_type', 'record_id']) || !['workout', 'nutrition'].includes(item.record_type)
+        || typeof item.record_id !== 'string' || !RECORD_ID.test(item.record_id)) return false;
+    const key = `${item.record_type}\u0000${item.record_id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
+}
+export function suppressCloudRecord(items, kind, id) {
+  if (!validateSuppressedCloudRecords(items)) throw new Error('Local deletion markers are unreadable; nothing was changed.');
+  const entry = {record_type: kind, record_id: id};
+  if (!validateSuppressedCloudRecords([entry])) throw new Error('This record cannot be deleted safely.');
+  if (items.some(item => item.record_type === kind && item.record_id === id)) return items;
+  if (items.length >= SESSION_CAP + MEAL_CAP) throw new Error('Local deletion history is full. Nothing was deleted.');
+  return [...items, entry];
+}
+
 function hasOnlyKeys(value, allowed) {
   return value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key));
 }
@@ -96,6 +118,9 @@ export function mergeCloudRows(current, rawRows) {
     if (remote.has(key)) throw new Error("Cloud backup contains duplicate IDs. Local data was not changed.");
     remote.set(key, valid);
   }
+  const suppressedItems = current.suppressedCloudRecords === undefined ? [] : current.suppressedCloudRecords;
+  if (!validateSuppressedCloudRecords(suppressedItems)) throw new Error('Local deletion markers are unreadable; no backup records were merged.');
+  const suppressed = new Set(suppressedItems.map(item => `${item.record_type}\u0000${item.record_id}`));
   const sessions = [...current.sessions];
   const meals = [...current.meals];
   const localByKey = new Map(localSyncRecords(current).map((record) => [`${record.record_type}\u0000${record.record_id}`, record]));
@@ -107,6 +132,7 @@ export function mergeCloudRows(current, rawRows) {
       if (canonical(local.payload) !== canonical(remoteValue.record.payload)) conflicts++;
       continue;
     }
+    if (suppressed.has(key)) continue;
     if (remoteValue.session) sessions.push(remoteValue.session);
     else if (remoteValue.meal) meals.push(remoteValue.meal);
     downloaded++;
