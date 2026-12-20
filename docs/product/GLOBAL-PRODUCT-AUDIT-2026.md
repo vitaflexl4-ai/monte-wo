@@ -1,6 +1,8 @@
 # MONTE WO global product audit and master plan
 
-**Status:** Audit and proposal only · **Scope:** Repository inventory and focused source review, current working branch `arena/dafcc63b-monte-wo` based on `4a82210bce412357975ab2140c7979e6a0a6a73a`. Existing uncommitted changes predate this audit. No production settings, data, thresholds or application code were changed for this report.
+**Historical audit snapshot:** Audit and proposal only · **Scope:** Repository inventory and focused source review, current working branch `arena/dafcc63b-monte-wo` based on `4a82210bce412357975ab2140c7979e6a0a6a73a`. Existing uncommitted changes predate this audit. No production settings, data, thresholds or application code were changed for this report.
+
+**Later deployment update:** PR #46 deployed the rank-diagram artwork and PR #47 deployed device-only strength assessment logging. Those releases do not publish standards or award ranks. The dated findings below remain a historical snapshot, not a live deployment inventory.
 
 **Product decision:** retain nine existing ranks and the four independent disciplines; use separate male and female reference tables. This is a product policy decision, not evidence that specific thresholds have been calibrated or approved. The owner has directed that thresholds must not be changed without approval. Official competition rankings require defined verification. Payment, attendance, streaks and XP never determine rank.
 

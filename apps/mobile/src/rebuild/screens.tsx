@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, Image, Linking, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, AppState, Image, Linking, Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Activity, Apple, ArrowLeftRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, Dumbbell, Heart, Trophy, UserRound, UsersRound, X, Zap, Droplets, Trash2 } from "lucide-react-native";
 import { ActionRow, Button, Copy, EmptyState, Field, Heading, Intro, Panel, R, Screen, Section, Tag, useColors } from "./ui";
@@ -72,11 +72,14 @@ function SimpleModal({ visible, title, children, onClose }: React.PropsWithChild
 export function WorkoutScreen() {
   const R = useColors();
   const router = useRouter();
-  const { data, active, startWorkout, createPlan, clearPlan, addRoutine, storageStatus } = useAppData();
+  const { data, active, startWorkout, createPlan, clearPlan, addRoutine, editRoutine, removeRoutine, storageStatus } = useAppData();
   const snapshot = summarizeTrainingSnapshot(data.sessions);
   const [trackerTab, setTrackerTab] = useState("Tracker");
   const [planOpen, setPlanOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
+  const [deleteRoutineId, setDeleteRoutineId] = useState<string | null>(null);
+  const [deletePlanPending, setDeletePlanPending] = useState(false);
   const [planName, setPlanName] = useState("My training plan");
   const [routineName, setRoutineName] = useState("");
   const [routineExercises, setRoutineExercises] = useState("Squat, Bench Press, Seated Cable Row");
@@ -86,13 +89,28 @@ export function WorkoutScreen() {
   const cols = width > 940;
   // An in-progress session is never silently replaced: resume it (cancel first to start another).
   const begin = (routine?: Routine) => { if (!active) startWorkout(routine); router.push("/session"); };
+  const openPlan = () => {
+    setMessage(""); setPlanName(data.plan?.name || "My training plan");
+    setPlanRoutineId(data.plan ? "__current_plan__" : (data.routines[0]?.id || "")); setPlanOpen(true);
+  };
+  const openNewRoutine = () => { setMessage(""); setEditingRoutineId(null); setRoutineName(""); setRoutineExercises(""); setRoutineOpen(true); };
+  const openEditRoutine = (routine: Routine) => { setMessage(""); setEditingRoutineId(routine.id); setRoutineName(routine.name); setRoutineExercises(routine.exercises.join(", ")); setRoutineOpen(true); };
+  const deleteRoutine = async () => {
+    if (!deleteRoutineId) return;
+    try { await removeRoutine(deleteRoutineId); setDeleteRoutineId(null); setMessage("Routine deleted on this device. Saved plans and workouts were not changed."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Routine was not deleted."); }
+  };
+  const deletePlan = async () => {
+    try { await clearPlan(); setDeletePlanPending(false); setMessage("Plan removed on this device. Your routines and workouts were not changed."); }
+    catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not removed."); }
+  };
   const savePlan = async () => {
     try { await createPlan(planName, planRoutineId); setPlanOpen(false); setTrackerTab("My Plan"); setMessage("Plan saved on this device."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Plan was not saved."); }
   };
   const saveRoutine = async () => {
     const exercises = routineExercises.split(",").map((name) => name.trim()).filter(Boolean);
-    try { await addRoutine(routineName, exercises); setRoutineOpen(false); setRoutineName(""); setRoutineExercises("Squat, Bench Press, Seated Cable Row"); setMessage("Routine saved on this device."); }
+    try { if (editingRoutineId) await editRoutine(editingRoutineId, routineName, exercises); else await addRoutine(routineName, exercises); setRoutineOpen(false); setRoutineName(""); setRoutineExercises("Squat, Bench Press, Seated Cable Row"); setMessage("Routine saved on this device."); }
     catch (error) { setMessage(error instanceof Error ? error.message : "Routine was not saved."); }
   };
   const generate = async () => {
@@ -111,8 +129,8 @@ export function WorkoutScreen() {
     </View>
     <Segments items={["Tracker", "My Plan", "Programs", "History"]} value={trackerTab} onChange={setTrackerTab} />
     {trackerTab === "Tracker" ? <>
-      <Section title="Planned Workout" action="＋ Create" onAction={() => setPlanOpen(true)} />
-      {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Remove plan" variant="outline" onPress={() => void clearPlan()} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={() => setPlanOpen(true)} />}
+      <Section title="Planned Workout" action="＋ Create" onAction={openPlan} />
+      {data.plan ? <Panel style={{ borderColor: R.blue, gap: 12 }}><View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><Tag tone="blue">UP NEXT</Tag><Heading size={19} style={{ marginTop: 8 }}>{data.plan.name}</Heading><Copy>{data.plan.exercises.length} movements · saved locally</Copy></View><CalendarDays color={R.blue} size={34} /></View><View style={{ flexDirection: "row", gap: 9, flexWrap: "wrap" }}><Button compact label="Start plan" onPress={() => begin(data.plan!)} icon={<Dumbbell size={15} color={R.buttonText} />} /><Button compact label="Edit plan" variant="outline" onPress={openPlan} /><Button compact label="Remove plan" variant="outline" onPress={() => setDeletePlanPending(true)} /></View></Panel> : <ActionRow icon={<CalendarDays color={R.blue} size={24} />} title="Create Plan" detail="Choose a starter routine and name your next session" onPress={openPlan} />}
       <Section title="New Workout" />
       <View style={{ gap: 10, flexDirection: cols ? "row" : "column" }}>
         <View style={{ flex: 1 }}><ActionRow icon={<Dumbbell color={R.blue} size={24} />} title="Start Empty Workout" detail="Build your session as you go" onPress={() => begin()} /></View>
@@ -120,12 +138,12 @@ export function WorkoutScreen() {
       </View>
       <Section title="Nutrition" />
       <ActionRow icon={<Apple color={R.green} size={24} />} title="Food & water log" detail="Search foods, review serving basis, and log meals on this device" onPress={() => router.push("/(tabs)/nutrition")} accent={R.green} />
-      <Section title="Routines" action="＋ Add" onAction={() => setRoutineOpen(true)} />
+      <Section title="Routines" action="＋ Add" onAction={openNewRoutine} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}><ChevronDown size={16} color={R.muted} /><Text style={{ color: R.text, fontWeight: "800", fontSize: 14 }}>Starter & My Routines</Text><Text style={{ color: R.dim, fontWeight: "700" }}>{data.routines.length}</Text></View>
-      <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} wide={cols} />)}</View>
+      <View style={{ gap: 10, flexDirection: cols ? "row" : "column", flexWrap: "wrap" }}>{data.routines.map((routine) => <RoutineCard key={routine.id} routine={routine} onStart={() => begin(routine)} onEdit={() => openEditRoutine(routine)} onDelete={() => setDeleteRoutineId(routine.id)} wide={cols} />)}</View>
     </> : trackerTab === "My Plan" ? <>
       <Intro eyebrow="Workout plan" title={data.plan?.name || "No plan yet"} detail={data.plan ? "A local plan you can start when you're ready." : "Build a simple repeatable plan from your routine templates."} />
-      {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={() => setPlanOpen(true)} /><Button label="Remove plan" variant="ghost" onPress={() => void clearPlan()} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={() => setPlanOpen(true)} />}
+      {data.plan ? <Panel><Heading size={18}>{data.plan.name}</Heading><Copy>{data.plan.exercises.join(" · ")}</Copy><Button label="Start planned workout" onPress={() => begin(data.plan!)} icon={<Dumbbell size={18} color={R.buttonText} />} /><Button label="Edit plan" variant="outline" onPress={openPlan} /><Button label="Remove plan" variant="ghost" onPress={() => setDeletePlanPending(true)} /></Panel> : <EmptyState title="Plan your next session" body="Choose a routine template, make it yours, and keep the plan saved on this device." action="Create a plan" onAction={openPlan} />}
     </> : trackerTab === "History" ? <>
       <Intro eyebrow="Training history" title="Your training memory" detail="Every session saved on this device — by day, by movement, and by week." />
       <TrainingCalendar sessions={data.sessions} />
@@ -137,13 +155,15 @@ export function WorkoutScreen() {
       </Panel>) : <EmptyState title="Your training history starts here" body="Finish a workout and your real sessions, sets and movement balance appear here." action="Start a workout" onAction={() => begin()} />}
     </> : <LimitlessProgramScreen onStart={begin} />}
     <Copy style={{ fontSize: 11, textAlign: "center" }}>{storageStatus}{message ? ` · ${message}` : ""}</Copy>
-    <SimpleModal visible={planOpen} title="Create a workout plan" onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text>{data.routines.slice(0, 5).map((routine) => <Pressable key={routine.id} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
-    <SimpleModal visible={routineOpen} title="Add a routine" onClose={() => setRoutineOpen(false)}><Copy>Choose your movement names. Separate entries with commas; you can log sets when you start the workout.</Copy><Field label="Routine name" value={routineName} onChange={setRoutineName} placeholder="For example, Full body" /><Field label="Movements · comma-separated" value={routineExercises} onChange={setRoutineExercises} placeholder="Squat, Push-up, Row" /><Copy>{routineExercises.split(",").map((item) => item.trim()).filter(Boolean).length} movements · up to 20 unique names</Copy><Button label="Save routine" onPress={() => void saveRoutine()} disabled={!routineName.trim()} /></SimpleModal>
+    <SimpleModal visible={!!deleteRoutineId} title="Delete this routine?" onClose={() => setDeleteRoutineId(null)}><Copy>This only removes the custom routine on this device. Saved plans, active sessions, and workout history stay unchanged.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Delete routine" variant="danger" onPress={() => void deleteRoutine()} /><Button label="Cancel" variant="outline" onPress={() => setDeleteRoutineId(null)} /></SimpleModal>
+    <SimpleModal visible={deletePlanPending} title="Remove your plan?" onClose={() => setDeletePlanPending(false)}><Copy>This removes the saved plan on this device, not your routines or workout history.</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Remove plan" variant="danger" onPress={() => void deletePlan()} /><Button label="Cancel" variant="outline" onPress={() => setDeletePlanPending(false)} /></SimpleModal>
+    <SimpleModal visible={planOpen} title={data.plan ? "Edit workout plan" : "Create a workout plan"} onClose={() => setPlanOpen(false)}><Field label="Plan name" value={planName} onChange={setPlanName} placeholder="For example, Upper body" /><Text style={{ color: R.muted, fontSize: 12, fontWeight: "700" }}>Choose a routine to start from</Text><ScrollView style={{ maxHeight: 230 }} keyboardShouldPersistTaps="handled">{data.plan ? <Pressable accessibilityRole="radio" accessibilityState={{ checked: planRoutineId === "__current_plan__" }} onPress={() => setPlanRoutineId("__current_plan__")} style={{ borderWidth: 1, borderColor: planRoutineId === "__current_plan__" ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>Keep current movements</Text><Text style={{ color: R.muted, fontSize: 11 }}>{data.plan.exercises.join(" · ")}</Text></Pressable> : null}{data.routines.map((routine) => <Pressable key={routine.id} accessibilityRole="radio" accessibilityState={{ checked: planRoutineId === routine.id }} onPress={() => setPlanRoutineId(routine.id)} style={{ borderWidth: 1, borderColor: planRoutineId === routine.id ? R.blue : R.line, backgroundColor: R.surface3, borderRadius: 12, padding: 11 }}><Text style={{ color: R.text, fontWeight: "700" }}>{routine.name}</Text><Text style={{ color: R.muted, fontSize: 11 }}>{routine.exercises.slice(0, 3).join(" · ")}</Text></Pressable>)}</ScrollView>{message ? <Copy>{message}</Copy> : null}<Button label="Save plan" onPress={() => void savePlan()} /></SimpleModal>
+    <SimpleModal visible={routineOpen} title={editingRoutineId ? "Edit routine" : "Add a routine"} onClose={() => setRoutineOpen(false)}><Copy>Choose your movement names. Separate entries with commas; you can log sets when you start the workout.</Copy><Field label="Routine name" value={routineName} onChange={setRoutineName} placeholder="For example, Full body" /><Field label="Movements · comma-separated" value={routineExercises} onChange={setRoutineExercises} placeholder="Squat, Push-up, Row" /><Copy>{routineExercises.split(",").map((item) => item.trim()).filter(Boolean).length} movements · up to 20 unique names</Copy>{message ? <Copy>{message}</Copy> : null}<Button label="Save routine" onPress={() => void saveRoutine()} disabled={!routineName.trim()} /></SimpleModal>
   </Screen>;
 }
-function RoutineCard({ routine, onStart, wide }: { routine: Routine; onStart: () => void; wide: boolean }) {
+function RoutineCard({ routine, onStart, onEdit, onDelete, wide }: { routine: Routine; onStart: () => void; onEdit: () => void; onDelete: () => void; wide: boolean }) {
   const R = useColors();
-  return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />
+  return <Panel style={{ flex: wide ? 1 : undefined, minWidth: wide ? 260 : undefined, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}><View style={{ flex: 1 }}><Heading size={17}>{routine.name}</Heading><Copy>{routine.source === "custom" ? "Your local routine" : "Starter template"} · {routine.exercises.length} movements</Copy></View><Tag tone={routine.source === "custom" ? "brand" : "muted"}>{routine.source === "custom" ? "CUSTOM" : "STARTER"}</Tag></View>{routine.exercises.slice(0, 3).map((name) => <View key={name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><ExerciseArt name={name} size={34} /><Text style={{ color: R.text, fontSize: 13, flex: 1 }}>{name}</Text><Text style={{ color: R.dim, fontSize: 11 }}>3 sets</Text></View>)}{routine.exercises.length > 3 ? <Copy>and {routine.exercises.length - 3} more…</Copy> : null}<View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact label="Start" onPress={onStart} icon={<Dumbbell size={14} color={R.buttonText} />} />{routine.source === "custom" ? <><Button compact label="Edit" variant="outline" onPress={onEdit} /><Button compact label="Delete" variant="outline" onPress={onDelete} /></> : null}</View>
   </Panel>;
 }
 
@@ -283,6 +303,9 @@ export function RanksScreen() {
   const [rankSessionPresent, setRankSessionPresent] = useState(false);
   const [rankBusy, setRankBusy] = useState(false);
   const [rankMessage, setRankMessage] = useState("");
+  const rankScroll = useRef<ScrollView>(null);
+  const assessmentY = useRef(0);
+  const [assessmentSelection, setAssessmentSelection] = useState<{ id: string; request: number } | null>(null);
   const estimate = estimateOneRepMax(toKg(Number(load), data.workoutWeightUnit), Number(reps));
   useEffect(() => { setLoad(""); }, [data.workoutWeightUnit]);
   const personalRecords = new Map(DISCIPLINES.map((discipline) => [discipline.name, bestLoggedEstimate(data.sessions, discipline.exercises)]));
@@ -335,7 +358,7 @@ export function RanksScreen() {
     void restoreSession().then((session) => { if (!active) return; setRankSessionPresent(!!session); if (session) void refreshRankProfile(); }).catch((error) => { if (active) setRankMessage(mobileAuthErrorMessage(error)); });
     return () => { active = false; removeSessionListener(); };
   }, [refreshRankProfile]);
-  return <Screen>
+  return <Screen scrollRef={rankScroll}>
     <Segments items={RANK_SECTIONS} value={view} onChange={setView} />
     {view === "Your Rank" ? <>
       <Intro eyebrow={`${data.displayName} · MONTE Climb Scale`} title="Your Discipline Ranks" detail="Ranks are separate by discipline. No overall rank, streak score, or transferable result." />
@@ -351,8 +374,8 @@ export function RanksScreen() {
       <Panel style={{ borderColor: rankProfile?.approvedCount === DISCIPLINES.length ? R.green : R.gold }}>
         {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
       </Panel>
-      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} />
-      <InitialAssessment defaultUnit={data.workoutWeightUnit} />
+      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} onChoose={(id) => { setAssessmentSelection((previous) => ({ id, request: (previous?.request || 0) + 1 })); rankScroll.current?.scrollTo({ y: Math.max(0, assessmentY.current - 15), animated: true }); }} />
+      <View onLayout={(event) => { assessmentY.current = event.nativeEvent.layout.y; }}><InitialAssessment defaultUnit={data.workoutWeightUnit} selection={assessmentSelection} /></View>
       <Panel style={{ gap: 10 }}>
         <Heading size={17}>Your starting point</Heading>
         <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>

@@ -12,7 +12,7 @@ type Unit = "kg" | "lb";
 type Category = "male" | "female" | "unclassified";
 
 /** A device-only assessment record. It never uploads or awards a rank. */
-export function InitialAssessment({ defaultUnit }: { defaultUnit: Unit }) {
+export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Unit; selection?: { id: string; request: number } | null }) {
   const R = useColors();
   const [opened, setOpened] = useState(false);
   const [ready, setReady] = useState(false);
@@ -45,6 +45,11 @@ export function InitialAssessment({ defaultUnit }: { defaultUnit: Unit }) {
     }).catch((error) => { if (active) { setMessage(strengthMessage(error)); setReady(false); } });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (selection && lifts.some((lift) => lift.id === selection.id)) {
+      setDiscipline(selection.id); setChecks({}); setOpened(true);
+    }
+  }, [selection]);
   const saveProfile = async () => {
     if (!category) { setMessage("Choose a reference category before saving."); return; }
     setBusy(true); setMessage("");

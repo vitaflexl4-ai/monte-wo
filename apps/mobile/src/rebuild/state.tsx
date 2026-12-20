@@ -7,6 +7,7 @@ import { File, Paths } from "expo-file-system";
 import { countThisWeek, estimateOneRepMax, isValidWaterAmount, normalizeNutritionInput, normalizeRoutineInput, normalizeWorkoutLogs } from "./model.js";
 import { nutritionApiBase } from "./nutrition-api-base";
 import { mergeCloudRows, MEAL_CAP, SESSION_CAP } from "./sync-model.js";
+import { changeCustomRoutine, deleteCustomRoutine } from "./routine-edits.js";
 import {
   deleteAppSyncRecords,
   fetchAppSyncRecords,
@@ -124,6 +125,8 @@ type ContextValue = {
   createPlan: (name: string, routineId: string) => Promise<void>;
   clearPlan: () => Promise<void>;
   addRoutine: (name: string, exercises: string[]) => Promise<void>;
+  editRoutine: (id: string, name: string, exercises: string[]) => Promise<void>;
+  removeRoutine: (id: string) => Promise<void>;
   startWorkout: (routine?: Routine) => void;
   cancelWorkout: () => void;
   finishWorkout: (logs: SetLog[]) => Promise<void>;
@@ -354,7 +357,8 @@ export function AppProvider({ children }: PropsWithChildren) {
   }
   function createPlan(name: string, routineId: string) {
     return commit((current) => {
-      const base = current.routines.find((routine) => routine.id === routineId) || STARTER_ROUTINES[0];
+      const base = routineId === "__current_plan__" ? current.plan : current.routines.find((routine) => routine.id === routineId);
+      if (!base) throw new Error("Choose an available routine for your plan.");
       return { ...current, plan: { ...base, id: `plan-${Date.now()}`, name: name.trim() || base.name } };
     });
   }
@@ -367,6 +371,12 @@ export function AppProvider({ children }: PropsWithChildren) {
       if (current.routines.length >= 100) throw new Error("Routine limit reached. Remove an old custom routine before adding another.");
       return { ...current, routines: [routine, ...current.routines] };
     });
+  }
+  function editRoutine(id: string, name: string, exercises: string[]) {
+    return commit((current) => ({ ...current, routines: changeCustomRoutine(current.routines, id, name, exercises) }));
+  }
+  function removeRoutine(id: string) {
+    return commit((current) => ({ ...current, routines: deleteCustomRoutine(current.routines, id) }));
   }
   function startWorkout(routine?: Routine) {
     const chosen = routine || { id: "empty", name: "Empty Workout", exercises: [] };
@@ -621,7 +631,7 @@ export function AppProvider({ children }: PropsWithChildren) {
   const value = useMemo(() => ({
     data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline,
     createAccount, signInToAccount, signOutOfAccount, changeAccountEmail, changeAccountPassword, syncAccountData, deleteCloudBackup, updateAvatar, deleteAccount,
-    createPlan, clearPlan, addRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, updateTheme, addMeal, removeMeal, addWater,
+    createPlan, clearPlan, addRoutine, editRoutine, removeRoutine, startWorkout, cancelWorkout, finishWorkout, swapExercise, updateActiveLogs, updateName, updateWorkoutWeightUnit, updateTheme, addMeal, removeMeal, addWater,
   }), [data, ready, storageStatus, storageWritable, active, accountReady, accountAvailable, accountSignUpEnabled, accountEmail, accountStatus, accountBusy, offline]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
