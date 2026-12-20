@@ -6,7 +6,7 @@ import Constants from "expo-constants";
 import { File, Paths } from "expo-file-system";
 import { countThisWeek, estimateOneRepMax, isValidWaterAmount, normalizeNutritionInput, normalizeRoutineInput, normalizeWorkoutLogs } from "./model.js";
 import { nutritionApiBase } from "./nutrition-api-base";
-import { mergeCloudRows, MEAL_CAP, SESSION_CAP } from "./sync-model.js";
+import { mergeCloudRows, MEAL_CAP, SESSION_CAP, suppressCloudRecord, validateSuppressedCloudRecords } from "./sync-model.js";
 import { editMeal as changeMeal, editWater as changeWater, editSession as changeSession, remove as removeRecord } from "./record-edits.js";
 import { changeCustomRoutine, deleteCustomRoutine } from "./routine-edits.js";
 import {
@@ -40,7 +40,7 @@ export type Routine = { id: string; name: string; exercises: string[]; source?: 
 export type SetLog = { exercise: string; sets: { reps: number; loadKg: number }[] };
 export type Session = { id: string; name: string; completedAt: string; logs: SetLog[] };
 type Active = { id: string; name: string; exercises: string[]; prescriptions?: MovementPrescription[]; logs?: SetLog[] };
-type AppData = { theme: "steel" | "midnight"; workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[] };
+type AppData = { theme: "steel" | "midnight"; workoutWeightUnit: "kg" | "lb"; revision: number; routines: Routine[]; sessions: Session[]; plan: Routine | null; displayName: string; avatar: string | null; meals: NutritionEntry[]; waterEntries: WaterEntry[]; suppressedCloudRecords: { record_type: "workout" | "nutrition"; record_id: string }[] };
 type SyncSummary = { uploaded: number; downloaded: number; conflicts: number };
 type CloudRow = { record_type: "workout" | "nutrition"; record_id: string; payload: unknown };
 
@@ -49,7 +49,7 @@ export const STARTER_ROUTINES: Routine[] = [
   { id: "starter-legs", name: "Legs", source: "starter", exercises: ["Squat", "Deadlift", "Lying Leg Curl", "Calf Raise"] },
   { id: "starter-push", name: "Push", source: "starter", exercises: ["Bench Press", "Overhead Press", "Incline Dumbbell Press", "Triceps Pushdown"] },
 ];
-const EMPTY: AppData = { theme: "steel", workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [] };
+const EMPTY: AppData = { theme: "steel", workoutWeightUnit: "kg", revision: 0, routines: STARTER_ROUTINES, sessions: [], plan: null, displayName: "Athlete", avatar: null, meals: [], waterEntries: [], suppressedCloudRecords: [] };
 const KEY = "montewo.product.rebuild.v1";
 const slotKey = (slot: number) => `${KEY}.${slot}`;
 const SYNC_BATCH = 100;
@@ -77,6 +77,7 @@ async function readData(): Promise<AppData> {
         if (parsed?.version === 1 && Number.isSafeInteger(parsed.revision) && parsed.revision >= 0 && Array.isArray(parsed.routines) && Array.isArray(parsed.sessions)) {
           const meals = parsed.meals === undefined ? [] : parsed.meals;
           const waterEntries = parsed.waterEntries === undefined ? [] : parsed.waterEntries;
+          const suppressedCloudRecords = parsed.suppressedCloudRecords === undefined ? [] : parsed.suppressedCloudRecords;
           const sessions = parsed.sessions.map((item: any) => {
             const logs = normalizeWorkoutLogs(item?.logs);
             if (!item || typeof item.id !== "string" || item.id.length > 128 || typeof item.name !== "string" || item.name.length > 80 || typeof item.completedAt !== "string" || !Number.isFinite(Date.parse(item.completedAt)) || !logs || logs.reduce((sum, log) => sum + log.sets.length, 0) < 1) return null;
@@ -84,8 +85,8 @@ async function readData(): Promise<AppData> {
           });
           const validMeal = (item: any) => item && typeof item.id === "string" && item.id.length <= 128 && typeof item.name === "string" && item.name.length <= 80 && Number.isInteger(item.calories) && item.calories >= 0 && item.calories <= 5000 && [item.proteinG, item.carbsG, item.fatG].every((n) => Number.isFinite(n) && n >= 0 && n <= 500) && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt)) && (item.source === undefined || (typeof item.source === "string" && item.source.length <= 80)) && (item.basis === undefined || (typeof item.basis === "string" && item.basis.length <= 100)) && (item.sourceUrl === undefined || (typeof item.sourceUrl === "string" && item.sourceUrl.length <= 300 && /^https:\/\//i.test(item.sourceUrl)));
           const validWater = (item: any) => item && typeof item.id === "string" && Number.isInteger(item.milliliters) && item.milliliters >= 50 && item.milliliters <= 2000 && typeof item.loggedAt === "string" && Number.isFinite(Date.parse(item.loggedAt));
-          if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater)) continue;
-          valid.push({ theme: parsed.theme === "midnight" ? "midnight" : "steel", workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries });
+          if (sessions.length > SESSION_CAP || sessions.some((item: Session | null) => item === null) || !Array.isArray(meals) || meals.length > MEAL_CAP || !meals.every(validMeal) || !Array.isArray(waterEntries) || waterEntries.length > 10000 || !waterEntries.every(validWater) || !validateSuppressedCloudRecords(suppressedCloudRecords)) continue;
+          valid.push({ theme: parsed.theme === "midnight" ? "midnight" : "steel", workoutWeightUnit: parsed.workoutWeightUnit === "lb" ? "lb" : "kg", revision: parsed.revision, routines: parsed.routines, sessions: sessions as Session[], plan: parsed.plan || null, displayName: typeof parsed.displayName === "string" ? parsed.displayName.slice(0, 48) : "Athlete", avatar: typeof parsed.avatar === "string" && parsed.avatar.startsWith("data:image/") && parsed.avatar.length <= 400_000 ? parsed.avatar : null, meals, waterEntries, suppressedCloudRecords });
         }
       } catch { /* a second valid slot may contain the previous committed copy */ }
     }
@@ -468,11 +469,11 @@ export function AppProvider({ children }: PropsWithChildren) {
     });
   }
   function editMeal(id: string, input: Omit<NutritionEntry, "id" | "loggedAt">) { return commit(current => ({ ...current, meals: changeMeal(current.meals, id, input) })); }
-  function removeMeal(id: string) { return commit(current => ({ ...current, meals: removeRecord(current.meals, id) })); }
+  function removeMeal(id: string) { return commit(current => ({ ...current, meals: removeRecord(current.meals, id), suppressedCloudRecords: suppressCloudRecord(current.suppressedCloudRecords, "nutrition", id) })); }
   function editWater(id: string, amount: number) { return commit(current => ({ ...current, waterEntries: changeWater(current.waterEntries, id, amount) })); }
   function removeWater(id: string) { return commit(current => ({ ...current, waterEntries: removeRecord(current.waterEntries, id) })); }
   function editSession(id: string, name: string, logs: SetLog[]) { return commit(current => ({ ...current, sessions: changeSession(current.sessions, id, name, logs) })); }
-  function removeSession(id: string) { return commit(current => ({ ...current, sessions: removeRecord(current.sessions, id) })); }
+  function removeSession(id: string) { return commit(current => ({ ...current, sessions: removeRecord(current.sessions, id), suppressedCloudRecords: suppressCloudRecord(current.suppressedCloudRecords, "workout", id) })); }
   function addWater(milliliters: number) {
     if (!isValidWaterAmount(milliliters)) return Promise.reject(new Error("Water amount must be between 50 and 2,000 mL."));
     const entry: WaterEntry = { id: `water-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, milliliters, loggedAt: new Date().toISOString() };

@@ -306,7 +306,8 @@ test('new app has the six requested real-product sections and keeps social data 
   assert.match(screens, /D1 rank profile/);
   assert.match(screens, /normalizeD1RankProfile/);
   assert.match(screens, /requestMobileApi\("\/strength\/me"\)/);
-  assert.match(screens, /DRAFT — NOT OFFICIAL/);
+  assert.match(screens, /SELF-REPORTED · NOT VERIFIED/);
+  assert.match(screens, /not official or verified/);
   assert.match(screens, /No fake followers, social posts, or activity feed/);
   assert.match(screens, /not an official result/);
   const state = fs.readFileSync(path.join(root, 'src/rebuild/state.tsx'), 'utf8');

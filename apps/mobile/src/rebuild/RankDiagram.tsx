@@ -15,12 +15,12 @@ const points = [
   { x: 222, y: 156, labelX: 300, labelY: 180 },
 ];
 
-export function RankDiagram({ profile, ranks, onChoose }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[]; onChoose: (id: string) => void }) {
+export function RankDiagram({ profile, ranks, references, onChoose }: { profile: D1RankProfile | null; ranks: { id: string; name: string }[]; references: Record<string, { rankId: string; verificationRequired: boolean }>; onChoose: (id: string) => void }) {
   const R = useColors();
   const cards = diagramCards(profile, ranks);
   return <Panel style={{ gap: 12 }}>
     <Heading size={18}>Your rank blueprint</Heading>
-    <Copy>Each marker links a discipline to a related region, not a separate muscle rank. Results come from your connected rank profile.</Copy>
+    <Copy>Each marker links a discipline to a related region, not a separate muscle rank. Official results come from your connected rank profile; self-reported ranks use your local assessments and are not official or verified.</Copy>
     <View style={{ width: '100%', maxWidth: 480, alignSelf: 'center', aspectRatio: 320 / 300 }} accessibilityLabel="Front and back anatomical figures with numbered discipline markers">
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <Image source={front} resizeMode="contain" accessibilityLabel="Front anatomical figure" style={{ width: '50%', height: '100%' }} />
@@ -40,8 +40,11 @@ export function RankDiagram({ profile, ranks, onChoose }: { profile: D1RankProfi
         <Text style={{ color: R.text, fontWeight: '800', fontSize: 14 }}>{card.number}. {card.region} · {card.discipline}</Text>
         {card.verified ? <Text style={{ color: card.color, fontWeight: '800' }}>MONTE Verified · {card.verified}</Text> : null}
         {card.provisional ? <Text style={{ color: card.color, fontWeight: '800' }}>Provisional · {card.provisional}</Text> : null}
+        {references[card.id] ? <Text style={{ color: card.color, fontWeight: '700' }}>Self-reported rank · {ranks.find(rank => rank.id === references[card.id].rankId)?.name || references[card.id].rankId}</Text> : null}
+        {references[card.id] ? <Copy>Device-only · not official or independently verified</Copy> : null}
+        {references[card.id]?.verificationRequired ? <Copy>Higher result requires independent review.</Copy> : null}
         {card.pending ? <Copy>Review pending</Copy> : null}
-        {card.state === 'draft' ? <Copy>Draft standard · no rank awarded</Copy> : card.state === 'unranked' ? <Copy>No rank yet</Copy> : null}
+        {card.state === 'draft' ? <Copy>Official standard not published</Copy> : card.state === 'unranked' && !references[card.id] ? <Copy>No rank yet</Copy> : null}
         <Text style={{ color: card.color, fontSize: 12, fontWeight: '800' }}>Log assessment ›</Text>
       </Pressable>)}
     </View>

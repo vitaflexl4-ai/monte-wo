@@ -7,6 +7,7 @@ import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgre
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { RankDiagram } from "./RankDiagram";
 import { InitialAssessment } from "./InitialAssessment";
+import { localReferences, type StrengthState } from "../strength-local";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { onboardingStore } from "../session-store";
@@ -323,6 +324,8 @@ export function RanksScreen() {
   const [load, setLoad] = useState("");
   const [reps, setReps] = useState("5");
   const [rankProfile, setRankProfile] = useState<D1RankProfile | null>(null);
+  const [localStrength, setLocalStrength] = useState<StrengthState | null>(null);
+  const references = localReferences(localStrength);
   const [rankSessionPresent, setRankSessionPresent] = useState(false);
   const [rankBusy, setRankBusy] = useState(false);
   const [rankMessage, setRankMessage] = useState("");
@@ -395,10 +398,10 @@ export function RanksScreen() {
         {rankMessage ? <Copy>{rankMessage}</Copy> : null}
       </Panel>
       <Panel style={{ borderColor: rankProfile?.approvedCount === DISCIPLINES.length ? R.green : R.gold }}>
-        {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">DRAFT — NOT OFFICIAL</Tag><Copy>MONTE’s bundled standards are draft. No local workout estimate awards a rank; an official result appears only when the D1 service returns a result under published standards.</Copy></>}
+        {rankProfile?.approvedCount === DISCIPLINES.length ? <><Tag tone="green">APPROVED D1 METHODOLOGY</Tag><Copy>Current results below come from your authenticated D1 profile. Verified and Provisional labels are kept distinct.</Copy></> : rankProfile?.approvedCount ? <><Tag tone="gold">PARTIAL METHODOLOGY</Tag><Copy>Only independently published disciplines can display ranks. Remaining draft standards cannot award a rank.</Copy></> : <><Tag tone="gold">SELF-REPORTED · NOT VERIFIED</Tag><Copy>Self-reported ranks use your single-rep assessments and owner-approved, unvalidated tables. The highest saved result for each lift uses the profile recorded with that result. These ranks stay on this device and are not official or verified. Titan and Lejand require independent verification. Supported bodyweight: male reference 50–140 kg, female reference 40–120 kg; adults 18–100.</Copy></>}
       </Panel>
-      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} onChoose={(id) => { setAssessmentSelection((previous) => ({ id, request: (previous?.request || 0) + 1 })); rankScroll.current?.scrollTo({ y: Math.max(0, assessmentY.current - 15), animated: true }); }} />
-      <View onLayout={(event) => { assessmentY.current = event.nativeEvent.layout.y; }}><InitialAssessment defaultUnit={data.workoutWeightUnit} selection={assessmentSelection} /></View>
+      <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} references={references} onChoose={(id) => { setAssessmentSelection((previous) => ({ id, request: (previous?.request || 0) + 1 })); rankScroll.current?.scrollTo({ y: Math.max(0, assessmentY.current - 15), animated: true }); }} />
+      <View onLayout={(event) => { assessmentY.current = event.nativeEvent.layout.y; }}><InitialAssessment defaultUnit={data.workoutWeightUnit} selection={assessmentSelection} onChange={setLocalStrength} /></View>
       <Panel style={{ gap: 10 }}>
         <Heading size={17}>Your starting point</Heading>
         <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>

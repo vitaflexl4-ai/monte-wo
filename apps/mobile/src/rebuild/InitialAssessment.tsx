@@ -12,7 +12,7 @@ type Unit = "kg" | "lb";
 type Category = "male" | "female" | "unclassified";
 
 /** A device-only assessment record. It never uploads or awards a rank. */
-export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Unit; selection?: { id: string; request: number } | null }) {
+export function InitialAssessment({ defaultUnit, selection, onChange }: { defaultUnit: Unit; selection?: { id: string; request: number } | null; onChange?: (state: StrengthState) => void }) {
   const R = useColors();
   const [opened, setOpened] = useState(false);
   const [ready, setReady] = useState(false);
@@ -46,6 +46,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
     }).catch((error) => { if (active) { setMessage(strengthMessage(error)); setReady(false); } });
     return () => { active = false; };
   }, []);
+  useEffect(() => { if (state) onChange?.(state); }, [state, onChange]);
   useEffect(() => {
     if (selection && lifts.some((lift) => lift.id === selection.id)) {
       setDiscipline(selection.id); setEditingId(null); setLoad(""); setChecks({}); setOpened(true);
@@ -67,7 +68,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
       const input: PerformanceInput = { discipline, load: load.trim(), unit, reps: count, resultType: count === 1 ? "tested" : "estimated", performedOn: date.trim(), checks };
       const saved = editingId ? await deviceStrength.editPerformance(editingId, input) : (await deviceStrength.addPerformance(input)).state;
       setState(saved); setLoad(""); setChecks({}); setEditingId(null);
-      setMessage("Assessment saved on this device. It is not a rank and was not uploaded.");
+      setMessage("Assessment saved on this device and was not uploaded. Your self-reported rank appears on the card when supported.");
     } catch (error) { setMessage(strengthMessage(error)); } finally { setBusy(false); }
   };
   const startEdit = (record: NonNullable<StrengthState>["performances"][number]) => {
@@ -87,12 +88,12 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
   };
   const option = (label: string, selected: boolean, onPress: () => void) => <Pressable key={label} accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress} style={{ paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: selected ? R.blue : R.line, backgroundColor: selected ? R.surface3 : R.surface2 }}><Text style={{ color: R.text, fontWeight: selected ? "900" : "600" }}>{label}</Text></Pressable>;
   return <Panel style={{ gap: 10 }}>
-    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}><Heading size={17}>Initial strength assessments</Heading><Tag tone="gold">LOCAL · NO RANK AWARDED</Tag></View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}><Heading size={17}>Initial strength assessments</Heading><Tag tone="gold">LOCAL · SELF-REPORTED</Tag></View>
     <Copy>Record each of the four lifts separately. These entries stay on this device and are not submitted or synced. Official ranks require approved standards and a qualifying service.</Copy>
     <Button compact variant="outline" label={opened ? "Close assessments" : "Open assessments"} onPress={() => setOpened(!opened)} />
     {opened ? <>
       <Heading size={16}>1. Your reference profile</Heading>
-      <Copy>Bodyweight and age are needed for a future assessment. Reference category is separate from your identity. Unclassified remains available, but no rank is calculated.</Copy>
+      <Copy>Reference category is separate from your identity. Personal references support adults 18–100 and bodyweight 50–140 kg (male reference) or 40–120 kg (female reference). Unclassified and other bodyweights can be logged but have no reference.</Copy>
       <Field label={`Bodyweight (${profileUnit})`} value={bodyweight} onChange={setBodyweight} keyboardType="decimal-pad" placeholder="e.g. 70" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["kg", "lb"] as Unit[]).map((item) => option(item, profileUnit === item, () => { setProfileUnit(item); setBodyweight(""); }))}</View>
       <Field label="Age (18–100)" value={age} onChange={setAge} keyboardType="numeric" placeholder="Age" />
@@ -104,7 +105,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
         {confirmClear ? <><Copy>This permanently removes the assessment profile and all assessment records on this device, not your workouts or account.</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete all assessments" disabled={busy} onPress={() => void clearAll()} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmClear(false)} /></View></> : <Button compact variant="outline" label="Delete assessment profile and records" onPress={() => setConfirmClear(true)} />}
       </View> : null}
       <Heading size={16}>{editingId ? "2. Edit assessment" : "2. Record a lift"}</Heading>{editingId ? <><Copy>Original bodyweight, age and category are retained. Reconfirm the form checks before saving.</Copy><Button compact variant="outline" label="Cancel editing" onPress={() => { setEditingId(null); setLoad(""); setChecks({}); }} /></> : null}
-      <Copy>Use safe loads and appropriate support. A tested single is one completed rep, not proof of a true maximum. Multi-rep records are estimates, not verified lifts or ranks.</Copy>
+      <Copy>Use safe loads and appropriate support. A tested single is one completed rep, not proof of a true maximum. Only tested singles can earn a self-reported rank. Multi-rep records are not used for rank.</Copy>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{lifts.map((lift) => option(lift.name, discipline === lift.id, () => { setDiscipline(lift.id); setChecks({}); }))}</View>
       <Field label={`Total weight lifted (${unit})`} value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 40" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{(["kg", "lb"] as Unit[]).map((item) => option(item, unit === item, () => { setUnit(item); setLoad(""); }))}</View>

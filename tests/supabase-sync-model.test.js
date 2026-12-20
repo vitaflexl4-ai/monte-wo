@@ -122,3 +122,27 @@ test('auth alone never downloads or uploads records; Profile exposes explicit sy
   assert.match(screens, /Delete cloud backup/);
   assert.match(screens, /Your device records are kept/);
 });
+
+test('locally deleted records do not reappear on this device during sync; remote is not changed', async () => {
+  const {suppressCloudRecord, validateSuppressedCloudRecords} = await import('../apps/mobile/src/rebuild/sync-model.js');
+  const markers = suppressCloudRecord([], 'workout', 'deleted-session');
+  const both = suppressCloudRecord(markers, 'nutrition', 'deleted-meal');
+  assert.equal(validateSuppressedCloudRecords(both), true);
+  assert.deepEqual(suppressCloudRecord(both, 'workout', 'deleted-session'), both);
+  const remote = [
+    {record_type:'workout',record_id:'deleted-session',payload:workout('deleted-session')},
+    {record_type:'nutrition',record_id:'deleted-meal',payload:meal('deleted-meal')},
+    {record_type:'workout',record_id:'other-session',payload:workout('other-session')},
+  ];
+  const current = emptyData({suppressedCloudRecords:both});
+  const result = mergeCloudRows(current, remote);
+  assert.deepEqual(result.data.sessions.map(s=>s.id), ['other-session']);
+  assert.equal(result.data.meals.length,0);
+  assert.equal(result.downloaded,1);
+  assert.equal(result.toUpload.length,0);
+  assert.deepEqual(result.data.suppressedCloudRecords,both);
+  assert.equal(remote.length,3); // No cloud deletion has been requested.
+  assert.equal(validateSuppressedCloudRecords([{record_type:'workout',record_id:'invalid id'}]),false);
+  assert.throws(() => suppressCloudRecord([], 'water', 'x'));
+  assert.throws(() => mergeCloudRows(emptyData({suppressedCloudRecords:[{record_type:'other',record_id:'x'}]}),[]), /deletion markers/);
+});
