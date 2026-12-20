@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { deviceStrength, strengthMessage, type StrengthState } from "../strength-local";
+import { deviceStrength, strengthMessage, type StrengthState, type PerformanceInput } from "../strength-local";
 import { ruleFor, today } from "../model";
 import { Button, Copy, Field, Heading, Panel, Tag, useColors } from "./ui";
 
@@ -29,6 +29,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
   const [reps, setReps] = useState("1");
   const [date, setDate] = useState(today());
   const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const rule = ruleFor(discipline);
@@ -47,7 +48,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
   }, []);
   useEffect(() => {
     if (selection && lifts.some((lift) => lift.id === selection.id)) {
-      setDiscipline(selection.id); setChecks({}); setOpened(true);
+      setDiscipline(selection.id); setEditingId(null); setLoad(""); setChecks({}); setOpened(true);
     }
   }, [selection]);
   const saveProfile = async () => {
@@ -63,14 +64,18 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
     setBusy(true); setMessage("");
     try {
       const count = Number(reps);
-      const result = await deviceStrength.addPerformance({ discipline, load: load.trim(), unit, reps: count, resultType: count === 1 ? "tested" : "estimated", performedOn: date.trim(), checks });
-      setState(result.state); setLoad(""); setChecks({});
+      const input: PerformanceInput = { discipline, load: load.trim(), unit, reps: count, resultType: count === 1 ? "tested" : "estimated", performedOn: date.trim(), checks };
+      const saved = editingId ? await deviceStrength.editPerformance(editingId, input) : (await deviceStrength.addPerformance(input)).state;
+      setState(saved); setLoad(""); setChecks({}); setEditingId(null);
       setMessage("Assessment saved on this device. It is not a rank and was not uploaded.");
     } catch (error) { setMessage(strengthMessage(error)); } finally { setBusy(false); }
   };
+  const startEdit = (record: NonNullable<StrengthState>["performances"][number]) => {
+    setEditingId(record.id); setDiscipline(record.data.discipline); setLoad(record.data.load); setUnit(record.data.unit); setReps(String(record.data.reps)); setDate(record.data.performedOn); setChecks({}); setMessage("Edit the assessment above and confirm all required checks again. The original profile snapshot is retained.");
+  };
   const remove = async (id: string) => {
     setBusy(true); setMessage("");
-    try { setState(await deviceStrength.removePerformance(id)); setConfirmDelete(null); setMessage("Local assessment deleted."); }
+    try { setState(await deviceStrength.removePerformance(id)); setConfirmDelete(null); if (editingId === id) setEditingId(null); setMessage("Local assessment deleted."); }
     catch (error) { setMessage(strengthMessage(error)); } finally { setBusy(false); }
   };
   const clearAll = async () => {
@@ -98,7 +103,7 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
       {state?.profile ? <View style={{ gap: 5 }}>
         {confirmClear ? <><Copy>This permanently removes the assessment profile and all assessment records on this device, not your workouts or account.</Copy><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete all assessments" disabled={busy} onPress={() => void clearAll()} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmClear(false)} /></View></> : <Button compact variant="outline" label="Delete assessment profile and records" onPress={() => setConfirmClear(true)} />}
       </View> : null}
-      <Heading size={16}>2. Record a lift</Heading>
+      <Heading size={16}>{editingId ? "2. Edit assessment" : "2. Record a lift"}</Heading>{editingId ? <><Copy>Original bodyweight, age and category are retained. Reconfirm the form checks before saving.</Copy><Button compact variant="outline" label="Cancel editing" onPress={() => { setEditingId(null); setLoad(""); setChecks({}); }} /></> : null}
       <Copy>Use safe loads and appropriate support. A tested single is one completed rep, not proof of a true maximum. Multi-rep records are estimates, not verified lifts or ranks.</Copy>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{lifts.map((lift) => option(lift.name, discipline === lift.id, () => { setDiscipline(lift.id); setChecks({}); }))}</View>
       <Field label={`Total weight lifted (${unit})`} value={load} onChange={setLoad} keyboardType="decimal-pad" placeholder="e.g. 40" />
@@ -108,12 +113,12 @@ export function InitialAssessment({ defaultUnit, selection }: { defaultUnit: Uni
       {rule ? <><Copy>Required variation: {rule.variation}. Equipment: {rule.equipment.join(", ")}.</Copy><Copy>{rule.safety}</Copy>
         {rule.checks.map((check: { id: string; text: string }) => <Pressable key={check.id} accessibilityRole="checkbox" accessibilityState={{ checked: !!checks[check.id] }} onPress={() => setChecks((previous) => ({ ...previous, [check.id]: !previous[check.id] }))} style={{ flexDirection: "row", gap: 9, paddingVertical: 7 }}><Text style={{ color: checks[check.id] ? R.blue : R.muted, fontSize: 18 }}>{checks[check.id] ? "☑" : "☐"}</Text><Text style={{ flex: 1, color: R.text, fontSize: 13, lineHeight: 19 }}>{check.text}</Text></Pressable>)}
       </> : null}
-      <Button compact label="Save assessment locally" disabled={!ready || busy || !state?.profile} onPress={() => void saveLift()} />
+      <Button compact label={editingId ? "Save assessment changes" : "Save assessment locally"} disabled={!ready || busy || !state?.profile} onPress={() => void saveLift()} />
       <Heading size={16}>3. Your saved assessments</Heading>
       {state?.performances.length ? state.performances.map((record) => <View key={record.id} style={{ gap: 5, padding: 10, borderWidth: 1, borderColor: R.line, borderRadius: 10 }}>
         <Text style={{ color: R.text, fontWeight: "800" }}>{lifts.find((lift) => lift.id === record.data.discipline)?.name || record.data.discipline} · {record.data.load} {record.data.unit} × {record.data.reps}</Text>
         <Copy>{record.data.resultType === "tested" ? "Self-reported single" : "Multi-rep record · estimate"} · {record.data.performedOn} · Not an official rank</Copy>
-        {confirmDelete === record.id ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete" disabled={busy} onPress={() => void remove(record.id)} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmDelete(null)} /></View> : <Button compact variant="outline" label="Delete assessment" onPress={() => setConfirmDelete(record.id)} />}
+        <Button compact variant="outline" label="Edit assessment" onPress={() => startEdit(record)} />{confirmDelete === record.id ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}><Button compact variant="danger" label="Confirm delete" disabled={busy} onPress={() => void remove(record.id)} /><Button compact variant="outline" label="Cancel" onPress={() => setConfirmDelete(null)} /></View> : <Button compact variant="outline" label="Delete assessment" onPress={() => setConfirmDelete(record.id)} />}
       </View>) : <Copy>No assessments saved yet.</Copy>}
     </> : null}
     {message ? <Text accessibilityRole="alert" style={{ color: R.text, fontSize: 13 }}>{message}</Text> : null}
