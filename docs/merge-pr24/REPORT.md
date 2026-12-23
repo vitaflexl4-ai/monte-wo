@@ -2,7 +2,7 @@
 
 Merged current `main` (96eaccf, through PR50) into the existing PR24 branch without switching branches or discarding either application's functionality.
 
-- Retained current main's functional product/app sources, account/dashboard/native/web shells and newer API handlers. Exact-byte verification recorded in preservation.json.
+- Retained current main's functional product/app sources, account/dashboard/native/web shells and newer API handlers. Verification recorded in preservation.json: exact bytes except the auth callback’s retained noindex and absolute social-image metadata; its auth script/body match main.
 - Retained corporate build layer, Sony profile/portrait/book, Notebook editor/publication/analytics and unpublished content guards.
 - Combined founder redirects with explicit Expo deep-link rewrites; kept main's security headers and app cache rules.
 - Combined public/private route exclusions so corporate, account, dashboard and exported app pages are not rewritten as product marketing pages.

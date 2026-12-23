@@ -1,0 +1,12 @@
+{
+  "upstream": "96eaccf",
+  "verifiedApplicationFiles": 350,
+  "metadataOnlyExceptions": [
+    {
+      "path": "public/account/callback/index.html",
+      "difference": "Only preexisting corporate absolute social image URLs and noindex retained; auth script and body identical to main."
+    }
+  ],
+  "corporatePreview": "previews/corporate only; not promoted into public root",
+  "conflictsRemaining": 0
+}
