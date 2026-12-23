@@ -1,5 +1,13 @@
 process.on('uncaughtException',e=>{console.log('::error title=Corporate endpoint check::'+e.message.replaceAll('\n',' '));process.exit(1)});
 import assert from 'node:assert/strict';
+// Newly uploaded Pages routes may briefly return 404 during edge propagation.
+async function fetch(url,options){
+ let response;for(let attempt=0;attempt<6;attempt++){
+  response=await globalThis.fetch(url,options);
+  if(![404,503].includes(response.status))return response;
+  if(attempt<5)await new Promise(resolve=>setTimeout(resolve,5000));
+ }return response;
+}
 const origin=process.env.VERIFY_ORIGIN||'http://localhost:8091';
 const paths=['/','/about-the-group/','/divisions/','/divisions/business-financial-consulting/','/divisions/digital-solutions-innovation/','/divisions/technology-cybersecurity/','/ventures/','/business-contact/','/sony/','/sony/open-notebook/','/sony/three-daily-wins/','/monte-wo/','/app/','/tools/','/account/callback/'];
 for(const path of paths){const r=await fetch(origin+path);assert.equal(r.status,200,path);const html=await r.text();if(path==='/'){assert.match(html,/Business Growth/);assert.ok(!html.includes('launch-hold'));assert.ok(!html.includes('Beyond the Obvious'));}if(path==='/sony/')assert.equal((html.match(/Back to VitaFlex Business Group/g)||[]).length,2);if(path==='/divisions/digital-solutions-innovation/')assert.match(html,/Professional biography/);}
