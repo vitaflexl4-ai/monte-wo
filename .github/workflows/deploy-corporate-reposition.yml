@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 -m http.server 8091 --bind 0.0.0.0 --directory public > /tmp/corporate-http.log 2>&1 &
           TEST_ORIGIN=http://localhost:8091 node previews/corporate/contact-browser.mjs
+          BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/contact-layout-browser.mjs
           TEST_ORIGIN=http://localhost:8091 node previews/corporate/header-browser.mjs
           BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/header-browser.mjs
       - name: Existing project preview, verify, guarded production promotion
@@ -41,6 +42,8 @@ jobs:
             sleep 10
           done
           exit 1
+      - name: Verify live contact artwork and animated layout
+        run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/contact-layout-browser.mjs
       - name: Verify live continuous motion and absent pause button
         run: TEST_ORIGIN=https://vitaflex.pages.dev node previews/corporate/motion-browser.mjs
       - name: Verify Safari-engine scrolling on production alias

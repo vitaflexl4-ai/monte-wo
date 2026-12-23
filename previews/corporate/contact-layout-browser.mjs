@@ -1,10 +1,11 @@
-import {chromium} from '@playwright/test';
+import {chromium,webkit} from '@playwright/test';
 import {browserOptions} from '../../tests/browser-config.mjs';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch(browserOptions);
+const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch(process.env.BROWSER_ENGINE==='webkit'?{headless:true}:browserOptions);
 try{for(const [width,height]of [[390,844],[768,700],[1180,630],[1440,900]]){
  const page=await browser.newPage({viewport:{width,height},reducedMotion:'no-preference'});
  await page.goto((process.env.TEST_ORIGIN||'http://localhost:8092')+'/divisions/digital-solutions-innovation/');
+ const artwork=await page.request.get(new URL('/contact-atmosphere.jpg',page.url()).href);assert.equal(artwork.status(),200,'Contact artwork must be served');assert.match(artwork.headers()['content-type'],/image\//);
  await page.getByRole('link',{name:'Get in touch'}).click();
  const next=page.getByRole('button',{name:'Continue',exact:true});
  await page.waitForTimeout(400);
