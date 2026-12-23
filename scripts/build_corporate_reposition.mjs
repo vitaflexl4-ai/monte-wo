@@ -1,10 +1,16 @@
 // Approved corporate layer; product generation runs first. No infrastructure mutation.
 import {readFileSync,writeFileSync,copyFileSync,mkdirSync} from 'node:fs';
 import vm from 'node:vm';
+import {createHash} from 'node:crypto';
 const src='previews/corporate/',out='public/';
 const routes=['/','/about-the-group/','/divisions/','/divisions/business-financial-consulting/','/divisions/digital-solutions-innovation/','/divisions/technology-cybersecurity/','/ventures/','/insights/','/business-contact/'];
 const titles=['Business Growth, Development & Technology','About the Group','Services','Business & Financial Consulting','Digital Solutions & Innovation','Technology & Cybersecurity','Ventures','Insights','Contact'];
 let shell=readFileSync(src+'index.html','utf8').replace('<meta name="robots" content="noindex,nofollow">','');
+// Content-version assets so returning browsers cannot reuse an earlier masthead.
+for(const asset of ['preview.css','preview.js','contact.js']){
+ const version=createHash('sha256').update(readFileSync(src+asset)).digest('hex').slice(0,12);
+ shell=shell.replaceAll('/'+asset+'"','/'+asset+'?v='+version+'"');
+}
 const source=readFileSync(src+'preview.js','utf8'),render=source.slice(0,source.indexOf('document.body.classList'));
 for(let i=0;i<routes.length;i++){
  const route=routes[i],context={location:{pathname:route}};vm.createContext(context);vm.runInContext(render+';globalThis.result={content,active};',context);

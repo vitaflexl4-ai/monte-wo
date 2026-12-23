@@ -1,8 +1,8 @@
-import {chromium} from '@playwright/test';
+import {chromium,webkit} from '@playwright/test';
 import {browserOptions} from '../../tests/browser-config.mjs';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch(browserOptions);
-try{for(const width of [390,768,1440])for(const route of ['/','/ventures/','/divisions/']){
+const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch(process.env.BROWSER_ENGINE==='webkit'?{headless:true}:browserOptions);
+try{for(const width of [390,768,1024,1180,1440])for(const route of ['/','/ventures/','/divisions/']){
  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
  await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+route);
  await page.evaluate(()=>window.scrollTo(0,400));
