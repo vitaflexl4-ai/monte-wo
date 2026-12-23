@@ -24,3 +24,7 @@ if(motion&&motionToggle){
  motion.addEventListener('play',label);motion.addEventListener('pause',label);
  reduced.addEventListener('change',sync);small.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);sync();
 }
+
+// Keep corporate navigation available without retaining the oversized masthead on scroll.
+const updateMasthead=()=>document.body.classList.toggle('header-scrolled',window.scrollY>80);
+window.addEventListener('scroll',updateMasthead,{passive:true});updateMasthead();

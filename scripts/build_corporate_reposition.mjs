@@ -18,5 +18,5 @@ for(const name of ['preview.css','preview.js','contact.js','vitaflex-logo.png','
 // Existing biography remains untouched except the approved explicit corporate return paths.
 const p=out+'sony/index.html';writeFileSync(p,readFileSync(p,'utf8').replaceAll('href="/#ventures">Back to Ventures','href="/">Back to VitaFlex Business Group'));
 let sitemap=readFileSync(out+'sitemap.xml','utf8');for(const route of routes){const loc='https://vitaflexbusinessgroup.com'+route;if(!sitemap.includes('<loc>'+loc+'</loc>'))sitemap=sitemap.replace('</urlset>','<url><loc>'+loc+'</loc></url></urlset>');}writeFileSync(out+'sitemap.xml',sitemap);
-let sw=readFileSync(out+'sw.js','utf8').replace(/const CORE='[^']+';/,"const CORE='montewo-core-v32-corporate-reposition';");writeFileSync(out+'sw.js',sw);
+let sw=readFileSync(out+'sw.js','utf8').replace(/const CORE='[^']+';/,"const CORE='montewo-core-v33-persistent-header';");writeFileSync(out+'sw.js',sw);
 console.log('Corporate reposition built: '+routes.length+' static routes; no enquiry delivery or infrastructure changes.');
