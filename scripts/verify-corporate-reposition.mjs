@@ -1,3 +1,4 @@
+process.on('uncaughtException',e=>{console.log('::error title=Corporate endpoint check::'+e.message.replaceAll('\n',' '));process.exit(1)});
 import assert from 'node:assert/strict';
 const origin=process.env.VERIFY_ORIGIN||'http://localhost:8091';
 const paths=['/','/about-the-group/','/divisions/','/divisions/business-financial-consulting/','/divisions/digital-solutions-innovation/','/divisions/technology-cybersecurity/','/ventures/','/business-contact/','/sony/','/sony/open-notebook/','/sony/three-daily-wins/','/monte-wo/','/app/','/tools/','/account/callback/'];
