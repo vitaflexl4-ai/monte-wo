@@ -1,0 +1,102 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "public",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "cleanUrls": true,
+  "trailingSlash": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/app/web/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/app/web/",
+      "permanent": false
+    },
+    {
+      "source": "/app",
+      "destination": "/app/",
+      "permanent": false
+    },
+    {
+      "source": "/app/web",
+      "destination": "/app/web/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    { "source": "/app/web/workout", "destination": "/app/web/" },
+    { "source": "/app/web/workout/", "destination": "/app/web/" },
+    { "source": "/app/web/ranks", "destination": "/app/web/" },
+    { "source": "/app/web/ranks/", "destination": "/app/web/" },
+    { "source": "/app/web/nutrition", "destination": "/app/web/" },
+    { "source": "/app/web/nutrition/", "destination": "/app/web/" },
+    { "source": "/app/web/friends", "destination": "/app/web/" },
+    { "source": "/app/web/friends/", "destination": "/app/web/" },
+    { "source": "/app/web/profile", "destination": "/app/web/" },
+    { "source": "/app/web/profile/", "destination": "/app/web/" },
+    { "source": "/app/web/session", "destination": "/app/web/" },
+    { "source": "/app/web/session/", "destination": "/app/web/" },
+    { "source": "/app/web/explore", "destination": "/app/web/" },
+    { "source": "/app/web/explore/", "destination": "/app/web/" },
+    { "source": "/api/nutrition/foods", "destination": "https://vitaflex-monte-wo.pages.dev/api/nutrition/foods" },
+    { "source": "/api/nutrition/estimate", "destination": "https://vitaflex-monte-wo.pages.dev/api/nutrition/estimate" }
+  ]
+}

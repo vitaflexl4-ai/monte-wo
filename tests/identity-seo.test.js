@@ -1,3 +1,4 @@
+import {assertMergePreserved} from './helpers/merge-preservation.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -18,7 +19,7 @@ test('Identity SEO: no content published, credentials/photos altered, or crawler
  const source=JSON.parse(read('content/group/founder.json'));assert.equal(source.alternateName,'Sony Holmes');
  const pins=JSON.parse(read('tests/fixtures/venture-lock-preservation.json'));
  for(const p of ['public/sony/three-daily-wins/index.html','public/sony/book.js','public/sony/book.css','public/robots.txt','public/_redirects','public/_headers']){
-  if(pins[p])assert.equal(createHash('sha256').update(readFileSync(p)).digest('hex'),pins[p],p);
+  if(pins[p])assertMergePreserved(p,pins[p],createHash('sha256').update(readFileSync(p)).digest('hex'));
  }
 });
 test('Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries',()=>{

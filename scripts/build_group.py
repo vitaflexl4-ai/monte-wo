@@ -68,18 +68,19 @@ routes.extend(build_experiences(page))
 
 # Keep product home links and fragments connected to the product, not the parent.
 for file in P.rglob('index.html'):
- if file==P/'index.html' or set(file.relative_to(P).parts)&{'ventures','founder','sony','business-contact'}: continue
+ if file.relative_to(P).as_posix().startswith('app/web/'): continue
+ if file==P/'index.html' or set(file.relative_to(P).parts)&{'ventures','founder','sony','business-contact','dashboard','account','native'}: continue
  doc=file.read_text().replace('href="/#', 'href="/monte-wo/#')
  doc=doc.replace('href="/" aria-label="Monte Wo home"','href="/monte-wo/" aria-label="Monte Wo home"')
  file.write_text(doc)
 (P/'group-routes.json').write_text(json.dumps(routes,indent=2)+'\n')
 # Existing MONTE WO service worker must not strand returning visitors on the old root.
-sw=P/'sw.js';text=sw.read_text();text=re.sub(r"const CORE='[^']+';","const CORE='montewo-core-v30-technical-entities';",text)
+sw=P/'sw.js';text=sw.read_text();text=re.sub(r"const CORE='[^']+';","const CORE='montewo-core-v31-corporate-product-merge';",text)
 text=text.replace("'/group.css','/group-sculpture.svg','/group-mark.svg','/monte-wo/','/ventures/monte-wo/','/ventures/vitaflex-training/',", "")
 text=re.sub(r"'(?:/assets/group/[^']+|/group.css|/group-mark.svg|/group-sculpture.svg|/monte-wo/|/founder/|/sony/|/ventures/[^']+/)',", '', text)
 text=re.sub(r"'/assets/inter-(?:400|600)\.woff2',",'',text)
 venture_assets=''.join(repr('/ventures/'+v['slug']+'/')+',' for v in sorted(ventures,key=lambda v:['monte-wo','vitaflex-training','vitaflex-intelligence-corp','bible-verse-memory-app'].index(v['slug'])))
-text=text.replace("const ASSETS=[", "const ASSETS=['/assets/inter-400.woff2','/assets/inter-600.woff2','/assets/group/vitaflex-business-group.png','/assets/group/vitaflex-monogram.png','/assets/group/favicon.png','/group.css','/group-sculpture.svg','/group-mark.svg','/monte-wo/','/sony/',"+venture_assets,1);sw.write_text(text)
+text=text.replace("const ASSETS=[...DASHBOARD_ASSETS,", "const ASSETS=[...DASHBOARD_ASSETS,'/assets/inter-400.woff2','/assets/inter-600.woff2','/assets/group/vitaflex-business-group.png','/assets/group/vitaflex-monogram.png','/assets/group/favicon.png','/group.css','/group-sculpture.svg','/group-mark.svg','/monte-wo/','/sony/',"+venture_assets,1);sw.write_text(text)
 # Group metadata stays independent from product metadata.
 sitemap=P/'sitemap.xml'
 if sitemap.exists():

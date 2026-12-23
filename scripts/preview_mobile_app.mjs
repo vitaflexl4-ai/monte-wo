@@ -82,7 +82,7 @@ http
     try {
       const url = new URL(req.url, "http://" + req.headers.host);
       if (url.pathname === "/" && process.env.PREVIEW_ENTRY !== "/") {
-        const entry = ["/app/", "/exercises/", "/mobile/"].includes(process.env.PREVIEW_ENTRY)
+        const entry = ["/app/", "/app/web/", "/exercises/", "/mobile/"].includes(process.env.PREVIEW_ENTRY)
           ? process.env.PREVIEW_ENTRY : "/app/";
         res.writeHead(302, { Location: entry });
         res.end();

@@ -87,12 +87,14 @@ export function PremiumFigure({
   active,
   onSelect,
   onHover,
+  intensity,
 }: {
   view: BodyView;
   selected: MuscleRegion | null;
   active: MuscleRegion | null;
   onSelect: (event: MuscleSelection) => void;
   onHover: (id: MuscleRegion | null) => void;
+  intensity?: Partial<Record<MuscleRegion, number>>;
 }) {
   const prefix = "premium-" + useId().replace(/[^a-zA-Z0-9_-]/g, "") + "-";
   return (
@@ -128,18 +130,22 @@ export function PremiumFigure({
             opacity={active && active !== region.id ? 0.4 : 1}
             onPress={() => onSelect(toggleRegion(selected, region.id, view))}
           >
-            {region.paths[view]!.map((d, i) => (
-              <Path
-                key={i}
-                d={d}
-                fill={region.color}
-                fillOpacity={active === region.id ? 0.82 : 0.5}
-                stroke={region.color}
-                strokeOpacity={0.95}
-                strokeWidth={active === region.id ? 1.8 : 1.2}
-                strokeLinejoin="round"
-              />
-            ))}
+            {region.paths[view]!.map((d, i) => {
+              const level = Math.max(0, Math.min(1, intensity?.[region.id] || 0));
+              const color = intensity ? (level > 0 ? "#58B9F7" : "#354258") : region.color;
+              return (
+                <Path
+                  key={i}
+                  d={d}
+                  fill={color}
+                  fillOpacity={intensity ? 0.22 + 0.68 * level : active === region.id ? 0.82 : 0.5}
+                  stroke={color}
+                  strokeOpacity={intensity ? 0.65 + 0.3 * level : 0.95}
+                  strokeWidth={active === region.id ? 1.8 : 1.2}
+                  strokeLinejoin="round"
+                />
+              );
+            })}
           </G>
         ))}
       </G>

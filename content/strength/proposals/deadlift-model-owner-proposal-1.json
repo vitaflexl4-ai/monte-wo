@@ -1,0 +1,93 @@
+{
+  "id": "deadlift-model-owner-proposal-1",
+  "discipline": "deadlift",
+  "version": "owner-proposal-1",
+  "purpose": "preview",
+  "rulebookId": "deadlift-standard-draft-1",
+  "normalization": "bodyweight-lookup-v1",
+  "categories": [
+    {
+      "sexCategory": "male",
+      "minAge": 18,
+      "maxAge": 100,
+      "nodes": [
+        {
+          "bodyweightUg": "50000000000",
+          "thresholdsUg": [
+            "29900000000",
+            "46000000000",
+            "57000000000",
+            "68000000000",
+            "82000000000",
+            "96000000000",
+            "129000000000",
+            "146500000000",
+            "164000000000"
+          ]
+        },
+        {
+          "bodyweightUg": "140000000000",
+          "thresholdsUg": [
+            "103350000000",
+            "159000000000",
+            "178500000000",
+            "198000000000",
+            "220500000000",
+            "243000000000",
+            "294000000000",
+            "320000000000",
+            "346000000000"
+          ]
+        }
+      ]
+    },
+    {
+      "sexCategory": "female",
+      "minAge": 18,
+      "maxAge": 100,
+      "nodes": [
+        {
+          "bodyweightUg": "40000000000",
+          "thresholdsUg": [
+            "16900000000",
+            "26000000000",
+            "34500000000",
+            "43000000000",
+            "54000000000",
+            "65000000000",
+            "92000000000",
+            "106500000000",
+            "121000000000"
+          ]
+        },
+        {
+          "bodyweightUg": "120000000000",
+          "thresholdsUg": [
+            "45500000000",
+            "70000000000",
+            "83000000000",
+            "96000000000",
+            "112000000000",
+            "128000000000",
+            "164000000000",
+            "183500000000",
+            "203000000000"
+          ]
+        }
+      ]
+    }
+  ],
+  "estimate": null,
+  "requireVerifiedFrom": "titan",
+  "evidence": {
+    "dataset": "Strength Level endpoints; owner reported permission, not independently reviewed",
+    "license": "Owner reports permission; documentation not independently reviewed",
+    "calibrationReport": "Not completed",
+    "holdoutReport": "Not completed",
+    "biasReport": "Not completed",
+    "rankMeaningReport": "Not completed",
+    "population": "Adults 18–100; sex-reference and bodyweight endpoints only",
+    "limitations": "Two-node approximation, unvalidated age treatment and mismatched exercise protocols; not a published or verified ranking standard."
+  },
+  "status": "draft"
+}

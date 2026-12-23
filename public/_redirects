@@ -1,2 +1,19 @@
 /founder /sony/ 301
 /founder/ /sony/ 301
+
+# Expo Router routes are client-rendered from the single exported app shell.
+# Rewrite only actual app routes so refreshes/deep links keep working without catching hashed assets.
+/app/web/workout /app/web/ 200
+/app/web/workout/ /app/web/ 200
+/app/web/ranks /app/web/ 200
+/app/web/ranks/ /app/web/ 200
+/app/web/nutrition /app/web/ 200
+/app/web/nutrition/ /app/web/ 200
+/app/web/friends /app/web/ 200
+/app/web/friends/ /app/web/ 200
+/app/web/profile /app/web/ 200
+/app/web/profile/ /app/web/ 200
+/app/web/session /app/web/ 200
+/app/web/session/ /app/web/ 200
+/app/web/explore /app/web/ 200
+/app/web/explore/ /app/web/ 200

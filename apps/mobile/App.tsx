@@ -16,11 +16,14 @@ import {
   Linking,
   Platform,
   ActivityIndicator,
-  ImageBackground,
   StyleSheet,
   ScrollView,
+  TextInput,
 } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { hasEntered, markEntered } from "./src/entered";
+import { Goals } from "./src/Goals";
+import { goalsStore } from "./src/session-store";
 import {
   SafeAreaProvider,
   SafeAreaView,
@@ -48,7 +51,9 @@ import {
   Utensils,
   ArrowRight,
   Layers3,
+  Mountain,
 } from "lucide-react-native";
+import Constants from "expo-constants";
 import * as Crypto from "expo-crypto";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -70,6 +75,7 @@ import {
   catalog as bundledCatalog,
   disciplines,
   rankNames,
+  standards,
   ruleFor,
   today,
   workoutSummary,
@@ -89,7 +95,7 @@ import {
   Notice,
 } from "./src/ui";
 
-import { Brand, Glow, LiftGlyph, rankArt, WelcomeShade } from "./src/art";
+import { Brand, Glow, LiftGlyph, rankArt } from "./src/art";
 import {
   fetchPublicCatalog,
   mediaUri,
@@ -127,12 +133,61 @@ import {
 } from "./src/muscle-map";
 
 import {deviceWorkouts} from "./src/workout-storage";
+import { DisciplineScorecard, NextStep, WeekStrip, nextActionRoute } from "./src/NextStep";
+import { liveSessionStore, syncQueueStore } from "./src/session-store";
+import { LiveTrain } from "./src/LiveTrain";
+import { Trends } from "./src/Trends";
+import { HomeV2 } from "./src/HomeV2";
+import { WelcomeV2 } from "./src/WelcomeV2";
+import { Debrief } from "./src/Debrief";
+import { HeadProvider, V2Header, ScreenV2, useV2Head, type Head } from "./src/ScreenV2";
+import { palette as P, space as SP } from "./src/theme";
+import {
+  Action,
+  Body as V2Body,
+  Caption,
+  Heading,
+  Hero,
+  Overline,
+  Pill,
+  SectionHead,
+  Stepper as V2Stepper,
+  Surface,
+  space,
+  radius,
+  typography as V2Typography,
+} from "./src/design";
+import { drain, queueStatus } from "../../shared/sync-queue.js";
+import { sessionSummary } from "../../shared/live-session.js";
+import {
+  deviceStrength,
+  heaviest,
+  modelFor,
+  strengthMessage,
+  type LocalPerformance,
+  type PerformanceInput,
+  type StrengthState,
+} from "./src/strength-local";
+import rankCatalog from "./src/generated/ranks.json";
 import {validateSet, validateWorkout, workoutVolume} from "../../shared/workouts.js";
+import {decideNextAction, type NextAction} from "../../shared/next-action.js";
 
 const volumeLabel = (workout: Workout) => {
   const v = workoutVolume(workout);
   return `${v.kg} kg·reps / ${v.lb} lb·reps`;
 };
+// Presentation conversion only. 1 lb = 0.45359237 kg exactly; never used for rank logic.
+const LB_IN_KG = 0.45359237;
+const toKg = (load: string, unit: "kg" | "lb") => {
+  const n = Number(load);
+  if (!Number.isFinite(n) || n <= 0) return NaN;
+  return unit === "lb" ? n * LB_IN_KG : n;
+};
+// The standards the app actually ships (DRAFT today) — the next-action engine reads their status honestly.
+const shippedStandards = (standards as any).disciplines.map((d: any) => ({
+  discipline: d.id,
+  status: ((standards as any).rulebooks.find((r: any) => r.discipline === d.id)?.status || "draft"),
+}));
 
 type AppState = {
   exerciseCatalog: ExerciseCatalog;
@@ -147,6 +202,22 @@ type AppState = {
   refreshLocal: () => Promise<void>;
   saveLocal: (workout: Workout) => Promise<void>;
   deleteLocal: (id: string) => Promise<void>;
+  strength: StrengthState;
+  strengthReady: boolean;
+  strengthStatus: string;
+  refreshStrength: () => Promise<void>;
+  saveProfileLocal: (input: {bodyweight: string; unit: "kg" | "lb"; sexCategory: "female" | "male" | "unclassified"; ageYears: number}) => Promise<void>;
+  addPerformanceLocal: (input: PerformanceInput) => Promise<LocalPerformance>;
+  removePerformanceLocal: (id: string) => Promise<void>;
+  nextAction: NextAction;
+  live: {
+    session: typeof liveSessionStore;
+    catalog: { id: string; name: string; muscles: string[]; group: string }[];
+    exerciseIds: Set<string>;
+    history: Workout[];
+    queue: ReturnType<typeof queueStatus>;
+    sync: () => Promise<void>;
+  };
   next: string | null;
   available: boolean;
   status: string;
@@ -182,6 +253,35 @@ function Provider({ children }: PropsWithChildren) {
     const result = await deviceWorkouts.remove(id);
     setLocalWorkouts(result.workouts);
     setLocalStatus(result.warning || "Deleted from device history and its recovery copy.");
+  }
+  const [strength, setStrength] = useState<StrengthState>({version: 1, revision: 0, profile: null, performances: []});
+  const [strengthReady, setStrengthReady] = useState(false);
+  const [strengthStatus, setStrengthStatus] = useState("Loading device records…");
+  const DEVICE_NOTE = "Saved on this device · not synced to an account · assessed by the shared MONTE WO engine";
+  async function refreshStrength() {
+    try {
+      setStrength(await deviceStrength.load());
+      setStrengthReady(true);
+      setStrengthStatus(DEVICE_NOTE);
+    } catch (error) {
+      setStrengthReady(false);
+      setStrengthStatus(strengthMessage(error));
+    }
+  }
+  async function saveProfileLocal(input: {bodyweight: string; unit: "kg" | "lb"; sexCategory: "female" | "male" | "unclassified"; ageYears: number}) {
+    setStrength(await deviceStrength.saveProfile(input));
+    setStrengthReady(true);
+    setStrengthStatus(DEVICE_NOTE);
+  }
+  async function addPerformanceLocal(input: PerformanceInput) {
+    const result = await deviceStrength.addPerformance(input);
+    setStrength(result.state);
+    setStrengthReady(true);
+    setStrengthStatus(DEVICE_NOTE);
+    return result.record;
+  }
+  async function removePerformanceLocal(id: string) {
+    setStrength(await deviceStrength.removePerformance(id));
   }
   const [me, setMe] = useState<any>(null),
     [workouts, setWorkouts] = useState<Workout[]>([]),
@@ -275,8 +375,61 @@ function Provider({ children }: PropsWithChildren) {
     refresh();
     refreshCatalog();
     refreshLocal();
+    refreshStrength();
     return stop;
   }, []);
+  // Offline sync queue: the device copy is written first; upload is a separate, retryable step. The server is
+  // idempotent by workout id, so a retry after a lost response cannot duplicate a workout.
+  const [syncState, setSyncState] = useState<any>({ version: 1, items: [] });
+  useEffect(() => { syncQueueStore.load().then(setSyncState).catch(() => {}); }, []);
+  // Queue every device workout not yet confirmed in the account, so a session finished offline is not stranded.
+  useEffect(() => {
+    (async () => {
+      if (!localWorkouts.length) return;
+      let next = syncState;
+      let changed = false;
+      for (const w of localWorkouts) {
+        const known = next.items.some((i: any) => i.id === w.id);
+        if (!known) { next = await syncQueueStore.queue(w.id, new Date().toISOString()); changed = true; }
+      }
+      if (changed) setSyncState(next);
+    })().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localWorkouts]);
+  async function runSync() {
+    if (!me || !available) return;
+    const revision = getSessionRevision();
+    const { state } = await drain(syncState, async (id: string) => {
+      const workout = localWorkouts.find((w) => w.id === id);
+      if (!workout) return { id };
+      return saveAccountWorkout(workout, new Set(trainingCatalog.exercises.map((e) => e.id)), revision);
+    });
+    await syncQueueStore.save(state);
+    setSyncState(state);
+    await refresh();
+  }
+
+  // Next-action clarity: one explicit step derived from records already on this device (no rank math, no
+  // invented target weights). Recomputed only when the underlying record changes.
+  const nextAction = useMemo(
+    () =>
+      decideNextAction({
+        today: today(),
+        standards: shippedStandards,
+        performances: strength.performances.map((p: LocalPerformance) => ({
+          discipline: p.data.discipline,
+          performedOn: p.data.performedOn,
+          resultType: p.data.resultType,
+          kg: toKg(p.data.load, p.data.unit),
+          assessment: { status: p.assessment?.status },
+        })),
+        workouts: localWorkouts.map((w) => ({
+          performedOn: w.performedOn,
+          exercises: w.exercises,
+        })),
+      }),
+    [strength.revision, localWorkouts],
+  );
   return (
     <Context.Provider
       value={{
@@ -287,6 +440,16 @@ function Provider({ children }: PropsWithChildren) {
         refreshCatalog,
         workouts,
         localWorkouts, localStatus, localReady, refreshLocal, saveLocal, deleteLocal,
+        strength, strengthReady, strengthStatus, refreshStrength, saveProfileLocal, addPerformanceLocal, removePerformanceLocal,
+        nextAction,
+        live: {
+          session: liveSessionStore,
+          catalog: trainingCatalog.exercises.map((e) => ({ id: e.id, name: e.name, muscles: e.muscles || [], group: e.group })),
+          exerciseIds: new Set(trainingCatalog.exercises.map((e) => e.id)),
+          history: localWorkouts,
+          queue: queueStatus(syncState),
+          sync: runSync,
+        },
         next,
         available,
         status,
@@ -393,6 +556,35 @@ const v = StyleSheet.create({
     color: "#91b2cc",
     letterSpacing: 0.6,
     textAlign: "center",
+  },
+  prevBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    padding: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#1d4a72",
+    backgroundColor: "#04121f",
+  },
+  prevUse: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: "#2c9aff",
+    backgroundColor: "#0a2c4b",
+  },
+  rest: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: "#1d6ea8",
+    backgroundColor: "#072438",
   },
   topbar: {
     flexDirection: "row",
@@ -501,51 +693,18 @@ const v = StyleSheet.create({
   },
 });
 function Welcome({ navigation }: any) {
+  // Persist "entered" before navigating: an athlete who reloads must land back in the app, not on the splash.
+  const enter = async () => {
+    await markEntered();
+    navigation.replace("Main");
+  };
   return (
-    <SafeAreaView
-      style={[v.welcome, { width: "100%", maxWidth: 500, alignSelf: "center" }]}
-    >
-      <ImageBackground
-        source={require("./assets/training-hero.jpg")}
-        style={v.welcomeArt}
-        imageStyle={{ opacity: 0.8, width: "100%", height: "100%" }}
-      >
-        <WelcomeShade />
-      </ImageBackground>
-      <Screen transparent>
-        <View style={v.welcomeInner}>
-          <Brand large />
-          <View style={v.welcomeCopy}>
-            <Text style={v.welcomeTitle}>
-              Your Strength.{"\n"}Your Next Level.
-            </Text>
-            <Body style={{ fontSize: 14, color: "#b9cde1", maxWidth: 260 }}>
-              Track your lifts. Build your discipline. Prove your progress.
-            </Body>
-            <View style={{ gap: 12, marginTop: 14 }}>
-              <Button
-                title="Get Started"
-                onPress={() => navigation.replace("Main")}
-              />
-              <Button
-                title="Sign In"
-                secondary
-                onPress={() => navigation.navigate("SignIn")}
-              />
-            </View>
-            <Text style={[v.subtle, { textAlign: "center", marginTop: 3 }]}>
-              Explore the app without an account.
-            </Text>
-            <Text style={[v.tagline, { marginTop: 22 }]}>
-              Leve. Klase. Monte Wo.
-            </Text>
-          </View>
-        </View>
-      </Screen>
-    </SafeAreaView>
+    <V2ScreenHost>
+      <WelcomeV2 onStart={enter} onSignIn={() => navigation.navigate("SignIn")} />
+    </V2ScreenHost>
   );
 }
-function RankLadder({ strip = false }: { strip?: boolean }) {
+function RankLadder({ strip = false, onPress }: { strip?: boolean; onPress?: () => void }) {
   const items = Object.entries(rankNames).map(([id, name]) => (
     <View
       key={id}
@@ -593,1054 +752,363 @@ function RankLadder({ strip = false }: { strip?: boolean }) {
       <Text style={v.subtle}>
         Rank ladder only—not your achievements. Each discipline is independent.
       </Text>
+      {onPress && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="See the nine ranks"
+          onPress={onPress}
+          style={{ flexDirection: "row", alignItems: "center", gap: 6 }}
+        >
+          <Text style={{ color: C.cyan, fontWeight: "700", fontSize: 12 }}>
+            See the nine ranks and the MONTE Standards
+          </Text>
+          <ArrowRight size={14} color={C.cyan} />
+        </Pressable>
+      )}
     </Card>
   );
 }
-function Home({ navigation }: any) {
+const disciplineNameOf = (id: string) =>
+  disciplines.find((d) => d.id === id)?.name || id;
+const loadLabel = (p: LocalPerformance) =>
+  `${p.data.load} ${p.data.unit} × ${p.data.reps}`;
+// MONTE Climb Scale — the nine rank identities and the state of each discipline's MONTE Standard.
+function Ranks({ navigation }: any) {
   const a = useApp();
   return (
-    <Screen>
-      <View style={v.topbar}>
-        <Brand />
-        <View style={{ flexDirection: "row", gap: 9 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notification status"
-            style={v.iconButton}
-            onPress={() => navigation.navigate("Notifications")}
+    <ScreenV2>
+      <Action label="Log a performance" variant="secondary" onPress={() => navigation.navigate("Performance")} />
+
+      <SectionHead label="MONTE CLIMB SCALE" />
+      <Hero>Nine ranks. Every one earned.</Hero>
+      <Body>
+        Per discipline. No overall rank, no free Debitan, nothing from streaks or XP.
+      </Body>
+
+      {/* The DRAFT lock is the most important sentence on this screen. It is a Surface, not an aside. */}
+      <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+        <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+        <Body>
+          The four MONTE Standards (draft-1) await approval. Until a standard is approved, no rank can be awarded here
+          or on the website — the ladder below shows what will be earned, not what has been.
+        </Body>
+      </Surface>
+
+      <Surface style={{ gap: space.md }}>
+        {(rankCatalog as any[]).map((r) => (
+          <View
+            key={r.id}
+            accessibilityLabel={`Rank ${r.ordinal}: ${r.name}`}
+            style={{ flexDirection: "row", alignItems: "center", gap: space.md }}
           >
-            <Bell size={18} color="#a2c8e9" />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open account"
-            style={v.iconButton}
-            onPress={() => navigation.navigate("Account")}
-          >
-            <UserRound size={18} color={C.cyan} />
-          </Pressable>
-        </View>
-      </View>
-      <View style={{ gap: 5 }}>
-        <Text style={v.greeting}>
-          {a.me ? "Welcome back." : "Welcome to the climb."}
-        </Text>
-        <Text style={v.welcomeName}>Your strength. Your story.</Text>
-        <Text style={{ fontSize: 12, color: "#8cc7ec" }}>
-          Make the work count. One discipline at a time.
-        </Text>
-      </View>
-      <Card style={{ padding: 0, borderColor: "#17558a", minHeight: 142 }}>
-        <ImageBackground
-          source={require("./assets/training-hero.jpg")}
-          style={{
-            position: "absolute",
-            right: -5,
-            top: -35,
-            width: 180,
-            height: 230,
-          }}
-          imageStyle={{ opacity: 0.46 }}
-        />
-        <View style={{ padding: 16, gap: 9, maxWidth: "72%" }}>
-          <Label>YOUR NEXT CHAPTER</Label>
-          <Text
-            style={{
-              color: C.text,
-              fontSize: 21,
-              lineHeight: 26,
-              fontWeight: "800",
-            }}
-          >
-            Show up. Lift.{"\n"}Leave a record.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Start training"
-            onPress={() => navigation.navigate("Train")}
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 8,
-              marginTop: 5,
-            }}
-          >
-            <View
-              style={{
-                width: 27,
-                height: 27,
-                borderRadius: 8,
-                backgroundColor: "#087fff",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Plus size={18} color="white" />
+            <Image source={rankArt[r.id]} style={{ width: 52, height: 52 }} resizeMode="contain" />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Overline style={{ color: r.color }}>RANK {String(r.ordinal).padStart(2, "0")}</Overline>
+              <Heading style={{ fontSize: 18 }}>{r.name}</Heading>
             </View>
-            <Text style={{ color: "#d3e9ff", fontWeight: "700", fontSize: 12 }}>
-              Start a workout
-            </Text>
-            <ArrowRight size={15} color={C.cyan} />
-          </Pressable>
-        </View>
-      </Card>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Open workout pack library"
-        onPress={() =>
-          navigation.navigate("Library", { source: "pack", group: "all" })
-        }
-        style={[s.card, s.row, { padding: 13 }]}
-      >
-        <Image
-          source={workoutPosters["back-squat"]}
-          style={{ width: 47, height: 61, borderRadius: 8 }}
-          resizeMode="cover"
-        />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Label>YOUR WORKOUT LIBRARY</Label>
-          <Text style={v.sectionTitle}>
-            {workoutLibrary.records.length} exercise animations
-          </Text>
-          <Text style={v.subtle}>
-            8 categories · demo + loop · source packs
-          </Text>
-        </View>
-        <ChevronRight size={20} color={C.cyan} />
-      </Pressable>
-      <View style={s.row}>
-        <Text style={v.sectionTitle}>Your Discipline Ranks</Text>
-        <View style={v.pill}>
-          <Text style={v.pillText}>DRAFT STANDARDS</Text>
-        </View>
-      </View>
-      <View style={s.grid}>
-        {disciplines.map((d) => {
-          const card = a.me?.disciplines?.find(
-            (c: any) => c.discipline === d.id,
-          );
-          const approved = card?.modelApproved && card?.ruleApproved;
-          const rank = approved ? card.verified || card.provisional : null;
-          const perf =
-            rank &&
-            a.me.performances?.find((p: any) => p.id === rank.performanceId);
-          return (
-            <Pressable
-              key={d.id}
-              accessibilityRole="button"
-              accessibilityLabel={d.name + " discipline"}
-              style={v.discipline}
-              onPress={() => navigation.navigate("Discipline", { id: d.id })}
-            >
-              <Glow />
-              <View
-                style={{ flexDirection: "row", gap: 8, alignItems: "center" }}
-              >
-                <LiftGlyph id={d.id} size={35} />
-                <Text
-                  style={{
-                    color: C.text,
-                    fontSize: 13,
-                    fontWeight: "700",
-                    flex: 1,
-                  }}
-                >
-                  {d.name}
-                </Text>
-              </View>
-              <View style={v.pill}>
-                <Text style={v.pillText}>
-                  {rank ? rankNames[rank.rankId] : "NOT RANKED"}
-                </Text>
-              </View>
-              <Text style={{ fontSize: 21, fontWeight: "700", color: C.text }}>
-                {perf ? perf.data.load + " " + perf.data.unit : "—"}
-              </Text>
-              <Text style={v.subtle}>
-                {rank?.status === "verified"
-                  ? "MONTE Verified"
-                  : rank
-                    ? "Provisional · self-reported"
-                    : "No verified performance"}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={v.subtle}>
-        MONTE WO Strength Index™ · DRAFT — NOT OFFICIAL. No combined score or
-        overall rank.
-      </Text>
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <Pressable
-          style={v.quick}
-          accessibilityRole="button"
-          accessibilityLabel="Open muscle map"
-          onPress={() => navigation.navigate("MuscleMap")}
-        >
-          <ScanLine color={C.cyan} size={23} />
-          <Text style={v.sectionTitle}>Muscle map</Text>
-          <Text style={v.subtle}>Find your next movement ↗</Text>
-        </Pressable>
-        <Pressable
-          style={v.quick}
-          accessibilityRole="button"
-          accessibilityLabel="Log a performance"
-          onPress={() => navigation.navigate("Performance")}
-        >
-          <ShieldCheck color={C.cyan} size={23} />
-          <Text style={v.sectionTitle}>Log a performance</Text>
-          <Text style={v.subtle}>Measure it. Keep the proof ↗</Text>
-        </Pressable>
-      </View>
-      <Card>
-        <View style={s.row}>
-          <Text style={v.sectionTitle}>Your training, at a glance</Text>
-          <History size={17} color={C.cyan} />
-        </View>
-        <View style={{ flexDirection: "row", gap: 15 }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={v.stat}>{a.localReady ? a.localWorkouts.length : "—"}</Text>
-            <Text style={v.subtle}>Sessions saved on this device</Text>
+            <View style={{ width: 5, height: 36, borderRadius: 3, backgroundColor: r.color }} />
           </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={v.stat}>4</Text>
-            <Text style={v.subtle}>Independent disciplines</Text>
-          </View>
-        </View>
-      </Card>
-      <RankLadder />
-      <View style={s.row}>
-        <Text style={v.sectionTitle}>Health connections</Text>
-        <Text style={v.subtle}>NOT CONNECTED</Text>
-      </View>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {[
-          [Flame, "Calories"],
-          [Timer, "Active minutes"],
-          [Heart, "Heart rate"],
-        ].map(([Icon, label]: any) => (
-          <Card key={label} style={{ flex: 1, padding: 11, gap: 8 }}>
-            <Icon size={18} color={C.muted} />
-            <Text style={{ color: C.text, fontSize: 23 }}>—</Text>
-            <Text style={v.tiny}>{label}</Text>
-          </Card>
         ))}
-      </View>
-      <Pressable
-        style={[s.card, s.row]}
-        accessibilityRole="button"
-        accessibilityLabel="Open nutrition guidance"
-        onPress={() => navigation.navigate("Nutrition")}
-      >
-        <Utensils size={24} color={C.cyan} />
-        <View style={{ flex: 1 }}>
-          <Text style={v.sectionTitle}>Fuel your training</Text>
-          <Body>Explore the existing nutrition tools.</Body>
-        </View>
-        <ChevronRight size={18} color={C.cyan} />
-      </Pressable>
-      {!a.me && (
-        <View style={{ gap: 10 }}>
-          <Button
-            title="Sign in to sync your training"
-            onPress={() => navigation.navigate("SignIn")}
-          />
-          <Text style={[v.subtle, { textAlign: "center" }]}>
-            Device training available · account sync requires pilot enrollment.
-          </Text>
-        </View>
-      )}
-      <View style={v.footer}>
-        <Brand />
-        <Text style={v.tagline}>MEASURE. PROVE. RANK. CLIMB.</Text>
-      </View>
-    </Screen>
+        <Caption>
+          Debitan is earned too. Rank identities, not awarded achievements. Verification adds no bonus strength points.
+        </Caption>
+      </Surface>
+
+      <NextStep compact next={a.nextAction} onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))} />
+
+      <SectionHead label="YOUR FOUR DISCIPLINES" />
+      <Heading>Independent, always.</Heading>
+      {disciplines.map((d) => {
+        const rule = ruleFor(d.id) as any, model = modelFor(d.id);
+        const best = heaviest(a.strength.performances, d.id);
+        const card = a.me?.disciplines?.find((c: any) => c.discipline === d.id);
+        const earned = card?.verified || card?.provisional;
+        const approved = model?.status === "approved" && rule.status === "approved";
+        return (
+          <Surface key={d.id} style={{ gap: space.sm }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
+              <LiftGlyph id={d.id} size={26} />
+              <Heading style={{ flex: 1, fontSize: 17 }}>{d.name}</Heading>
+              <Pill label={earned?.rankId ? rankNames[earned.rankId] : "NO RANK YET"} selected={false} />
+            </View>
+            <Caption>
+              {rule.title} · {rule.version} ·{" "}
+              {approved ? "approved" : "DRAFT — awaiting approval, thresholds not published"}
+            </Caption>
+            {model?.requireVerifiedFrom && (
+              <Body>
+                Once approved: self-reported lifts earn Provisional ranks below{" "}
+                {rankNames[model.requireVerifiedFrom]}; {rankNames[model.requireVerifiedFrom]} and above need MONTE
+                Verified evidence review.
+              </Body>
+            )}
+            <Body>
+              {best
+                ? `Heaviest logged on this device: ${loadLabel(best)} (${best.data.performedOn}). A log entry, not a rank.`
+                : "Nothing logged on this device yet."}
+            </Body>
+            <Action label={`Open ${d.name}`} variant="secondary" onPress={() => navigation.navigate("Discipline", { id: d.id })} />
+          </Surface>
+        );
+      })}
+
+      <Caption style={{ textAlign: "center" }}>
+        A rank in one discipline never transfers to another, and no combined score exists.
+      </Caption>
+    </ScreenV2>
   );
 }
+
 function MuscleMap({ navigation }: any) {
-  const a = useApp(),
-    [selected, setSelected] = useState<string | null>(null),
-    [view, setView] = useState<BodyView>("f");
+  const a = useApp(), [selected, setSelected] = useState<string | null>(null), [view, setView] = useState<BodyView>("f");
   const region = premiumMap.regions.find((r) => r.id === selected),
     group = a.exerciseCatalog.groups.find((g) => g.id === selected),
-    count = a.exerciseCatalog.exercises.filter(
-      (e) => e.group === selected,
-    ).length;
+    count = a.exerciseCatalog.exercises.filter((e) => e.group === selected).length;
   const select = (event: MuscleSelection) => {
     setSelected(event.muscle);
-    if (Platform.OS === "web")
-      window.dispatchEvent(new CustomEvent("muscleselect", { detail: event }));
+    if (Platform.OS === "web") window.dispatchEvent(new CustomEvent("muscleselect", { detail: event }));
   };
-  const changeView = (id: string) => {
-    setView(id === "back" ? "b" : "f");
-    setSelected(null);
+  const changeView = (id: string) => { setView(id === "back" ? "b" : "f"); setSelected(null); };
+  const selectGroup = (id: string) => {
+    if (id === "back") setView("b");
+    else if (id === "chest") setView("f");
+    setSelected(id);
+    if (["arms", "legs", "core", "chest", "back"].includes(id)) {
+      const nextView = id === "back" ? "b" : id === "chest" ? "f" : view;
+      if (Platform.OS === "web") window.dispatchEvent(new CustomEvent("muscleselect", { detail: selectionFor(id as MuscleRegion, nextView) }));
+    }
   };
+  useV2Head({ title: "Muscle map", eyebrow: "EXPLORE YOUR MOVEMENT", subtitle: "Choose a region. Find your next movement." });
   return (
-    <Screen wide>
-      <View style={s.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label>EXPLORE YOUR MOVEMENT</Label>
-          <Title>Muscle map</Title>
-          <Body>Choose a region. Find your next movement.</Body>
-        </View>
-        <View style={v.pill}>
-          <Text style={v.pillText}>VISUAL PREVIEW</Text>
-        </View>
-      </View>
-      <View style={{ alignItems: "center" }}>
-        <Chips
-          items={[
-            { id: "front", name: "Front view" },
-            { id: "back", name: "Back view" },
-          ]}
-          value={view === "f" ? "front" : "back"}
-          onChange={changeView}
-        />
-      </View>
-      <Card style={{ padding: 14, borderRadius: 20, borderColor: "#214a78" }}>
-        <PremiumMuscleMap
-          view={view}
-          selected={region && region.paths[view] ? region.id : null}
-          onSelect={select}
-        />
-      </Card>
-      <Card>
-        <View style={s.row}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text accessibilityLiveRegion="polite" style={v.subheading}>
-              {group?.name || "Select a muscle region"}
-            </Text>
-            <Text style={v.subtle}>
-              {selected
-                ? count + " exercises in the current catalog"
-                : "Tap the avatar or a region card to begin."}
-            </Text>
-            {region && (
-              <Text style={{ fontSize: 11, color: region.color }}>
-                Example palette: {rankNames[region.tierId]} · not an earned rank
-              </Text>
-            )}
+    <V2ScreenHost>
+      <ScreenV2 maxWidth={1040}>
+        <Surface style={{ gap: space.md }}>
+          <SectionHead label="VISUAL PREVIEW · NOT AN ACHIEVEMENT" />
+          <View style={{ flexDirection: "row", justifyContent: "center", gap: space.sm }}>
+            <Pill label="Front view" selected={view === "f"} onPress={() => changeView("front")} />
+            <Pill label="Back view" selected={view === "b"} onPress={() => changeView("back")} />
           </View>
-          <Button
-            title="Explore →"
-            disabled={!selected}
-            onPress={() =>
-              navigation.popTo("Main", {
-                screen: "Library",
-                params: { group: selected, source: "all" },
-              })
-            }
-          />
+          <PremiumMuscleMap view={view} selected={region && region.paths[view] ? region.id : null} onSelect={select} />
+          <View style={{ gap: space.xs }}>
+            <Heading>{group?.name || "Select a muscle region"}</Heading>
+            <Caption>{selected ? `${count} exercises in the current catalog` : "Tap the avatar or a region card to begin."}</Caption>
+            {region ? <Caption style={{ color: P.textMuted }}>Example palette: {rankNames[region.tierId]} · not an earned rank</Caption> : null}
+            <Action label="Explore →" disabled={!selected} onPress={() => navigation.popTo("Main", { screen: "Library", params: { group: selected, source: "all" } })} />
+          </View>
+        </Surface>
+        <View style={{ gap: space.sm }}>
+          <SectionHead label="ALL EXERCISE GROUPS" />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {a.exerciseCatalog.groups.map((item) => <Pill key={item.id} label={item.name} selected={selected === item.id} onPress={() => selectGroup(item.id)} />)}
+          </View>
         </View>
-      </Card>
-      <Text style={v.sectionTitle}>All exercise groups</Text>
-      <Chips
-        items={a.exerciseCatalog.groups}
-        value={selected || ""}
-        onChange={(id) => {
-          if (id === "back") setView("b");
-          else if (id === "chest") setView("f");
-          setSelected(id);
-          if (["arms", "legs", "core", "chest", "back"].includes(id)) {
-            const nextView = id === "back" ? "b" : id === "chest" ? "f" : view;
-            if (Platform.OS === "web")
-              window.dispatchEvent(
-                new CustomEvent("muscleselect", {
-                  detail: selectionFor(id as MuscleRegion, nextView),
-                }),
-              );
-          }
-        }}
-      />
-      <Notice text="Example tiers from the premium design—not your achievements. Muscle regions do not award ranks. Your four Discipline Ranks still require qualifying performances under approved standards." />
-      <RankLadder strip />
-      <Text style={[v.tagline, { marginBottom: 8 }]}>
-        9 RANKS · 5 MUSCLE REGIONS · 4 DISCIPLINES
-      </Text>
-      <Text style={v.subtle}>
-        Imported SVG targets from main · {premiumMap.source.commit.slice(0, 7)}.
-        Schematic navigation artwork, not exercise-form instruction.
-      </Text>
-    </Screen>
+        <Surface>
+          <Body>Example tiers from the premium design—not your achievements. Muscle regions do not award ranks. Your four Discipline Ranks still require qualifying performances under approved standards.</Body>
+        </Surface>
+        <RankLadder strip />
+        <Caption style={{ textAlign: "center" }}>9 RANKS · 5 MUSCLE REGIONS · 4 DISCIPLINES</Caption>
+        <Caption>Imported SVG targets from main · {premiumMap.source.commit.slice(0, 7)}. Schematic navigation artwork, not exercise-form instruction.</Caption>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 function Notifications() {
+  useV2Head({ title: "A quieter kind of focus.", eyebrow: "NOTIFICATIONS" });
   return (
-    <Screen>
-      <PageHeader eyebrow="NOTIFICATIONS" title="A quieter kind of focus." />
-      <Card>
-        <Bell size={32} color={C.cyan} />
-        <Text style={v.subheading}>No notification service connected.</Text>
-        <Body>
-          No invented activity, achievements or social notifications. Your
-          actual training record stays in History.
-        </Body>
-      </Card>
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        <Surface>
+          <Bell size={28} color={P.accent} />
+          <Heading>No notification service connected.</Heading>
+          <Body>No invented activity, achievements or social notifications. Your actual training record stays in History.</Body>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function Nutrition() {
+  useV2Head({ title: "Make room for recovery.", eyebrow: "FUEL YOUR TRAINING", subtitle: "Existing educational tools. No invented daily totals." });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="FUEL YOUR TRAINING"
-        title="Make room for recovery."
-        subtitle="Existing educational tools. No invented daily totals."
-      />
-      {[
-        ["protein", "Protein target"],
-        ["tdee", "Daily energy estimate"],
-        ["macros", "Macro planning"],
-      ].map(([id, name]) => (
-        <Pressable
-          key={id}
-          style={[s.card, s.row]}
-          accessibilityRole="button"
-          accessibilityLabel={"Open " + name}
-          onPress={() => legal("/tools/" + id + "/")}
-        >
-          <Utensils size={23} color={C.cyan} />
-          <View style={{ flex: 1 }}>
-            <Text style={v.sectionTitle}>{name}</Text>
-            <Body>Open the existing website calculator</Body>
-          </View>
-          <ArrowUpRight size={20} color={C.cyan} />
-        </Pressable>
-      ))}
-      <Card>
-        <ScanLine size={30} color={C.muted} />
-        <Text style={v.subheading}>Food scan</Text>
-        <Body>
-          Not connected. Camera-based food recognition and a synced food diary
-          are not available in this build. No macros are guessed from a photo.
-        </Body>
-      </Card>
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        {[
+          ["protein", "Protein target"],
+          ["tdee", "Daily energy estimate"],
+          ["macros", "Macro planning"],
+        ].map(([id, name]) => (
+          <Pressable key={id} accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={() => legal(`/tools/${id}/`)}>
+            <Surface style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+              <Utensils size={22} color={P.accent} />
+              <View style={{ flex: 1, gap: space.xs }}>
+                <Text style={[V2Typography.bodyStrong, { color: P.text }]}>{name}</Text>
+                <Caption>Open the existing website calculator</Caption>
+              </View>
+              <ArrowUpRight size={19} color={P.textMuted} />
+            </Surface>
+          </Pressable>
+        ))}
+        <Surface>
+          <ScanLine size={28} color={P.textMuted} />
+          <Heading>Food scan</Heading>
+          <Body>Not connected. Camera-based food recognition and a synced food diary are not available in this build. No macros are guessed from a photo.</Body>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
 function SignIn({ navigation }: any) {
-  const a = useApp(),
-    op = useOperation();
+  const a = useApp(), op = useOperation();
+  useV2Head({ title: "Your next chapter starts here.", eyebrow: "ONE ACCOUNT. EVERY PLATFORM.", subtitle: "Keep your training and performance history together." });
   return (
-    <Screen>
-      <View style={{ alignItems: "center", paddingVertical: 22 }}>
-        <Brand large />
-      </View>
-      <PageHeader
-        eyebrow="ONE ACCOUNT. EVERY PLATFORM."
-        title="Your next chapter starts here."
-        subtitle="Keep your training and performance history together."
-      />
-      <Card>
-        <View style={s.row}>
-          <LockKeyhole size={25} color={C.cyan} />
-          <View style={{ flex: 1 }}>
-            <Text style={v.sectionTitle}>Secure account access</Text>
-            <Text style={v.subtle}>
-              Your password stays with your identity provider.
-            </Text>
-          </View>
-        </View>
-        <Button
-          title="Continue to secure sign-in"
-          busy={op.busy}
-          disabled={!a.available}
-          onPress={() =>
-            op.run(async () => {
-              await signIn();
-              await a.refresh();
-              navigation.replace("Main");
-            })
-          }
-        />
-        <Text style={v.subtle}>
-          Opens your system browser. This pilot uses the existing enrolled
-          accounts; public Google/Apple signup is not configured.
-        </Text>
-      </Card>
-      <Notice text={a.status} />
-      <Button
-        title="Check connection again"
-        secondary
-        busy={a.loading}
-        onPress={a.refresh}
-      />
-      <Button title="Website connection status" secondary onPress={() => legal("/app/#app-connections")} />
-      <Text style={v.subtle}>Shared API: {API_BASE}. Device-only history is not automatically uploaded or merged into an account.</Text>
-      {op.message && <Notice text={op.message} error />}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Explore the app without an account"
-        onPress={() => navigation.replace("Main")}
-        style={{ padding: 13, alignItems: "center" }}
-      >
-        <Text style={s.link}>Explore the app first →</Text>
-      </Pressable>
-      <View style={v.footer}>
-        <Text style={v.subtle}>Need pilot access?</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Email for pilot access"
-          onPress={() =>
-            Linking.openURL(
-              "mailto:Montewo@vitaflexbusinessgroup.com?subject=MONTE%20WO%20pilot%20access",
-            )
-          }
-        >
-          <Text style={s.link}>Contact VitaFlex Business Group</Text>
-        </Pressable>
-      </View>
-    </Screen>
-  );
-}
-function Train({ navigation }: any) {
-  const a = useApp(),
-    op = useOperation();
-  // An optional external media manifest is browsing-only; saving uses the
-  // canonical backend exercise IDs, not unregistered third-party records.
-  const catalog = process.env.EXPO_PUBLIC_EXERCISE_CATALOG_URL
-    ? bundledCatalog
-    : a.trainingCatalog;
-  const [id, setId] = useState(() => Crypto.randomUUID()),
-    [title, setTitle] = useState("Training session"),
-    [date, setDate] = useState(today()),
-    [selected, setSelected] = useState("bench-press"),
-    [load, setLoad] = useState(""),
-    [reps, setReps] = useState(""),
-    [unit, setUnit] = useState<"kg" | "lb">("kg"),
-    [entries, setEntries] = useState<Workout["exercises"]>([]),
-    [search, setSearch] = useState("");
-  function payload(): Workout {
-    return validateWorkout({id, title, performedOn: date, exercises: entries},
-      new Set(catalog.exercises.map(e => e.id)), today());
-  }
-  function resetSession() {
-    setEntries([]);
-    setId(Crypto.randomUUID());
-    setLoad(""); setReps(""); setDate(today());
-  }
-  function add() {
-    if (op.busy) return;
-    try {
-      if (!/^\d+$/.test(reps)) throw Error("Enter 1–1000 whole repetitions.");
-      const set = validateSet({load, reps: Number(reps), unit});
-      const found = entries.find(e => e.exerciseId === selected);
-      if (found && found.sets.length >= 20) throw Error("Maximum 20 sets per exercise. Finish this workout before adding more.");
-      if (!found && entries.length >= 30) throw Error("Maximum 30 exercises per workout.");
-      setEntries(previous => {
-        const next = previous.map(e => ({...e, sets: [...e.sets]}));
-        const existing = next.find(e => e.exerciseId === selected);
-        if (existing) existing.sets.push(set);
-        else next.push({exerciseId: selected, sets: [set]});
-        return next;
-      });
-      op.setMessage("Set added. Finish and save to keep it after closing the app.");
-    } catch (error) { op.setMessage(errorMessage(error)); }
-  }
-  return (
-    <Screen>
-      <PageHeader
-        eyebrow="TRAINING LOG"
-        title="Every set counts."
-        subtitle="Workout volume is a training record—not a rank qualification."
-      />
-      <Notice text="Finish and save to keep this workout on this device. Unfinished sets are not persisted. Device history is not account-synced or encrypted by MONTE WO; anyone using this device can view it. Uninstalling the app or clearing browser storage can erase it." />
-      <Notice text={a.localStatus} />
-<View style={{gap: 14}} pointerEvents={op.busy ? "none" : "auto"} accessibilityElementsHidden={op.busy} importantForAccessibility={op.busy ? "no-hide-descendants" : "auto"}>
-      <Card>
-        <Field editable={!op.busy} label="Session name" value={title} onChange={setTitle} />
-        <Field editable={!op.busy} label="Date · YYYY-MM-DD" value={date} onChange={setDate} />
-        <Field editable={!op.busy} label="Find an exercise" value={search} onChange={setSearch} />
-        <Chips
-          items={catalog.exercises
-            .filter((e) => e.name.toLowerCase().includes(search.toLowerCase()))
-            .map((e) => ({ id: e.id, name: e.name }))}
-          value={selected}
-          onChange={setSelected}
-        />
-        <Chips
-          items={[
-            { id: "kg", name: "kg" },
-            { id: "lb", name: "lb" },
-          ]}
-          value={unit}
-          onChange={(v) => setUnit(v as "kg" | "lb")}
-        />
-        <View style={s.row}>
-          <View style={{ flex: 1 }}>
-            <Field editable={!op.busy}
-              label={"Load · " + unit}
-              value={load}
-              onChange={setLoad}
-              keyboardType="decimal-pad"
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field editable={!op.busy}
-              label="Repetitions"
-              value={reps}
-              onChange={setReps}
-              keyboardType="number-pad"
-            />
-          </View>
-        </View>
-        <Button title="Add set" secondary onPress={add} />
-      </Card>
-      {entries.map((e) => (
-        <Card key={e.exerciseId}>
-          <Text style={s.heading}>
-            {catalog.exercises.find((x) => x.id === e.exerciseId)?.name}
-          </Text>
-          {e.sets.map((set, i) => (
-            <View key={i} style={s.row}>
-              <Body>
-                Set {i + 1}: {set.load} {set.unit} × {set.reps}
-              </Body>
-              <Pressable
-                disabled={op.busy}
-                accessibilityRole="button"
-                accessibilityLabel={"Remove set " + (i + 1)}
-                onPress={() =>
-                  setEntries((prev) =>
-                    prev
-                      .map((x) =>
-                        x.exerciseId === e.exerciseId
-                          ? { ...x, sets: x.sets.filter((_, n) => n !== i) }
-                          : x,
-                      )
-                      .filter((x) => x.sets.length),
-                  )
-                }
-              >
-                <Text style={{ color: C.red }}>Remove</Text>
-              </Pressable>
+    <V2ScreenHost>
+      <ScreenV2>
+        <View style={{ alignItems: "center", paddingVertical: space.md }}><Brand large /></View>
+        <Surface>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <LockKeyhole size={24} color={P.accent} />
+            <View style={{ flex: 1, gap: space.xs }}>
+              <Heading>Secure account access</Heading>
+              <Caption>Your password stays with your identity provider.</Caption>
             </View>
-          ))}
-        </Card>
-      ))}
-
-</View>
-      <Body>Session volume: {volumeLabel({id, title, performedOn: date, exercises: entries})}</Body>
-      {op.message && <Notice text={op.message} />}
-      <Button
-        title="Finish & save on device"
-        busy={op.busy}
-        disabled={!a.localReady || !entries.length}
-        onPress={() => op.run(async () => {
-          await a.saveLocal(payload());
-          resetSession();
-          op.setMessage("Workout saved on this device. Reopen the app and check History → On this device. No account sync or rank was awarded.");
-        })}
-      />
-      {!a.localReady && <Button title="Retry device storage" secondary onPress={() => op.run(a.refreshLocal)} />}
-      <Button title="View saved workouts" secondary onPress={() => navigation.navigate("History")} />
-      <Button
-        title="Save workout to account"
-        secondary
-        busy={op.busy}
-        disabled={!a.me || !a.available || !entries.length}
-        onPress={() => op.run(async () => {
-          await saveAccountWorkout(payload(), new Set(catalog.exercises.map(e => e.id)), getSessionRevision());
-          resetSession();
-          await a.refresh();
-          op.setMessage("Workout saved to your account. It was not copied into device history. No rank was awarded.");
-        })}
-      />
-      {!a.me && <Button title="Sign in for account sync" secondary onPress={() => navigation.navigate("SignIn")} />}
-      <Button
-        title="Submit a discipline performance"
-        secondary
-        onPress={() => navigation.navigate("Performance")}
-      />
-    </Screen>
+          </View>
+          <Action
+            label="Continue to secure sign-in"
+            busy={op.busy}
+            disabled={!a.available}
+            onPress={() => op.run(async () => { await signIn(); await a.refresh(); navigation.replace("Main"); })}
+          />
+          <Caption>Opens your system browser. This pilot uses the existing enrolled accounts; public Google/Apple signup is not configured.</Caption>
+        </Surface>
+        <Surface><Body>{a.status}</Body></Surface>
+        <Action label="Check connection again" variant="secondary" busy={a.loading} onPress={a.refresh} />
+        <Action label="Website connection status" variant="secondary" onPress={() => legal("/app/#app-connections")} />
+        <Caption>Shared API: {API_BASE}. Device-only history is not automatically uploaded or merged into an account.</Caption>
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+        <Action label="Explore the app first" accessibilityLabel="Explore the app without an account" variant="ghost" onPress={() => navigation.replace("Main")} />
+        <Surface style={{ alignItems: "center" }}>
+          <Caption>Need pilot access?</Caption>
+          <Pressable accessibilityRole="button" accessibilityLabel="Email for pilot access" onPress={() => Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com?subject=MONTE%20WO%20pilot%20access")}>
+            <Text style={{ color: P.accent, fontWeight: "700" }}>Contact VitaFlex Business Group</Text>
+          </Pressable>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
-function Library({ navigation, route }: any) {
-  const a = useApp(),
-    catalog = a.exerciseCatalog,
-    op = useOperation();
-  const [query, setQuery] = useState(""),
-    [group, setGroup] = useState(route.params?.group || "all"),
-    [source, setSource] = useState(route.params?.source || "all"),
-    [equipment, setEquipment] = useState("all"),
-    [sort, setSort] = useState<LibraryFilters["sort"]>("az"),
-    [equipmentOpen, setEquipmentOpen] = useState(false);
-  useEffect(() => {
-    if (route.params?.group) setGroup(route.params.group);
-    setSource(route.params?.source || "all");
-  }, [route.params?.group, route.params?.source]);
-  const index = useMemo(() => indexLibrary(catalog.exercises), [catalog]);
-  const rows = useMemo(
-    () => filterLibrary(index, { query, group, source, equipment, sort }),
-    [index, query, group, source, equipment, sort],
-  );
-  const packCount = catalog.exercises.filter((e) => e.pack).length,
-    guideCount = catalog.exercises.filter((e) => e.steps.length).length,
-    overlapCount = catalog.exercises.filter(
-      (e) => e.pack && e.steps.length,
-    ).length;
-  const reset = () => {
-    setQuery("");
-    setGroup("all");
-    setSource("all");
-    setEquipment("all");
-    setSort("az");
-    setEquipmentOpen(false);
-  };
-  const filtered =
-    !!query ||
-    group !== "all" ||
-    source !== "all" ||
-    equipment !== "all" ||
-    sort !== "az";
+
+// Train tab host: the live-session screen (v2) plus the post-session debrief. Kept small and separate so the
+// legacy Train screen stays available for account sync and performance submission until it is migrated.
+function LiveTrainHost({ navigation }: any) {
+  const a = useApp();
+  const [summary, setSummary] = useState<any>(null);
+  const nameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog]);
+  if (summary) {
+    return (
+      <Debrief
+        summary={summary}
+        nameOf={nameOf}
+        syncNote={
+          !a.me
+            ? "Saved on this device. Sign in to copy it to your account when you are ready — nothing is uploaded automatically."
+            : a.live.queue.pending
+              ? `Saved on this device · ${a.live.queue.pending} workout${a.live.queue.pending === 1 ? "" : "s"} waiting to sync.`
+              : "Saved on this device and synced to your account."
+        }
+        onDone={() => { setSummary(null); navigation.navigate("Home"); }}
+        onTrainAgain={() => setSummary(null)}
+      />
+    );
+  }
   return (
-    <Screen wide>
-      <View style={s.row}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Label>MOVEMENT LIBRARY / MAIN</Label>
-          <Title>Find your next lift.</Title>
-          <Text style={v.subtle}>
-            Explore the movement. Choose your next session.
-          </Text>
-        </View>
+    <V2ScreenHost>
+    <LiveTrain
+      api={a.live}
+      onSave={async (workout: any) => {
+        await a.saveLocal(workout);
+        if (a.me && a.available) {
+          try { await a.live.sync(); } catch { /* stays queued; the device copy is safe */ }
+        }
+      }}
+      onFinish={(s: any) => setSummary(s)}
+      onOpenLibrary={() => navigation.navigate("Library", { source: "pack", group: "all" })}
+    />
+    </V2ScreenHost>
+  );
+}
+// Screens declare their headline with useV2Head; this provider is what makes that declaration visible. Without it
+// the head was collected and thrown away, so every v2 screen rendered without the title it asked for.
+function V2ScreenHost({ children }: PropsWithChildren) {
+  const [head, setHead] = React.useState<Head | null>(null);
+  const value = React.useMemo(() => ({ setHead }), []);
+  return (
+    <HeadProvider value={value}>
+      <View style={{ flex: 1, backgroundColor: P.ink }}>
+        <V2Header head={head} />
+        {children}
+      </View>
+    </HeadProvider>
+  );
+}
+function HomeHost({ navigation }: any) {
+  const a = useApp();
+  const api = useMemo(
+    () => ({
+      nextAction: a.nextAction,
+      localWorkouts: a.localWorkouts,
+      me: a.me,
+      queue: a.live.queue,
+      profile: a.me ? a.me.profile?.data : a.strength.profile,
+      disciplines,
+      performances: a.strength.performances
+        .map((p) => ({ discipline: p.data.discipline, kg: Number(p.data.load) * (p.data.unit === "lb" ? 0.45359237 : 1), performedOn: p.data.performedOn }))
+        .filter((p) => Number.isFinite(p.kg)),
+      performanceDates: a.strength.performances.map((p) => p.data.performedOn),
+      libraryCount: a.trainingCatalog.exercises.length,
+    }),
+    [a.nextAction, a.localWorkouts, a.me, a.live.queue, a.strength.profile, a.strength.performances, a.trainingCatalog],
+  );
+  return <V2ScreenHost><HomeV2 api={api} navigation={navigation} /></V2ScreenHost>;
+}
+function TrendsHost({ navigation }: any) {
+  const a = useApp();
+  const nameOf = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    for (const e of a.exerciseCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog, a.exerciseCatalog]);
+  return (
+    <V2ScreenHost>
+    <View style={{ flex: 1 }}>
+      <Trends api={{ history: a.localWorkouts }} nameOf={nameOf} onTrain={() => navigation.navigate("Train")} />
+      {/* The account-inspection surface lives one tap from here: it is where a device workout can be copied to a
+          signed-in account, which the Progress tab deliberately never does on its own. */}
+      <View style={{ paddingHorizontal: 20, paddingBottom: 24, paddingTop: 4, gap: 10 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Open muscle map"
-          style={v.iconButton}
-          onPress={() => navigation.navigate("MuscleMap")}
+          accessibilityLabel="Open goals"
+          onPress={() => navigation.navigate("Goals")}
         >
-          <ScanLine size={21} color={C.cyan} />
+          <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Goals — commitments you set</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open account history"
+          onPress={() => navigation.navigate("AccountArchive")}
+        >
+          <Text style={{ color: P.textMuted, fontSize: 13, textDecorationLine: "underline" }}>Account history & copies</Text>
         </Pressable>
       </View>
-      <Card style={{ padding: 14 }}>
-        <View style={s.row}>
-          <View>
-            <Text style={v.sectionTitle}>
-              {catalog.exercises.length} exercises · {catalog.groups.length}{" "}
-              groups
-            </Text>
-            <Text style={v.subtle}>
-              {packCount} pack animations · {guideCount} written guides
-            </Text>
-          </View>
-          <BookOpen color={C.cyan} size={24} />
-        </View>
-        <Text style={v.subtle}>
-          {overlapCount} guides share a pack exercise. Duplicates are counted
-          once.
-        </Text>
-      </Card>
-      <View style={{ gap: 8 }}>
-        <Field
-          label="Search exercises or muscles"
-          value={query}
-          onChange={setQuery}
-        />
-        <Chips
-          items={[
-            { id: "all", name: "All sources" },
-            { id: "pack", name: "Pack animations" },
-            { id: "guides", name: "Written guides" },
-          ]}
-          value={source}
-          onChange={setSource}
-        />
-        <Chips
-          items={[{ id: "all", name: "All" }, ...catalog.groups]}
-          value={group}
-          onChange={setGroup}
-        />
-        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Equipment filter"
-            accessibilityState={{ expanded: equipmentOpen }}
-            onPress={() => setEquipmentOpen(!equipmentOpen)}
-            style={s.chip}
-          >
-            <Text style={s.chipText}>
-              Equipment ·{" "}
-              {equipment === "all"
-                ? "Any"
-                : equipmentGroups.find((e) => e.id === equipment)?.name}{" "}
-              {equipmentOpen ? "−" : "+"}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={"Sort " + (sort === "az" ? "Z to A" : "A to Z")}
-            onPress={() => setSort(sort === "az" ? "za" : "az")}
-            style={s.chip}
-          >
-            <Text style={s.chipText}>{sort === "az" ? "A → Z" : "Z → A"}</Text>
-          </Pressable>
-          {filtered && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Reset filters"
-              onPress={reset}
-              style={[s.chip, { borderColor: "#375d7c" }]}
-            >
-              <Text style={[s.chipText, { color: C.cyan }]}>Reset filters</Text>
-            </Pressable>
-          )}
-        </View>
-        {equipmentOpen && (
-          <Chips
-            items={equipmentGroups}
-            value={equipment}
-            onChange={setEquipment}
-          />
-        )}
-      </View>
-      <View style={s.row}>
-        <Text accessibilityLiveRegion="polite" style={v.subtle}>
-          {rows.length} matching exercises
-        </Text>
-        <Text style={v.subtle}>TAP A CARD TO EXPLORE</Text>
-      </View>
-      <ExerciseGrid
-        exercises={rows}
-        onOpen={(id) => navigation.navigate("Exercise", { id })}
-        apiBase={API_BASE}
-      />
-      {!rows.length && (
-        <Card>
-          <Text style={v.sectionTitle}>No matching movements.</Text>
-          <Body>
-            Try a shorter search or reset the muscle, source and equipment
-            filters.
-          </Body>
-          <Button title="Clear search and filters" secondary onPress={reset} />
-        </Card>
-      )}
-      <Card>
-        <Text style={v.sectionTitle}>Source pack inventory</Text>
-        <Body>
-          67 manifest rows → 57 unique exercises. The 10 repeated entries have
-          identical metadata and media. Animations are source-pack previews;
-          exercise-form and usage-rights review is not implied.
-        </Body>
-        <Text style={v.subtle}>
-          Pinned GitHub source: {workoutLibrary.source.commit.slice(0, 7)}.{" "}
-          {packPreviewOrigin
-            ? "Media served by this local preview."
-            : "Media streams from the pinned public GitHub files."}{" "}
-          R2 has not been populated.
-        </Text>
-        <Button
-          title="Refresh shared catalog"
-          secondary
-          busy={op.busy}
-          onPress={() => op.run(a.refreshCatalog)}
-        />
-        <Text style={v.subtle}>
-          {a.catalogStatus}. New pack-only IDs remain browsing-only until
-          registered with the shared workout backend.
-        </Text>
-      </Card>
-    </Screen>
+    </View>
+    </V2ScreenHost>
   );
 }
-function PublicExerciseVideo({
-  uri,
-  loop = false,
-  large = false,
-}: {
-  uri: string;
-  loop?: boolean;
-  large?: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
-  const player = useVideoPlayer(uri, (p) => {
-    p.loop = loop;
-  });
-  useEffect(() => {
-    const subscription = player.addListener("statusChange", (event) => {
-      if (event.status === "error") setFailed(true);
-    });
-    return () => subscription.remove();
-  }, [player]);
-  return failed ? (
-    <Notice text="Video could not load. The source metadata and any available written guide remain below." />
-  ) : (
-    <VideoView
-      player={player}
-      nativeControls
-      contentFit="contain"
-      style={{
-        width: "100%",
-        height: large ? 360 : 220,
-        position: "relative",
-        zIndex: 1,
-      }}
-    />
-  );
-}
-function PackAnimation({ pack }: { pack: PackRecord }) {
-  const [kind, setKind] = useState<"poster" | "demo" | "loop">("poster");
-  const m = pack.manifest;
-  return (
-    <Card style={{ padding: 12 }}>
-      <View style={s.row}>
-        <Label>SOURCE PACK ANIMATION</Label>
-        <Text style={v.subtle}>720 × 936 · {m.fps} fps</Text>
-      </View>
-      {kind === "poster" ? (
-        <Image
-          source={workoutPosters[m.id]}
-          accessibilityLabel={m.name_en + " animation poster"}
-          style={{ width: "100%", height: 320, borderRadius: 9 }}
-          resizeMode="contain"
-        />
-      ) : (
-        <PublicExerciseVideo
-          key={kind}
-          uri={packMediaUri(pack, kind, packPreviewOrigin)}
-          loop={kind === "loop"}
-          large
-        />
-      )}
-      <Chips
-        items={[
-          { id: "poster", name: "Poster" },
-          { id: "demo", name: "Demo · " + m.demo_duration_s + "s" },
-          { id: "loop", name: "Loop · " + m.loop_duration_s + "s" },
-        ]}
-        value={kind}
-        onChange={(id) => setKind(id as any)}
-      />
-      <Text style={v.subtle}>
-        Illustrated movement preview—not a form-verified coaching demonstration.
-        Source pack: {pack.packages.join(" / ")}.
-      </Text>
-    </Card>
-  );
-}
-function Exercise({ route }: any) {
-  const a = useApp(),
-    e = a.exerciseCatalog.exercises.find((e) => e.id === route.params.id);
-  const [failed, setFailed] = useState(false);
-  if (!e)
-    return (
-      <Screen>
-        <Notice text="Exercise not found." error />
-      </Screen>
-    );
-  const uri = mediaUri(e, API_BASE),
-    registered = a.trainingCatalog.exercises.some((x) => x.id === e.id);
-  return (
-    <Screen>
-      <PageHeader
-        eyebrow={e.equipment.toUpperCase()}
-        title={e.name}
-        subtitle={e.muscles.join(" · ")}
-      />
-      {e.pack ? (
-        <PackAnimation pack={e.pack} />
-      ) : uri && !failed ? (
-        <View style={v.mediaFrame}>
-          {e.media?.type === "video" ? (
-            <PublicExerciseVideo uri={uri} />
-          ) : (
-            <Image
-              source={{ uri }}
-              resizeMode="contain"
-              style={{ width: "100%", height: "100%" }}
-              onError={() => setFailed(true)}
-            />
-          )}
-        </View>
-      ) : (
-        <Card style={{ alignItems: "center", paddingVertical: 20 }}>
-          <LiftGlyph
-            id={
-              e.group === "chest"
-                ? "bench"
-                : e.group === "legs"
-                  ? "squat"
-                  : e.group === "arms"
-                    ? "curl"
-                    : "deadlift"
-            }
-            size={74}
-          />
-          <Text style={v.subtle}>
-            {failed
-              ? "Demonstration could not load."
-              : "Written guide · demonstration not linked"}
-          </Text>
-          <Text style={v.tiny}>Icon is not a form demonstration.</Text>
-        </Card>
-      )}
-      {e.pack && (
-        <Card>
-          <Label>EXERCISE METADATA</Label>
-          <Body>
-            Category: {e.pack.manifest.category} · Equipment:{" "}
-            {e.pack.manifest.equipment}
-          </Body>
-          <Body>
-            Primary muscles: {e.pack.manifest.primary_muscles.join(", ")}
-          </Body>
-          {e.pack.manifest.secondary_muscles.length > 0 && (
-            <Body>
-              Secondary muscles: {e.pack.manifest.secondary_muscles.join(", ")}
-            </Body>
-          )}
-          <Text style={v.subtle}>
-            Haitian Creole exercise name: awaiting native-speaker review. This
-            library entry never awards a Discipline Rank.
-          </Text>
-        </Card>
-      )}
-      {e.steps.length > 0 ? (
-        <>
-          <Card>
-            <Label>HOW TO APPROACH IT</Label>
-            {e.steps.map((step, i) => (
-              <View key={i} style={{ flexDirection: "row", gap: 12 }}>
-                <View
-                  style={{
-                    height: 24,
-                    width: 24,
-                    borderRadius: 7,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: "#0b2b49",
-                  }}
-                >
-                  <Text
-                    style={{ color: C.cyan, fontSize: 11, fontWeight: "700" }}
-                  >
-                    {i + 1}
-                  </Text>
-                </View>
-                <Body style={{ flex: 1 }}>{step}</Body>
-              </View>
-            ))}
-          </Card>
-          <Card>
-            <Label>KEEP IN MIND</Label>
-            <Body>{e.cue}</Body>
-          </Card>
-          <Card>
-            <Label>MAKE IT MORE MANAGEABLE</Label>
-            <Body>{e.easier}</Body>
-          </Card>
-          <Notice text={e.safety} />
-        </>
-      ) : (
-        <Notice text="This pack supplies movement metadata and animation, not written technique or safety instructions. Those instructions still need review; none have been fabricated." />
-      )}
-      {!registered && (
-        <Notice text="Browse-only exercise: its ID is not registered in the current shared workout backend. Saving it to a workout is not enabled. No database import has been run." />
-      )}
-    </Screen>
-  );
-}
-function HistoryScreen({ navigation }: any) {
+function AccountArchive({ navigation }: any) {
   const catalog = useApp().exerciseCatalog;
   const a = useApp(),
     op = useOperation(),
@@ -1691,11 +1159,43 @@ function HistoryScreen({ navigation }: any) {
             </Card>
           ))}
         </>
+      ) : !a.me && tab === "performances" ? (
+        <>
+          <Notice text={a.strengthStatus} />
+          <Body>Performances logged on this device, assessed by the shared MONTE WO engine. With draft standards no rank is awarded; records are kept so the history is transparent when a standard is approved.</Body>
+          {a.strengthReady && !a.strength.performances.length && (
+            <Notice text="No performances logged on this device yet. Use Home → Log a performance." />
+          )}
+          {a.strength.performances.map((p) => (
+            <Card key={p.id}>
+              <Label>{disciplineNameOf(p.data.discipline)} · DEVICE RECORD</Label>
+              <Text style={s.heading}>{loadLabel(p)}</Text>
+              <Body>
+                {p.data.performedOn} · {p.data.resultType === "tested" ? "Tested single" : "Estimated 1RM"} · bodyweight {p.data.bodyweight} {p.data.bodyweightUnit}
+              </Body>
+              <Body>{p.assessment.explanation}</Body>
+              <Text style={s.small}>{p.assessment.rulebookId} · {p.assessment.modelId} · status: {p.assessment.status}</Text>
+              <Button
+                title="Delete device record"
+                danger
+                secondary
+                busy={op.busy}
+                onPress={() =>
+                  confirm("Delete this device performance?", "Removes it from this device. No account record is changed.", () =>
+                    op.run(async () => {
+                      await a.removePerformanceLocal(p.id);
+                    }))
+                }
+              />
+            </Card>
+          ))}
+          <Button title="Log a performance" onPress={() => navigation.navigate("Performance")} />
+        </>
       ) : !a.me ? (
         <SignInCard navigation={navigation} />
       ) : tab === "workouts" ? (
         <>
-          <Body>Account: {a.me.actor?.id || "Signed in"} · API: {API_BASE}</Body>
+          <Body>Account: {a.me.actor?.id || "an account is connected"} · API: {API_BASE}</Body>
           <Body>These are account records, separate from device history. Use the same identity and API origin on the website. No automatic upload is performed.</Body>
           <Button title="Refresh account workouts" secondary busy={a.loading || op.busy} onPress={() => op.run(a.refresh)} />
           {!a.workouts.length && (
@@ -1836,6 +1336,358 @@ function HistoryScreen({ navigation }: any) {
     </Screen>
   );
 }
+
+function GoalsHost({ navigation }: any) {
+  const a = useApp();
+  const [goals, setGoals] = React.useState<any[]>([]);
+  const [loaded, setLoaded] = React.useState(false);
+
+  React.useEffect(() => {
+    let alive = true;
+    goalsStore.load().then((g) => { if (alive) { setGoals(g); setLoaded(true); } }).catch(() => { if (alive) setLoaded(true); });
+    return () => { alive = false; };
+  }, []);
+
+  const nameOf = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of a.trainingCatalog.exercises) map.set(e.id, e.name);
+    for (const e of a.exerciseCatalog.exercises) map.set(e.id, e.name);
+    return (id: string) => map.get(id) || id;
+  }, [a.trainingCatalog, a.exerciseCatalog]);
+
+  // Nothing is rendered until the device record is read, so a goal never flashes as missing.
+  if (!loaded) return <Screen><ActivityIndicator color={P.accent} /></Screen>;
+  return <V2ScreenHost><Goals api={{ history: a.localWorkouts, goals }} nameOf={nameOf} onSave={(next) => goalsStore.save(next)} /></V2ScreenHost>;
+}
+
+function Library({ navigation, route }: any) {
+  const a = useApp(),
+    catalog = a.exerciseCatalog,
+    op = useOperation();
+  const [query, setQuery] = useState(""),
+    [group, setGroup] = useState(route.params?.group || "all"),
+    [source, setSource] = useState(route.params?.source || "all"),
+    [equipment, setEquipment] = useState("all"),
+    [sort, setSort] = useState<LibraryFilters["sort"]>("az"),
+    [equipmentOpen, setEquipmentOpen] = useState(false);
+  useEffect(() => {
+    if (route.params?.group) setGroup(route.params.group);
+    setSource(route.params?.source || "all");
+  }, [route.params?.group, route.params?.source]);
+  const index = useMemo(() => indexLibrary(catalog.exercises), [catalog]);
+  const rows = useMemo(
+    () => filterLibrary(index, { query, group, source, equipment, sort }),
+    [index, query, group, source, equipment, sort],
+  );
+  const packCount = catalog.exercises.filter((e) => e.pack).length,
+    guideCount = catalog.exercises.filter((e) => e.steps.length).length,
+    overlapCount = catalog.exercises.filter(
+      (e) => e.pack && e.steps.length,
+    ).length;
+  const reset = () => {
+    setQuery("");
+    setGroup("all");
+    setSource("all");
+    setEquipment("all");
+    setSort("az");
+    setEquipmentOpen(false);
+  };
+  const filtered =
+    !!query ||
+    group !== "all" ||
+    source !== "all" ||
+    equipment !== "all" ||
+    sort !== "az";
+  useV2Head({ title: "Find your next lift.", eyebrow: "MOVEMENT LIBRARY", subtitle: "Explore the movement. Choose your next session." });
+  return (
+    <V2ScreenHost>
+      <ScreenV2 maxWidth={1040}>
+        <Surface style={{ gap: space.md }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Heading>{catalog.exercises.length} exercises · {catalog.groups.length} groups</Heading>
+              <Caption>{packCount} pack animations · {guideCount} written guides · {overlapCount} shared</Caption>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open muscle map"
+              onPress={() => navigation.navigate("MuscleMap")}
+              style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radius.md, borderWidth: 1, borderColor: P.hairline, backgroundColor: P.inkRaised }}
+            >
+              <ScanLine size={20} color={P.accent} />
+            </Pressable>
+          </View>
+          <Caption>Guides and animations are shown together without counting duplicates twice.</Caption>
+        </Surface>
+
+        <Surface style={{ gap: space.md }}>
+          <TextInput
+            accessibilityLabel="Search exercises or muscles"
+            placeholder="Search exercises or muscles"
+            placeholderTextColor={P.textMuted}
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+            style={{ minHeight: 46, borderWidth: 1, borderColor: P.hairlineStrong, borderRadius: radius.md, backgroundColor: P.inkRaised, paddingHorizontal: space.md, color: P.text, fontSize: 14 }}
+          />
+          <View style={{ gap: space.xs }}>
+            <Caption>CONTENT</Caption>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {[
+                { id: "all", name: "All sources" },
+                { id: "pack", name: "Pack animations" },
+                { id: "guides", name: "Written guides" },
+              ].map((item) => <Pill key={item.id} label={item.name} selected={source === item.id} onPress={() => setSource(item.id)} />)}
+            </View>
+          </View>
+          <View style={{ gap: space.xs }}>
+            <Caption>MUSCLE GROUP</Caption>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+              {[{ id: "all", name: "All" }, ...catalog.groups].map((item) => <Pill key={item.id} label={item.name} selected={group === item.id} onPress={() => setGroup(item.id)} />)}
+            </View>
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            <Pill
+              label={`Equipment · ${equipment === "all" ? "Any" : equipmentGroups.find((e) => e.id === equipment)?.name || "Any"} ${equipmentOpen ? "−" : "+"}`}
+              selected={equipment !== "all"}
+              onPress={() => setEquipmentOpen(!equipmentOpen)}
+            />
+            <Pill label={sort === "az" ? "Sort Z to A" : "Sort A to Z"} onPress={() => setSort(sort === "az" ? "za" : "az")} />
+            {filtered ? <Pill label="Reset filters" onPress={reset} /> : null}
+          </View>
+          {equipmentOpen ? (
+            <View style={{ gap: space.xs }}>
+              <Caption>EQUIPMENT</Caption>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+                {equipmentGroups.map((item) => <Pill key={item.id} label={item.name} selected={equipment === item.id} onPress={() => setEquipment(item.id)} />)}
+              </View>
+            </View>
+          ) : null}
+        </Surface>
+
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.sm }}>
+          <Text accessibilityLiveRegion="polite" style={{ color: P.textSecondary, fontSize: 13 }}>{rows.length} matching exercises</Text>
+          <Caption>TAP A CARD TO EXPLORE</Caption>
+        </View>
+        <ExerciseGrid
+          exercises={rows}
+          onOpen={(id) => navigation.navigate("Exercise", { id })}
+          apiBase={API_BASE}
+        />
+        {!rows.length ? (
+          <Surface>
+            <Heading>No matching movements.</Heading>
+            <Caption>Try a shorter search or reset the muscle, source and equipment filters.</Caption>
+            <Action label="Clear search and filters" variant="secondary" onPress={reset} />
+          </Surface>
+        ) : null}
+        <Surface>
+          <SectionHead label="SOURCE PACK INVENTORY" />
+          <Body>67 manifest rows → 57 unique exercises. The 10 repeated entries have identical metadata and media. Animations are source-pack previews; exercise-form and usage-rights review is not implied.</Body>
+          <Caption>
+            {`Pinned GitHub source: ${workoutLibrary.source.commit.slice(0, 7)}. `}
+            {packPreviewOrigin ? "Media served by this local preview." : "Media streams from the pinned public GitHub files."} R2 has not been populated.
+          </Caption>
+          <Action label="Refresh shared catalog" variant="secondary" busy={op.busy} onPress={() => op.run(a.refreshCatalog)} />
+          <Caption>{a.catalogStatus}. New pack-only IDs remain browsing-only until registered with the shared workout backend.</Caption>
+        </Surface>
+      </ScreenV2>
+    </V2ScreenHost>
+  );
+}
+function PublicExerciseVideo({
+  uri,
+  loop = false,
+  large = false,
+}: {
+  uri: string;
+  loop?: boolean;
+  large?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  const player = useVideoPlayer(uri, (p) => {
+    p.loop = loop;
+  });
+  useEffect(() => {
+    const subscription = player.addListener("statusChange", (event) => {
+      if (event.status === "error") setFailed(true);
+    });
+    return () => subscription.remove();
+  }, [player]);
+  return failed ? (
+    <Notice text="Video could not load. The source metadata and any available written guide remain below." />
+  ) : (
+    <VideoView
+      player={player}
+      nativeControls
+      contentFit="contain"
+      style={{
+        width: "100%",
+        height: large ? 360 : 220,
+        position: "relative",
+        zIndex: 1,
+      }}
+    />
+  );
+}
+function PackAnimation({ pack }: { pack: PackRecord }) {
+  const [kind, setKind] = useState<"poster" | "demo" | "loop">("poster");
+  const m = pack.manifest;
+  return (
+    <Card style={{ padding: 12 }}>
+      <View style={s.row}>
+        <Label>SOURCE PACK ANIMATION</Label>
+        <Text style={v.subtle}>720 × 936 · {m.fps} fps</Text>
+      </View>
+      {kind === "poster" ? (
+        <Image
+          source={workoutPosters[m.id]}
+          accessibilityLabel={m.name_en + " animation poster"}
+          style={{ width: "100%", height: 320, borderRadius: 9 }}
+          resizeMode="contain"
+        />
+      ) : (
+        <PublicExerciseVideo
+          key={kind}
+          uri={packMediaUri(pack, kind, packPreviewOrigin)}
+          loop={kind === "loop"}
+          large
+        />
+      )}
+      <Chips
+        items={[
+          { id: "poster", name: "Poster" },
+          { id: "demo", name: "Demo · " + m.demo_duration_s + "s" },
+          { id: "loop", name: "Loop · " + m.loop_duration_s + "s" },
+        ]}
+        value={kind}
+        onChange={(id) => setKind(id as any)}
+      />
+      <Text style={v.subtle}>
+        Illustrated movement preview—not a form-verified coaching demonstration.
+        Source pack: {pack.packages.join(" / ")}.
+      </Text>
+    </Card>
+  );
+}
+function Exercise({ route }: any) {
+  const a = useApp(),
+    e = a.exerciseCatalog.exercises.find((e) => e.id === route.params.id);
+  const [failed, setFailed] = useState(false);
+  useV2Head({ title: e?.name || "Exercise not found.", eyebrow: e?.equipment?.toUpperCase() || "MOVEMENT GUIDE", subtitle: e?.muscles?.join(" · ") || "" });
+  if (!e)
+    return (
+      <V2ScreenHost><ScreenV2><Notice text="Exercise not found." error /></ScreenV2></V2ScreenHost>
+    );
+  const uri = mediaUri(e, API_BASE),
+    registered = a.trainingCatalog.exercises.some((x) => x.id === e.id);
+  return (
+    <V2ScreenHost>
+    <ScreenV2>
+      {e.pack ? (
+        <PackAnimation pack={e.pack} />
+      ) : uri && !failed ? (
+        <View style={v.mediaFrame}>
+          {e.media?.type === "video" ? (
+            <PublicExerciseVideo uri={uri} />
+          ) : (
+            <Image
+              source={{ uri }}
+              resizeMode="contain"
+              style={{ width: "100%", height: "100%" }}
+              onError={() => setFailed(true)}
+            />
+          )}
+        </View>
+      ) : (
+        <Card style={{ alignItems: "center", paddingVertical: 20 }}>
+          <LiftGlyph
+            id={
+              e.group === "chest"
+                ? "bench"
+                : e.group === "legs"
+                  ? "squat"
+                  : e.group === "arms"
+                    ? "curl"
+                    : "deadlift"
+            }
+            size={74}
+          />
+          <Text style={v.subtle}>
+            {failed
+              ? "Demonstration could not load."
+              : "Written guide · demonstration not linked"}
+          </Text>
+          <Text style={v.tiny}>Icon is not a form demonstration.</Text>
+        </Card>
+      )}
+      {e.pack && (
+        <Card>
+          <Label>EXERCISE METADATA</Label>
+          <Body>
+            Category: {e.pack.manifest.category} · Equipment:{" "}
+            {e.pack.manifest.equipment}
+          </Body>
+          <Body>
+            Primary muscles: {e.pack.manifest.primary_muscles.join(", ")}
+          </Body>
+          {e.pack.manifest.secondary_muscles.length > 0 && (
+            <Body>
+              Secondary muscles: {e.pack.manifest.secondary_muscles.join(", ")}
+            </Body>
+          )}
+          <Text style={v.subtle}>
+            Haitian Creole exercise name: awaiting native-speaker review. This
+            library entry never awards a Discipline Rank.
+          </Text>
+        </Card>
+      )}
+      {e.steps.length > 0 ? (
+        <>
+          <Card>
+            <Label>HOW TO APPROACH IT</Label>
+            {e.steps.map((step, i) => (
+              <View key={i} style={{ flexDirection: "row", gap: 12 }}>
+                <View
+                  style={{
+                    height: 24,
+                    width: 24,
+                    borderRadius: 7,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: "#0b2b49",
+                  }}
+                >
+                  <Text
+                    style={{ color: C.cyan, fontSize: 11, fontWeight: "700" }}
+                  >
+                    {i + 1}
+                  </Text>
+                </View>
+                <Body style={{ flex: 1 }}>{step}</Body>
+              </View>
+            ))}
+          </Card>
+          <Card>
+            <Label>KEEP IN MIND</Label>
+            <Body>{e.cue}</Body>
+          </Card>
+          <Card>
+            <Label>MAKE IT MORE MANAGEABLE</Label>
+            <Body>{e.easier}</Body>
+          </Card>
+          <Notice text={e.safety} />
+        </>
+      ) : (
+        <Notice text="This pack supplies movement metadata and animation, not written technique or safety instructions. Those instructions still need review; none have been fabricated." />
+      )}
+      {!registered && (
+        <Notice text="Browse-only exercise: its ID is not registered in the current shared workout backend. Saving it to a workout is not enabled. No database import has been run." />
+      )}
+    </ScreenV2>
+    </V2ScreenHost>
+  );
+}
 function Performance({ navigation }: any) {
   const a = useApp(),
     op = useOperation(),
@@ -1847,25 +1699,43 @@ function Performance({ navigation }: any) {
     [date, setDate] = useState(today()),
     [checks, setChecks] = useState<Record<string, boolean>>({});
   const rule =
-    a.me?.disciplines?.find((c: any) => c.discipline === discipline)
-      ?.rulebook || ruleFor(discipline);
+    a.me?.disciplines?.find((c: any) => c.discipline === discipline)?.rulebook || ruleFor(discipline);
+  const profile = a.me ? a.me.profile?.data : a.strength.profile;
+  const onDevice = !a.me;
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="MONTE WO STRENGTH INDEX™"
-        title="Log a performance."
-        subtitle="A training set is not automatically a qualifying performance."
-      />
-      <Notice text="DRAFT — NOT OFFICIAL. Unapproved standards cannot award official ranks. A tested single means one actual repetition, not a multi-rep estimate." />
-      {!a.me ? (
-        <SignInCard navigation={navigation} />
-      ) : !a.me.profile ? (
-        <Button
-          title="Create your profile first"
-          onPress={() => navigation.navigate("Profile")}
-        />
+    <ScreenV2>
+      <SectionHead label="MONTE WO STRENGTH INDEX™" />
+      <Hero>Log a performance.</Hero>
+      <Caption>A training set is not automatically a qualifying performance.</Caption>
+
+      <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+        <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+        <Body>
+          Unapproved standards cannot award official ranks. A tested single means one actual repetition, not a multi-rep
+          estimate.
+        </Body>
+      </Surface>
+
+      {onDevice && (
+        <Caption>
+          {a.strengthReady
+            ? "No account connected: this performance is saved on this device and assessed by the shared MONTE WO engine. " +
+              (a.available ? "Sign in to keep it in an account." : "Account services are not enabled on this deployment.")
+            : a.strengthStatus}
+        </Caption>
+      )}
+
+      {!profile ? (
+        <Surface style={{ gap: space.sm }}>
+          <Overline>{onDevice ? "DEVICE PROFILE SNAPSHOT NEEDED" : "PROFILE NEEDED"}</Overline>
+          <Body>
+            Bodyweight, age and reference category are part of every performance record. They are stored{" "}
+            {onDevice ? "on this device only" : "in your account"} and no rank is awarded for saving them.
+          </Body>
+          <Action label="Create your profile first" onPress={() => navigation.navigate("Profile")} />
+        </Surface>
       ) : (
-        <Card>
+        <Surface style={{ gap: space.md }}>
           <DisciplinePicker
             value={discipline}
             onChange={(id) => {
@@ -1873,43 +1743,33 @@ function Performance({ navigation }: any) {
               setChecks({});
             }}
           />
-          <Chips
-            items={[
+          <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+            {[
               { id: "tested", name: "Tested single" },
               { id: "estimated", name: "Estimated 1RM" },
-            ]}
-            value={kind}
-            onChange={(k) => {
-              setKind(k);
-              setReps(k === "tested" ? "1" : "");
-            }}
-          />
-          <Field
-            label="Load lifted"
-            value={load}
-            onChange={setLoad}
-            keyboardType="decimal-pad"
-          />
-          <Chips
-            items={[
-              { id: "kg", name: "kg" },
-              { id: "lb", name: "lb" },
-            ]}
-            value={unit}
-            onChange={setUnit}
-          />
-          <Field
-            label="Repetitions · single = 1; estimate = 2–10"
-            value={reps}
-            onChange={setReps}
-            keyboardType="number-pad"
-          />
-          <Field
-            label="Performed on · YYYY-MM-DD"
-            value={date}
-            onChange={setDate}
-          />
-          <Label>MONTE STANDARD · {rule.variation}</Label>
+            ].map((k) => (
+              <Pill
+                key={k.id}
+                label={k.name}
+                selected={kind === k.id}
+                onPress={() => {
+                  setKind(k.id);
+                  setReps(k.id === "tested" ? "1" : "");
+                }}
+              />
+            ))}
+          </View>
+
+          <Field label="Load lifted" value={load} onChange={setLoad} keyboardType="decimal-pad" />
+          <View style={{ flexDirection: "row", gap: space.sm }}>
+            <Pill label="kg" selected={unit === "kg"} onPress={() => setUnit("kg")} />
+            <Pill label="lb" selected={unit === "lb"} onPress={() => setUnit("lb")} />
+          </View>
+
+          <Field label="Repetitions · single = 1; estimate = 2–10" value={reps} onChange={setReps} keyboardType="number-pad" />
+          <Field label="Performed on · YYYY-MM-DD" value={date} onChange={setDate} />
+
+          <Overline>MONTE STANDARD · {rule.variation}</Overline>
           {rule.checks.map((c: any) => (
             <Check
               key={c.id}
@@ -1918,16 +1778,39 @@ function Performance({ navigation }: any) {
               text={c.text}
             />
           ))}
-          <Body>
-            Uses your saved profile snapshot: {a.me.profile.data.bodyweight}{" "}
-            {a.me.profile.data.unit}. Updating your profile cannot fabricate a
-            new achievement.
-          </Body>
-          <Button
-            title="Submit performance"
+
+          <Caption>
+            Uses your saved profile snapshot: {profile.bodyweight} {profile.unit}. Updating your profile cannot fabricate
+            a new achievement.
+          </Caption>
+
+          <Action
+            label={onDevice ? "Save performance on this device" : "Submit performance"}
             busy={op.busy}
             onPress={() =>
               op.run(async () => {
+                if (onDevice) {
+                  let record: LocalPerformance;
+                  try {
+                    record = await a.addPerformanceLocal({
+                      discipline,
+                      load,
+                      unit: unit as "kg" | "lb",
+                      reps: Number(reps),
+                      resultType: kind as "tested" | "estimated",
+                      performedOn: date,
+                      checks,
+                    });
+                  } catch (e) {
+                    throw Error(strengthMessage(e));
+                  }
+                  op.setMessage(
+                    `Saved on this device: ${disciplineNameOf(discipline)} ${loadLabel(record)}. Assessment: ${record.assessment.explanation}`,
+                  );
+                  setLoad("");
+                  setChecks({});
+                  return;
+                }
                 const p = a.me.profile.data;
                 await post("/strength/performances", {
                   discipline,
@@ -1942,23 +1825,20 @@ function Performance({ navigation }: any) {
                   ageYears: p.ageYears,
                   variation: rule.variation,
                   equipment: rule.equipment[0],
-                  checks: Object.fromEntries(
-                    rule.checks.map((c: any) => [c.id, !!checks[c.id]]),
-                  ),
+                  checks: Object.fromEntries(rule.checks.map((c: any) => [c.id, !!checks[c.id]])),
                 });
                 await a.refresh();
-                op.setMessage(
-                  "Performance recorded. See history for its server assessment.",
-                );
+                op.setMessage("Performance recorded. See history for its server assessment.");
                 setLoad("");
                 setChecks({});
               })
             }
           />
-        </Card>
+        </Surface>
       )}
-      {op.message && <Notice text={op.message} />}
-    </Screen>
+
+      {op.message && <Caption>{op.message}</Caption>}
+    </ScreenV2>
   );
 }
 function DisciplinePicker({
@@ -2042,141 +1922,169 @@ function Discipline({ route, navigation }: any) {
     d = disciplines.find((x) => x.id === id)!,
     card = a.me?.disciplines?.find((x: any) => x.discipline === id),
     rule = card?.rulebook || ruleFor(id);
+  const approved = !!card?.modelApproved && !!card?.ruleApproved;
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="DISCIPLINE RANK"
-        title={d.name}
-        subtitle="Independent performance. Versioned standards."
-      />
-      {!card?.modelApproved || !card?.ruleApproved ? (
-        <Notice text="DRAFT — NOT OFFICIAL. No approved thresholds are available for this discipline. No official MONTE Climb Scale percentage is shown." />
+    <ScreenV2>
+      <SectionHead label="DISCIPLINE RANK" />
+      <Hero>{d.name}</Hero>
+      <Caption>Independent performance. Versioned standards.</Caption>
+
+      {!approved ? (
+        <Surface style={{ gap: space.xs, borderColor: P.hairlineStrong }}>
+          <Overline style={{ color: P.earned }}>DRAFT — NOT OFFICIAL</Overline>
+          <Body>
+            No approved thresholds are available for this discipline. No official MONTE Climb Scale percentage is shown.
+          </Body>
+        </Surface>
       ) : null}
-      <Card>
-        <Label>RELATED TRAINING ANIMATION</Label>
-        <Button
-          title="Open related exercise"
-          secondary
+
+      {!a.me && (
+        <Surface style={{ gap: space.sm }}>
+          <Overline>ON THIS DEVICE · NO ACCOUNT</Overline>
+          {(() => {
+            const mine = a.strength.performances.filter((p) => p.data.discipline === id);
+            const best = heaviest(mine, id);
+            return (
+              <>
+                <Heading>{best ? loadLabel(best) : "Nothing logged yet"}</Heading>
+                <Body>
+                  {best
+                    ? `Heaviest of ${mine.length} logged ${mine.length === 1 ? "performance" : "performances"} (${best.data.performedOn}). ${best.assessment.explanation}`
+                    : "Log a tested single or an estimated 1RM. The shared MONTE WO engine assesses it against this discipline's MONTE Standard."}
+                </Body>
+              </>
+            );
+          })()}
+          <Action label="See the nine ranks" variant="secondary" onPress={() => navigation.navigate("Ranks")} />
+        </Surface>
+      )}
+
+      <NextStep compact next={a.nextAction} onPress={() => navigation.navigate("Main", nextActionRoute(a.nextAction))} />
+
+      <DisciplineScorecard
+        discipline={d.name}
+        standardsStatus={modelFor(id)?.status === "approved" && rule.status === "approved" ? "approved" : "draft"}
+        performances={a.strength.performances
+          .filter((p) => p.data.discipline === id)
+          .sort((x, y) => (y.data.performedOn > x.data.performedOn ? 1 : -1))
+          .map((p) => ({ load: p.data.load, unit: p.data.unit, reps: p.data.reps, resultType: p.data.resultType, performedOn: p.data.performedOn }))}
+        onLog={() => navigation.navigate("Performance")}
+      />
+
+      <Surface style={{ gap: space.sm }}>
+        <Overline>RELATED TRAINING ANIMATION</Overline>
+        <Action
+          label="Open related exercise"
+          variant="secondary"
           onPress={() =>
             navigation.navigate("Exercise", {
-              id: (
-                {
-                  squat: "back-squat",
-                  bench: "bench-press",
-                  deadlift: "deadlift",
-                  curl: "barbell-curl",
-                } as Record<string, string>
-              )[id],
+              id: ({ squat: "back-squat", bench: "bench-press", deadlift: "deadlift", curl: "barbell-curl" } as Record<string, string>)[id],
             })
           }
         />
-        <Text style={v.subtle}>
+        <Caption>
           {id === "curl"
             ? "A standard barbell curl animation does not demonstrate or satisfy the Strict Biceps Curl standard."
             : "A training animation is not evidence of a qualifying performance."}
-        </Text>
-      </Card>
-      {["verified", "provisional"].map((kind) => (
-        <Card key={kind}>
-          <Label>
-            {kind === "verified"
-              ? "MONTE VERIFIED"
-              : "PROVISIONAL · SELF-REPORTED"}
-          </Label>
-          <Text style={s.title}>
-            {card?.[kind]?.rankId
-              ? rankNames[card[kind].rankId]
-              : "No rank earned"}
-          </Text>
-          <Body>
-            {card?.[kind]?.explanation ||
-              "Qualifying performance and the required approvals are necessary."}
-          </Body>
-          {card?.modelApproved &&
-            card?.ruleApproved &&
-            Number.isFinite(card?.[kind]?.progress) && (
-              <Body>
-                MONTE Climb Scale: {card[kind].progress}% · server-calculated
-              </Body>
-            )}
-        </Card>
+        </Caption>
+      </Surface>
+
+      {(a.me ? ["verified", "provisional"] : []).map((kind) => (
+        <Surface key={kind} style={{ gap: space.xs }}>
+          <Overline>{kind === "verified" ? "MONTE VERIFIED" : "PROVISIONAL · SELF-REPORTED"}</Overline>
+          <Heading style={{ fontSize: 17 }}>
+            {card?.[kind]?.rankId ? rankNames[card[kind].rankId] : "No rank earned"}
+          </Heading>
+          <Body>{card?.[kind]?.explanation || "Qualifying performance and the required approvals are necessary."}</Body>
+          {card?.modelApproved && card?.ruleApproved && Number.isFinite(card?.[kind]?.progress) && (
+            <Caption>MONTE Climb Scale: {card[kind].progress}% · server-calculated</Caption>
+          )}
+        </Surface>
       ))}
-      <Card>
-        <Label>MONTE STANDARD</Label>
+
+      <Surface style={{ gap: space.xs }}>
+        <Overline>MONTE STANDARD</Overline>
         <Body>
-          Rank order: Debitan · Bati · Solid · Fò · Avanse · Mèt · Chanpyon ·
-          Titan · Lejand. Each discipline is independent.
+          Rank order: Debitan · Bati · Solid · Fò · Avanse · Mèt · Chanpyon · Titan · Lejand. Each discipline is
+          independent.
         </Body>
-        <Text style={s.heading}>{rule.variation}</Text>
-        <Text style={s.small}>{rule.id}</Text>
+        <Heading style={{ fontSize: 16 }}>{rule.variation}</Heading>
+        <Caption>{rule.id}</Caption>
         {rule.checks.map((c: any) => (
           <Body key={c.id}>• {c.text}</Body>
         ))}
-      </Card>
-      <Notice text={rule.safety} />
-      <Button
-        title="Log a performance"
-        onPress={() => navigation.navigate("Performance")}
-      />
-    </Screen>
+      </Surface>
+
+      <Caption>{rule.safety}</Caption>
+      <Action label="Log a performance" onPress={() => navigation.navigate("Performance")} />
+    </ScreenV2>
   );
 }
 function Profile() {
   const a = useApp(),
     op = useOperation(),
-    p = a.me?.profile?.data,
+    p = a.me ? a.me.profile?.data : a.strength.profile,
     [weight, setWeight] = useState(p?.bodyweight || ""),
     [age, setAge] = useState(p?.ageYears ? String(p.ageYears) : ""),
     [unit, setUnit] = useState(p?.unit || "kg"),
     [category, setCategory] = useState(p?.sexCategory || "unclassified");
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="PROFILE SNAPSHOT"
-        title="Your reference details."
-        subtitle="Only collect what a discipline methodology needs. Existing records retain their original snapshot."
-      />
-      <Card>
-        <Field
-          label="Bodyweight"
-          value={weight}
-          onChange={setWeight}
-          keyboardType="decimal-pad"
-        />
-        <Chips
-          items={[
-            { id: "kg", name: "kg" },
-            { id: "lb", name: "lb" },
-          ]}
-          value={unit}
-          onChange={setUnit}
-        />
-        <Field
-          label="Age · supported range 18–100"
-          value={age}
-          onChange={setAge}
-          keyboardType="number-pad"
-        />
-        <Label>REFERENCE CATEGORY</Label>
-        <Chips
-          items={[
+    <ScreenV2>
+      <SectionHead label="PROFILE SNAPSHOT" />
+      <Hero>Your reference details.</Hero>
+      <Body>
+        Only what a discipline methodology needs. Existing records keep their original snapshot.
+      </Body>
+
+      <Surface style={{ gap: space.md }}>
+        <Field label="Bodyweight" value={weight} onChange={setWeight} keyboardType="decimal-pad" />
+        <View style={{ flexDirection: "row", gap: space.sm }}>
+          <Pill label="kg" selected={unit === "kg"} onPress={() => setUnit("kg")} />
+          <Pill label="lb" selected={unit === "lb"} onPress={() => setUnit("lb")} />
+        </View>
+
+        <Field label="Age · supported range 18–100" value={age} onChange={setAge} keyboardType="number-pad" />
+
+        <Overline>REFERENCE CATEGORY</Overline>
+        <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+          {[
             { id: "unclassified", name: "Unclassified" },
             { id: "female", name: "Female reference" },
             { id: "male", name: "Male reference" },
-          ]}
-          value={category}
-          onChange={setCategory}
-        />
-        <Body>
-          Software limits are not proof that a standard has been validated for
-          your category.
-        </Body>
-        <Button
-          title="Save profile revision"
-          disabled={!a.me}
+          ].map((c) => (
+            <Pill key={c.id} label={c.name} selected={category === c.id} onPress={() => setCategory(c.id)} />
+          ))}
+        </View>
+
+        <Caption>
+          Software limits are not proof that a standard has been validated for your category.
+        </Caption>
+        {!a.me && (
+          <Caption>
+            No account connected: this snapshot stays on this device (not encrypted by MONTE WO) and is attached to
+            performances you log here.
+          </Caption>
+        )}
+
+        <Action
+          label={a.me ? "Save profile revision" : "Save on this device"}
           busy={op.busy}
           onPress={() =>
             op.run(async () => {
+              if (!a.me) {
+                try {
+                  await a.saveProfileLocal({
+                    bodyweight: weight,
+                    unit: unit as "kg" | "lb",
+                    sexCategory: category as "female" | "male" | "unclassified",
+                    ageYears: Number(age),
+                  });
+                } catch (e) {
+                  throw Error(strengthMessage(e));
+                }
+                op.setMessage("Profile saved on this device. No rank was awarded by this change.");
+                return;
+              }
               await post("/strength/profiles", {
                 profile: {
                   bodyweight: weight,
@@ -2187,74 +2095,65 @@ function Profile() {
                 reason: "Athlete updated profile in MONTE WO app.",
               });
               await a.refresh();
-              op.setMessage(
-                "Profile revision saved. No rank was awarded by this change.",
-              );
+              op.setMessage("Profile revision saved. No rank was awarded by this change.");
             })
           }
         />
-        {op.message && <Notice text={op.message} />}
-      </Card>
-    </Screen>
+        {op.message && <Caption>{op.message}</Caption>}
+      </Surface>
+    </ScreenV2>
   );
 }
+
 function Account({ navigation }: any) {
   const a = useApp(),
     op = useOperation();
   return (
-    <Screen>
-      <PageHeader eyebrow="YOUR ACCOUNT" title="Private by default." />
+    <ScreenV2>
+      <SectionHead label="YOUR ACCOUNT" />
+      <Hero>Private by default.</Hero>
+
       {!a.me ? (
-        <SignInCard navigation={navigation} />
+        <>
+          <Surface style={{ gap: space.sm }}>
+            <Overline>WORKS ON THIS DEVICE · NO ACCOUNT NEEDED</Overline>
+            <Body>
+              Workouts, performances, the exercise library, the muscle map and the nine-rank MONTE Climb Scale all work
+              here without signing in. Records stay on this device.
+            </Body>
+            <Body>
+              {a.strength.profile
+                ? `Device profile: ${a.strength.profile.bodyweight} ${a.strength.profile.unit} · ${a.strength.profile.ageYears} y · ${a.strength.profile.sexCategory}`
+                : "No device profile yet (needed to log a performance)."}
+            </Body>
+            <Action label={a.strength.profile ? "Edit device profile" : "Create device profile"} onPress={() => navigation.navigate("Profile")} />
+            <Action label="The nine ranks" variant="secondary" onPress={() => navigation.navigate("Ranks")} />
+          </Surface>
+          <SignInCard navigation={navigation} />
+        </>
       ) : (
-        <Card>
-          <Label>CONNECTED ACCOUNT</Label>
+        <Surface style={{ gap: space.sm }}>
+          <Overline>CONNECTED ACCOUNT</Overline>
           <Body>Role: {a.me.actor.role}</Body>
-          <Button
-            title="Edit profile"
-            onPress={() => navigation.navigate("Profile")}
-          />
+          <Action label="Edit profile" onPress={() => navigation.navigate("Profile")} />
           {["reviewer", "admin"].includes(a.me.actor.role) && (
-            <Button
-              title="Verification queue"
-              secondary
-              onPress={() => navigation.navigate("Reviews")}
-            />
+            <Action label="Verification queue" variant="secondary" onPress={() => navigation.navigate("Reviews")} />
           )}
-          <Button
-            title="Refresh private data"
-            secondary
-            busy={a.loading}
-            onPress={a.refresh}
-          />
-          <Button
-            title="Sign out"
-            secondary
-            busy={op.busy}
-            onPress={() => op.run(a.logout)}
-          />
-        </Card>
+          <Action label="Refresh private data" variant="secondary" busy={a.loading} onPress={a.refresh} />
+          <Action label="Sign out" variant="secondary" busy={op.busy} onPress={() => op.run(a.logout)} />
+        </Surface>
       )}
-      <Card>
-        <Label>YOUR DATA, YOUR CHOICE</Label>
+
+      <Surface style={{ gap: space.sm }}>
+        <Overline>YOUR DATA, YOUR CHOICE</Overline>
         <Body>
-          Private training records and evidence are not public leaderboard
-          entries. No social publishing is enabled.
+          Private training records and evidence are not public leaderboard entries. No social publishing is enabled.
         </Body>
-        <Button
-          title="Privacy policy"
-          secondary
-          onPress={() => legal("/privacy/")}
-        />
-        <Button
-          title="Terms of use"
-          secondary
-          onPress={() => legal("/terms/")}
-        />
-        <Button
-          title="Request account deletion"
-          danger
-          secondary
+        <Action label="Privacy policy" variant="secondary" onPress={() => legal("/privacy/")} />
+        <Action label="Terms of use" variant="secondary" onPress={() => legal("/terms/")} />
+        <Action
+          label="Request account deletion"
+          variant="secondary"
           disabled={!a.me}
           busy={op.busy}
           onPress={() =>
@@ -2263,87 +2162,56 @@ function Account({ navigation }: any) {
               "This submits a tracked request for operator processing. It does not claim immediate erasure of records or backups.",
               () =>
                 op.run(async () => {
-                  const r = await post("/account/deletion-request", {
-                    confirm: "DELETE MY ACCOUNT",
-                  });
+                  const r = await post("/account/deletion-request", { confirm: "DELETE MY ACCOUNT" });
                   op.setMessage(r.message + " Reference: " + r.id);
                 }),
             )
           }
         />
-        {op.message && <Notice text={op.message} />}
-      </Card>
-      <Card>
-        <Label>VITAFLEX BUSINESS GROUP</Label>
-        <Body>MONTE WO 0.1.0 · pre-release</Body>
-        <Body>{a.status}</Body>
-        <Button
-          title="Contact support"
-          secondary
-          onPress={() =>
-            Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com")
-          }
-        />
-      </Card>
-    </Screen>
+        {op.message && <Caption>{op.message}</Caption>}
+      </Surface>
+
+      <Surface style={{ gap: space.xs }}>
+        <Overline>VITAFLEX BUSINESS GROUP</Overline>
+        <Caption>MONTE WO {Constants.expoConfig?.version || "1.0.0"} · pre-release test build</Caption>
+        <Caption>{a.status}</Caption>
+        <Action label="Contact support" variant="secondary" onPress={() => Linking.openURL("mailto:Montewo@vitaflexbusinessgroup.com")} />
+      </Surface>
+    </ScreenV2>
   );
 }
 function Reviews({ navigation }: any) {
-  const a = useApp(),
-    op = useOperation(),
-    [rows, setRows] = useState<any[]>([]);
-  async function load() {
-    setRows(await request("/strength/admin/queue"));
-  }
-  useEffect(() => {
-    if (a.me && ["reviewer", "admin"].includes(a.me.actor.role)) op.run(load);
-  }, []);
+  const a = useApp(), op = useOperation(), [rows, setRows] = useState<any[]>([]);
+  async function load() { setRows(await request("/strength/admin/queue")); }
+  useEffect(() => { if (a.me && ["reviewer", "admin"].includes(a.me.actor.role)) op.run(load); }, []);
+  useV2Head({ title: "Verification queue.", eyebrow: "AUTHORIZED REVIEWERS ONLY", subtitle: "Review evidence against its exact rulebook. No self-approval." });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="AUTHORIZED REVIEWERS ONLY"
-        title="Verification queue."
-        subtitle="Review evidence against its exact rulebook. No self-approval."
-      />
-      {!a.me || !["reviewer", "admin"].includes(a.me.actor.role) ? (
-        <Notice text="Reviewer authorization is required." error />
-      ) : (
-        <>
-          <Button
-            title="Refresh queue"
-            secondary
-            busy={op.busy}
-            onPress={() => op.run(load)}
-          />
-          {rows.map((r) => (
-            <Pressable
-              key={r.id}
-              style={s.card}
-              accessibilityRole="button"
-              accessibilityLabel={"Open evidence review " + String(r.id).slice(0, 8)}
-              onPress={() => navigation.navigate("Review", { record: r })}
-            >
-              <Label>
-                {r.state.toUpperCase()} · REVISION {r.revision}
-              </Label>
-              <Text style={s.heading}>
-                {disciplines.find((d) => d.id === r.discipline)?.name}
-              </Text>
-              <Body>
-                {JSON.parse(r.performance).load}{" "}
-                {JSON.parse(r.performance).unit} ·{" "}
-                {JSON.parse(r.performance).performedOn}
-              </Body>
-              <Text style={s.link}>Review evidence →</Text>
-            </Pressable>
-          ))}
-          {!rows.length && !op.busy && <Body>No decisions loaded.</Body>}
-        </>
-      )}
-      {op.message && <Notice text={op.message} error />}
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        {!a.me || !["reviewer", "admin"].includes(a.me.actor.role) ? (
+          <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>Reviewer authorization is required.</Body></Surface>
+        ) : (
+          <>
+            <Action label="Refresh queue" variant="secondary" busy={op.busy} onPress={() => op.run(load)} />
+            {rows.map((r) => (
+              <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={`Open evidence review ${String(r.id).slice(0, 8)}`} onPress={() => navigation.navigate("Review", { record: r })}>
+                <Surface>
+                  <Overline>{r.state.toUpperCase()} · REVISION {r.revision}</Overline>
+                  <Heading>{disciplines.find((d) => d.id === r.discipline)?.name}</Heading>
+                  <Body>{JSON.parse(r.performance).load} {JSON.parse(r.performance).unit} · {JSON.parse(r.performance).performedOn}</Body>
+                  <Caption style={{ color: P.accent }}>Review evidence →</Caption>
+                </Surface>
+              </Pressable>
+            ))}
+            {!rows.length && !op.busy ? <Caption>No decisions loaded.</Caption> : null}
+          </>
+        )}
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 function EvidenceVideo({ id }: { id: string }) {
   const player = useVideoPlayer(
     {
@@ -2363,87 +2231,35 @@ function EvidenceVideo({ id }: { id: string }) {
   );
 }
 function Review({ route, navigation }: any) {
-  const a = useApp(),
-    op = useOperation(),
-    r = route.params.record,
-    rule = JSON.parse(r.rulebook),
-    [checks, setChecks] = useState<Record<string, boolean>>({}),
-    [reason, setReason] = useState("");
+  const a = useApp(), op = useOperation(), r = route.params.record, rule = JSON.parse(r.rulebook),
+    [checks, setChecks] = useState<Record<string, boolean>>({}), [reason, setReason] = useState("");
   const self = a.me?.actor.id === r.athlete_id;
-  const items = [
-    ...rule.checks,
-    ...["identity", "date", "load", "bodyweight", "continuousVideo"].map(
-      (id) => ({ id, text: "Confirm " + id }),
-    ),
-  ];
+  const items = [...rule.checks, ...["identity", "date", "load", "bodyweight", "continuousVideo"].map((id) => ({ id, text: "Confirm " + id }))];
+  useV2Head({ title: "Review, not a shortcut.", eyebrow: "PRIVATE EVIDENCE", subtitle: r.rulebook_id });
   return (
-    <Screen>
-      <PageHeader
-        eyebrow="PRIVATE EVIDENCE"
-        title="Review, not a shortcut."
-        subtitle={r.rulebook_id}
-      />
-      <EvidenceVideo id={r.evidence_id} />
-      {self && <Notice text="You cannot review your own submission." error />}
-      <Card>
-        {items.map((c: any) => (
-          <Check
-            key={c.id}
-            checked={!!checks[c.id]}
-            text={c.text}
-            onChange={() => setChecks((v) => ({ ...v, [c.id]: !v[c.id] }))}
-          />
-        ))}
-        <Field
-          label="Decision reason · required"
-          value={reason}
-          onChange={setReason}
-          multiline
-        />
-        {["approved", "flagged", "rejected"].map((state) => (
-          <Button
-            key={state}
-            title={
-              state === "approved"
-                ? "Approve against published standard"
-                : state === "flagged"
-                  ? "Flag for follow-up"
-                  : "Reject evidence"
-            }
-            secondary={state !== "approved"}
-            disabled={
-              self ||
-              !reason.trim() ||
-              (state === "approved" && !items.every((c: any) => checks[c.id]))
-            }
-            busy={op.busy}
-            onPress={() =>
-              op.run(async () => {
-                await post("/strength/reviews", {
-                  performanceId: r.performance_id,
-                  evidenceId: r.evidence_id,
-                  expectedRevision: r.revision,
-                  state,
-                  checks: Object.fromEntries(
-                    items.map((c: any) => [c.id, !!checks[c.id]]),
-                  ),
-                  reason,
-                });
-                await a.refresh();
-                navigation.goBack();
-              })
-            }
-          />
-        ))}
-      </Card>
-      <Body>
-        The server checks authorization, self-approval, published standards and
-        stale revisions before accepting a decision.
-      </Body>
-      {op.message && <Notice text={op.message} error />}
-    </Screen>
+    <V2ScreenHost>
+      <ScreenV2>
+        <EvidenceVideo id={r.evidence_id} />
+        {self ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>You cannot review your own submission.</Body></Surface> : null}
+        <Surface>
+          <SectionHead label="REVIEW CHECKLIST" />
+          {items.map((c: any) => <Check key={c.id} checked={!!checks[c.id]} text={c.text} onChange={() => setChecks((v) => ({ ...v, [c.id]: !v[c.id] }))} />)}
+          <Field label="Decision reason · required" value={reason} onChange={setReason} multiline />
+          {(["approved", "flagged", "rejected"] as const).map((state) => {
+            const label = state === "approved" ? "Approve against published standard" : state === "flagged" ? "Flag for follow-up" : "Reject evidence";
+            return <Action key={state} label={label} variant={state === "approved" ? "primary" : "secondary"} disabled={self || !reason.trim() || (state === "approved" && !items.every((c: any) => checks[c.id]))} busy={op.busy} onPress={() => op.run(async () => {
+              await post("/strength/reviews", { performanceId: r.performance_id, evidenceId: r.evidence_id, expectedRevision: r.revision, state, checks: Object.fromEntries(items.map((c: any) => [c.id, !!checks[c.id]])), reason });
+              await a.refresh(); navigation.goBack();
+            })} />;
+          })}
+        </Surface>
+        <Caption>The server checks authorization, self-approval, published standards and stale revisions before accepting a decision.</Caption>
+        {op.message ? <Surface style={{ borderColor: P.danger }}><Body style={{ color: P.danger }}>{op.message}</Body></Surface> : null}
+      </ScreenV2>
+    </V2ScreenHost>
   );
 }
+
 const Tab = createBottomTabNavigator(),
   Stack = createNativeStackNavigator();
 function Tabs() {
@@ -2456,17 +2272,19 @@ function Tabs() {
       <Tab.Navigator
         screenOptions={({ route }) => ({
           headerShown: false,
+          sceneStyle: { backgroundColor: P.ink },
           tabBarStyle: {
-            backgroundColor: "#030b15",
-            borderTopColor: "#194d7b",
+            backgroundColor: "#060B13",
+            borderTopColor: P.hairline,
             borderTopWidth: 1,
-            height: 70 + insets.bottom,
-            paddingBottom: 12 + insets.bottom,
-            paddingTop: 8,
+            height: 64 + insets.bottom,
+            paddingBottom: 10 + insets.bottom,
+            paddingTop: 9,
           },
-          tabBarLabelStyle: { fontSize: 10, fontWeight: "600" },
-          tabBarActiveTintColor: C.cyan,
-          tabBarInactiveTintColor: C.muted,
+          tabBarLabelStyle: { fontSize: 10, fontWeight: "700", letterSpacing: 0.3 },
+          tabBarItemStyle: { paddingVertical: 2 },
+          tabBarActiveTintColor: P.accent,
+          tabBarInactiveTintColor: P.textFaint,
           tabBarIcon: ({ color, size }) => {
             const Icon = (
               {
@@ -2481,14 +2299,14 @@ function Tabs() {
           },
         })}
       >
-        <Tab.Screen name="Home" component={Home} />
-        <Tab.Screen name="Train" component={Train} />
+        <Tab.Screen name="Home" component={HomeHost} />
+        <Tab.Screen name="Train" component={LiveTrainHost} />
         <Tab.Screen
           name="Library"
           component={Library}
           options={{ title: "Explore" }}
         />
-        <Tab.Screen name="History" component={HistoryScreen} />
+        <Tab.Screen name="History" component={TrendsHost} options={{ title: "Progress" }} />
         <Tab.Screen
           name="Account"
           component={Account}
@@ -2529,6 +2347,24 @@ class Boundary extends React.Component<PropsWithChildren, { failed: boolean }> {
   }
 }
 export default function App() {
+  // Restore "this device has entered" before the navigator mounts. `null` means we are still reading it, which is a
+  // different state from "no" — mounting Welcome first and then jumping would flash the splash at a returning athlete.
+  const [entered, setEntered] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    let alive = true;
+    hasEntered().then((v) => { if (alive) setEntered(v); }).catch(() => setEntered(false));
+    return () => { alive = false; };
+  }, []);
+  if (entered === null) {
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="light" />
+        <View style={{ flex: 1, backgroundColor: "#00040a", alignItems: "center", justifyContent: "center" }}>
+          <ActivityIndicator color={P.accent} />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
@@ -2567,11 +2403,16 @@ export default function App() {
                 }}
               >
                 <Stack.Navigator
-                  initialRouteName="Welcome"
+                  initialRouteName={entered ? "Main" : "Welcome"}
                   screenOptions={{
-                    headerStyle: { backgroundColor: C.bg },
-                    headerTintColor: C.text,
-                    contentStyle: { backgroundColor: C.bg },
+                    animation: Platform.OS === "web" ? "default" : "slide_from_right",
+                    animationDuration: 220,
+                    gestureEnabled: true,
+                    headerStyle: { backgroundColor: P.ink },
+                    headerTintColor: P.text,
+                    headerTitleStyle: { fontWeight: "700", fontSize: 16 },
+                    headerShadowVisible: false,
+                    contentStyle: { backgroundColor: P.ink },
                   }}
                 >
                   <Stack.Screen
@@ -2619,6 +2460,11 @@ export default function App() {
                     options={{ title: "Discipline Rank" }}
                   />
                   <Stack.Screen
+                    name="Ranks"
+                    component={Ranks}
+                    options={{ title: "MONTE Climb Scale" }}
+                  />
+                  <Stack.Screen
                     name="Performance"
                     component={Performance}
                     options={{ title: "Log performance" }}
@@ -2627,6 +2473,16 @@ export default function App() {
                     name="Profile"
                     component={Profile}
                     options={{ title: "Athlete profile" }}
+                  />
+                  <Stack.Screen
+                    name="Goals"
+                    component={GoalsHost}
+                    options={{ title: "Goals" }}
+                  />
+                  <Stack.Screen
+                    name="AccountArchive"
+                    component={AccountArchive}
+                    options={{ title: "Account history" }}
                   />
                   <Stack.Screen
                     name="Reviews"

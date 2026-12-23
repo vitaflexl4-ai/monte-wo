@@ -42,5 +42,5 @@ test('native unavailable-service paths clear stale account views but leave devic
  const src=readFileSync('apps/mobile/App.tsx','utf8');assert.match(src,/if \(!config.available \|\| !config.workoutSync\) \{\s*setMe\(null\); setWorkouts\(\[\]\); setNext\(null\)/);assert.match(src,/legal\("\/app\/#app-connections"\)/);
 });
 test('preview launch supports app route and keeps home available in website mode',()=>{
- const src=readFileSync('scripts/preview_mobile_app.mjs','utf8');assert.match(src,/\["\/app\/", "\/exercises\/", "\/mobile\/"\]/);assert.match(src,/process.env.PREVIEW_ENTRY !== "\/"/);
+ const src=readFileSync('scripts/preview_mobile_app.mjs','utf8');assert.match(src,/\["\/app\/", "\/app\/web\/", "\/exercises\/", "\/mobile\/"\]/);assert.match(src,/process.env.PREVIEW_ENTRY !== "\/"/);
 });
