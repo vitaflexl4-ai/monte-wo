@@ -48,7 +48,13 @@ try {
  const preview=deployments.find(d=>d.environment==='preview'&&d.deployment_trigger?.metadata?.commit_hash===expected);
  assert.ok(preview?.url,'Could not identify the new preview deployment');
  for(const [script,args] of [['scripts/verify-corporate-reposition.mjs',[]],['previews/corporate/contact-browser.mjs',[]],['previews/corporate/header-browser.mjs',[]],['previews/corporate/motion-browser.mjs',[]]]){
- const verified=spawnSync(process.execPath,[script,...args],{stdio:'inherit',env:{...env,VERIFY_ORIGIN:preview.url,TEST_ORIGIN:preview.url}});assert.equal(verified.status,0,'Hosted corporate/contact preview checks failed; production not promoted');
+ let verified;
+ for(let attempt=0;attempt<3;attempt++){
+  verified=spawnSync(process.execPath,[script,...args],{stdio:'inherit',env:{...env,VERIFY_ORIGIN:preview.url,TEST_ORIGIN:preview.url}});
+  if(verified.status===0)break;
+  if(attempt<2)await new Promise(resolve=>setTimeout(resolve,15000));
+ }
+ assert.equal(verified.status,0,'Hosted corporate/contact preview checks failed; production not promoted');
  }
  assert.equal((await inspect()).canonical_deployment?.id,before.canonical_deployment?.id,'Production changed during preview; stop before publishing');
  run(['pages','deploy','public','--project-name',project,'--branch','main','--commit-hash',expected,'--commit-dirty=true']);

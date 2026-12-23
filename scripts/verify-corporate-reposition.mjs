@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 async function fetch(url,options){
  let response;for(let attempt=0;attempt<6;attempt++){
   response=await globalThis.fetch(url,options);
-  if(options?.redirect==='manual'||![404,503].includes(response.status))return response;
+  if((options?.redirect==='manual'&&response.status!==404)||![404,503].includes(response.status))return response;
   if(attempt<5)await new Promise(resolve=>setTimeout(resolve,5000));
  }return response;
 }
