@@ -1,0 +1,64 @@
+{
+  "base": "http://localhost:8080",
+  "rows": [
+    {
+      "path": "/",
+      "types": [
+        "Organization",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "graphReferences": "resolved",
+      "canonical": "https://vitaflexbusinessgroup.com/"
+    },
+    {
+      "path": "/sony/",
+      "types": [
+        "Person",
+        "ProfilePage",
+        "WebPage",
+        "Organization",
+        "WebSite",
+        "BreadcrumbList"
+      ],
+      "graphReferences": "resolved",
+      "canonical": "https://vitaflexbusinessgroup.com/sony/"
+    },
+    {
+      "path": "/sony/open-notebook/",
+      "types": [
+        "Person",
+        "CreativeWorkSeries",
+        "CollectionPage",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "graphReferences": "resolved",
+      "canonical": "https://vitaflexbusinessgroup.com/sony/open-notebook/"
+    },
+    {
+      "path": "/ventures/monte-wo/",
+      "noindex": true
+    },
+    {
+      "path": "/ventures/vitaflex-training/",
+      "noindex": true
+    },
+    {
+      "path": "/ventures/vitaflex-intelligence-corp/",
+      "noindex": true
+    },
+    {
+      "path": "/ventures/bible-verse-memory-app/",
+      "noindex": true
+    }
+  ],
+  "sitemap": {
+    "urls": 53,
+    "placeholdersExcluded": 4,
+    "notebookIncluded": true
+  },
+  "robots": "public discovery and private exclusions retained",
+  "validation": "JSON syntax, graph types/references, canonical and indexability policy. Not external Schema.org or Google Rich Results validation."
+}

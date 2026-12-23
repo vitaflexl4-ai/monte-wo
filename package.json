@@ -52,7 +52,9 @@
     "test:native": "node --test tests/native.test.js",
     "preview:native": "node scripts/native_preview.mjs",
     "test:native-browser": "node tests/native-browser.mjs",
-    "test:journey": "node tests/product-journey-browser.mjs"
+    "test:journey": "node tests/product-journey-browser.mjs",
+    "test:founder": "node --test tests/founder.test.js",
+    "test:founder-browser": "node tests/founder-browser.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3",

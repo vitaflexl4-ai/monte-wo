@@ -1,0 +1,1 @@
+PASS private editor UI stubs: desktop/mobile, six categories, draft creation UI, authenticated status, dashboard response rendering and no overflow or JavaScript errors. Not a real owner login test.

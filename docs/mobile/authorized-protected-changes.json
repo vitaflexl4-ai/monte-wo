@@ -6,8 +6,8 @@
   },
   "functions/api/[[route]].js": {
     "before": "6f8328107d8cd9a9a96204b6d6d8f45f4f29099b1145ee5b997f0ce280142186",
-    "after": "927cedc32724dce9c45a9ee8edc03ea4a9bd2f603887b062f6223c6f03d78d72",
-    "reason": "Add gated /api/mobile/ and /api/intelligence/ dispatch (main), gated /api/agent/ dispatch (404 unless AGENT_API_ENABLED), native CORS preflight/withCors, nutrition food/estimate dispatch, and GET/HEAD /api/supabase/config returning only validated public URL/publishable-key config. No service-role key; existing waitlist and media routes unchanged."
+    "after": "392f7cc9d272f01d7bb4620bd8fc6663afd3c1413fe8657629ae22a5b856d26d",
+    "reason": "Add gated /api/mobile/ and /api/intelligence/ dispatch (main), gated /api/agent/ dispatch (404 unless AGENT_API_ENABLED), native CORS preflight/withCors, nutrition food/estimate dispatch, and GET/HEAD /api/supabase/config returning only validated public URL/publishable-key config. No service-role key; existing waitlist and media routes unchanged. Merge PR24: preserve current native, agent, nutrition and Supabase handlers while retaining separately gated Notebook events/admin handlers."
   },
   "wrangler.toml": {
     "before": "cd8435e7291ebdd2c533d6f04abd2d55b5c3d9dca64c684d9ebda814f1f0fd05",

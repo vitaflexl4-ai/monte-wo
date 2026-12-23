@@ -1,3 +1,5 @@
+import {collect} from '../../server/notebook/analytics.js';
+import {handleNotebook} from '../../server/notebook/api.js';
 import {handleMobile} from '../../server/mobile/api.js';
 import {handleStrength} from '../../server/strength/api.js';
 import {handleWaitlist} from '../../server/waitlist.js';
@@ -18,6 +20,8 @@ export async function onRequest(context) {
 }
 async function route({request,env}) {
  const url=new URL(request.url);
+ if(url.pathname==='/api/notebook/events')return collect(request,env);
+ if(url.pathname==='/api/notebook'||url.pathname.startsWith('/api/notebook/'))return handleNotebook({request,env});
  if(url.pathname.startsWith('/api/mobile/'))return handleMobile({request,env});
  if(url.pathname==='/api/strength'||url.pathname.startsWith('/api/strength/'))return handleStrength({request,env});
  if(url.pathname.startsWith('/api/waitlist'))return handleWaitlist({request,env});

@@ -1,0 +1,10 @@
+{
+  "changedExistingPublicFiles": [
+    "public/sony/notebook.css",
+    "public/sony/open-notebook/index.html"
+  ],
+  "newPublicAsset": "/sony/notebook-archive.js",
+  "biographyPortraitBookSitemapHosting": "unchanged",
+  "articles": [],
+  "productionDeployed": false
+}

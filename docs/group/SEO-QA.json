@@ -1,0 +1,108 @@
+{
+  "browser": "153.0.8010.0",
+  "accessibility": [
+    {
+      "route": "/",
+      "width": 320,
+      "violations": 0,
+      "incomplete": 1,
+      "passes": 17
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "violations": 0,
+      "incomplete": 1,
+      "passes": 17
+    },
+    {
+      "route": "/",
+      "width": 768,
+      "violations": 0,
+      "incomplete": 1,
+      "passes": 17
+    },
+    {
+      "route": "/",
+      "width": 1440,
+      "violations": 0,
+      "incomplete": 1,
+      "passes": 17
+    },
+    {
+      "route": "/sony/",
+      "width": 320,
+      "violations": 0,
+      "incomplete": 0,
+      "passes": 17
+    },
+    {
+      "route": "/sony/",
+      "width": 390,
+      "violations": 0,
+      "incomplete": 0,
+      "passes": 17
+    },
+    {
+      "route": "/sony/",
+      "width": 768,
+      "violations": 0,
+      "incomplete": 0,
+      "passes": 17
+    },
+    {
+      "route": "/sony/",
+      "width": 1440,
+      "violations": 0,
+      "incomplete": 0,
+      "passes": 17
+    }
+  ],
+  "performance": [
+    {
+      "route": "/",
+      "lcp": 3488,
+      "cls": 0.0004242423870196087,
+      "domContentLoadedMs": 202.80000000004657,
+      "encodedResourceBytes": 623062,
+      "requests": 4
+    },
+    {
+      "route": "/sony/",
+      "lcp": 576,
+      "cls": 0.0010135013892896409,
+      "domContentLoadedMs": 221,
+      "encodedResourceBytes": 154248,
+      "requests": 3
+    }
+  ],
+  "validation": {
+    "html": "html-validate passed: homepage, Sony profile, four venture pages",
+    "jsonLd": "JSON parsed; Person/ProfilePage types, identity, linked mainEntity and supported affiliation validated locally; hosted validators not used",
+    "sitemapUrls": 55,
+    "targetedTests": {
+      "passed": 20,
+      "failed": 0
+    },
+    "fullSuite": {
+      "total": 232,
+      "passed": 230,
+      "failed": 2,
+      "failures": "Existing wrangler.toml protected-file checksum expectations in lab.test.js and website.test.js"
+    }
+  },
+  "deployment": {
+    "revision": "f1b6654381e25d381f9f78491d3e69d12b16ec6b",
+    "project": "vitaflex",
+    "productionBranch": "main",
+    "preview": "https://13ed5817.vitaflex.pages.dev",
+    "production": "https://b57f3ec4.vitaflex.pages.dev",
+    "domain": "https://vitaflexbusinessgroup.com",
+    "workflow": "https://github.com/vitaflexl4-ai/monte-wo/actions/runs/42249754662",
+    "previewAndProductionAliasVerification": "Passed: eight routes, canonical, profile metadata markers, robots, sitemap and protected API",
+    "configurationPreserved": true,
+    "customDomainGithubRunner": "HTTP 403 Cloudflare challenge; workflow final gate remains red",
+    "independentLiveRetrieval": "Profile, robots and sitemap retrieved successfully using revision query parameter",
+    "googleIndexingVerified": false
+  }
+}

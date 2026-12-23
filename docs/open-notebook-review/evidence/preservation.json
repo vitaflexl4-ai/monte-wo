@@ -1,0 +1,10 @@
+{
+  "comparedTo": "c3de8af313581d9879bec8a5e5209fcb3caa1db2",
+  "changedExistingPublicFiles": [
+    "public/sony/index.html"
+  ],
+  "threeDailyWins": "all existing HTML, CSS, JS preserved byte-for-byte",
+  "otherExistingPublicFiles": "all byte-for-byte identical",
+  "articles": [],
+  "deployed": false
+}

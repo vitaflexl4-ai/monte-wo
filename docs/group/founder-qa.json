@@ -1,0 +1,134 @@
+{
+  "scope": "Definitive biography published with owner authorization",
+  "route": "/sony/",
+  "presentationName": "Sony",
+  "presentationTitle": "The Person Behind the Vision",
+  "source": "content/group/founder.json",
+  "content": {
+    "narrativeParagraphs": 10,
+    "verbatimClosing": true,
+    "postscript": "The journey continues.",
+    "previousNarrativeAndClosingRemoved": true,
+    "singleProfile": true
+  },
+  "preservation": {
+    "homepageMainByteForByteUnchanged": true,
+    "ventureRegistryUnchanged": true,
+    "ventures": 4
+  },
+  "tests": {
+    "profileStatic": {
+      "passed": 7,
+      "failed": 0,
+      "referencesChecked": 131
+    },
+    "fullSuite": {
+      "total": 225,
+      "passed": 223,
+      "failed": 2,
+      "knownFailures": [
+        "Lab protected-source checksum expectation for wrangler.toml",
+        "Website protected-source checksum expectation for wrangler.toml"
+      ]
+    },
+    "groupBrowser": {
+      "passed": true,
+      "routes": 7,
+      "widths": [
+        320,
+        390,
+        600,
+        768,
+        820,
+        1024,
+        1440
+      ]
+    },
+    "profileBrowser": {
+      "passed": true,
+      "viewports": [
+        [
+          320,
+          740
+        ],
+        [
+          390,
+          844
+        ],
+        [
+          600,
+          900
+        ],
+        [
+          768,
+          1024
+        ],
+        [
+          844,
+          390
+        ],
+        [
+          1024,
+          900
+        ],
+        [
+          1440,
+          1000
+        ],
+        [
+          1920,
+          1080
+        ]
+      ],
+      "keyboard": true,
+      "noJavaScript": true,
+      "reducedMotion": true,
+      "chapterNavigation": true,
+      "readingWidthCappedAt680px": true,
+      "unexpectedPageErrors": 0,
+      "failedHttpAssets": 0
+    },
+    "accessibility": {
+      "browser": "153.0.8010.0",
+      "route": "/sony/",
+      "results": [
+        {
+          "width": 1440,
+          "violations": [],
+          "incomplete": [],
+          "passes": 18
+        },
+        {
+          "width": 768,
+          "violations": [],
+          "incomplete": [],
+          "passes": 18
+        },
+        {
+          "width": 390,
+          "violations": [],
+          "incomplete": [],
+          "passes": 18
+        },
+        {
+          "width": 320,
+          "violations": [],
+          "incomplete": [],
+          "passes": 18
+        }
+      ]
+    },
+    "notPerformed": [
+      "Physical-device Safari/Firefox testing",
+      "VoiceOver/NVDA testing"
+    ]
+  },
+  "deployment": {
+    "revision": "b400e324a0aa2db4fd644409e4a7ca7c8cf2343a",
+    "project": "vitaflex",
+    "workflow": "https://github.com/vitaflexl4-ai/monte-wo/actions/runs/41958705764",
+    "liveProfileRetrievedAndContentConfirmed": true,
+    "liveVenturePagesRetrieved": 4,
+    "githubRunnerCustomDomainCheck": "Cloudflare challenge HTTP 403; independent webpage retrieval succeeded"
+  }
+}

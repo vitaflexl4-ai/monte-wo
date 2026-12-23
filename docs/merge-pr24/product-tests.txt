@@ -1,0 +1,329 @@
+TAP version 13
+# Subtest: flag OFF (default): every /api/agent route is 404 and nothing is written, even with a valid key
+ok 1 - flag OFF (default): every /api/agent route is 404 and nothing is written, even with a valid key
+  ---
+  duration_ms: 85.47889
+  type: 'test'
+  ...
+# Subtest: discovery without a key: index, OpenAPI 3.1 and the tool manifest agree with the operation table
+ok 2 - discovery without a key: index, OpenAPI 3.1 and the tool manifest agree with the operation table
+  ---
+  duration_ms: 5.98554
+  type: 'test'
+  ...
+# Subtest: authentication: unknown id and wrong secret are indistinguishable; revoked, expired and IP-restricted keys fail closed; nothing secret is echoed or stored
+ok 3 - authentication: unknown id and wrong secret are indistinguishable; revoked, expired and IP-restricted keys fail closed; nothing secret is echoed or stored
+  ---
+  duration_ms: 533.476016
+  type: 'test'
+  ...
+# Subtest: scopes are default-deny per operation; unknown routes 404, wrong methods 405; every call is audited
+ok 4 - scopes are default-deny per operation; unknown routes 404, wrong methods 405; every call is audited
+  ---
+  duration_ms: 1913.848062
+  type: 'test'
+  ...
+# Subtest: status, metrics and catalog: honest readiness and the product rules (4 disciplines × 9 ranks, no combined rank, no manual awards)
+ok 5 - status, metrics and catalog: honest readiness and the product rules (4 disciplines × 9 ranks, no combined rank, no manual awards)
+  ---
+  duration_ms: 1320.884084
+  type: 'test'
+  ...
+# Subtest: waitlist operations: cursor pagination, locale filter, stats, deletion by email (audited as a hash) and by id
+ok 6 - waitlist operations: cursor pagination, locale filter, stats, deletion by email (audited as a hash) and by id
+  ---
+  duration_ms: 1937.516846
+  type: 'test'
+  ...
+# Subtest: shared agent memory: JSON values, versions/ETags, optimistic concurrency, prefixes, limits
+ok 7 - shared agent memory: JSON values, versions/ETags, optimistic concurrency, prefixes, limits
+  ---
+  duration_ms: 2075.723388
+  type: 'test'
+  ...
+# Subtest: Strength Index through the Agent API: acts as the linked principal under the same rules — ownership, roles, no manual rank awards, audited
+ok 8 - Strength Index through the Agent API: acts as the linked principal under the same rules — ownership, roles, no manual rank awards, audited
+  ---
+  duration_ms: 5127.39596
+  type: 'test'
+  ...
+# note: a admin principal only acts through the Agent API when AGENT_STRENGTH_PRIVILEGED_ENABLED=true is set server-side.
+# Subtest: per-key rate limit: 429 with Retry-After once the 10-minute budget is spent; headers on every response
+ok 9 - per-key rate limit: 429 with Retry-After once the 10-minute budget is spent; headers on every response
+  ---
+  duration_ms: 436.372812
+  type: 'test'
+  ...
+# Subtest: scripts/agent-key.mjs provisions a working key: SQL contains only the hash, statements are split per database, wildcard needs confirmation
+ok 10 - scripts/agent-key.mjs provisions a working key: SQL contains only the hash, statements are split per database, wildcard needs confirmation
+  ---
+  duration_ms: 750.467823
+  type: 'test'
+  ...
+# Subtest: concurrency and hygiene: one winner for a shared lock, one audit row per call, no secrets or personal data in errors, no logging
+ok 11 - concurrency and hygiene: one winner for a shared lock, one audit row per call, no secrets or personal data in errors, no logging
+  ---
+  duration_ms: 3277.169384
+  type: 'test'
+  ...
+# Subtest: migration 0008 is additive and operational only
+ok 12 - migration 0008 is additive and operational only
+  ---
+  duration_ms: 0.724881
+  type: 'test'
+  ...
+# Subtest: initial assessment is accessible from rank profile and uses existing device-only store
+ok 13 - initial assessment is accessible from rank profile and uses existing device-only store
+  ---
+  duration_ms: 1.087238
+  type: 'test'
+  ...
+# Subtest: assessment retains actual-versus-estimate distinction and requires the existing form checks
+ok 14 - assessment retains actual-versus-estimate distinction and requires the existing form checks
+  ---
+  duration_ms: 0.244549
+  type: 'test'
+  ...
+# Subtest: flag OFF (default): native origins, bearer tokens, handoff routes and CORS are all inert
+ok 15 - flag OFF (default): native origins, bearer tokens, handoff routes and CORS are all inert
+  ---
+  duration_ms: 211.257797
+  type: 'test'
+  ...
+# Subtest: flag ON: exact CORS for the two native origins only, no credentials, preflight answered, strangers rejected
+ok 16 - flag ON: exact CORS for the two native origins only, no credentials, preflight answered, strangers rejected
+  ---
+  duration_ms: 4.005748
+  type: 'test'
+  ...
+# Subtest: flag ON: the same verified JWT is accepted from cf-access-token / Bearer; forged, expired or wrong-audience tokens still fail; nothing is echoed
+ok 17 - flag ON: the same verified JWT is accepted from cf-access-token / Bearer; forged, expired or wrong-audience tokens still fail; nothing is echoed
+  ---
+  duration_ms: 2323.055204
+  type: 'test'
+  ...
+# Subtest: flag ON: sign-in handoff — code bound to PKCE challenge, single use, 120 s, audited, never the token in the URL
+ok 18 - flag ON: sign-in handoff — code bound to PKCE challenge, single use, 120 s, audited, never the token in the URL
+  ---
+  duration_ms: 1554.162291
+  type: 'test'
+  ...
+# Subtest: flag ON: waitlist accepts a native Origin but every other guard (configuration, Turnstile) still applies
+ok 19 - flag ON: waitlist accepts a native Origin but every other guard (configuration, Turnstile) still applies
+  ---
+  duration_ms: 0.831754
+  type: 'test'
+  ...
+# Subtest: migration 0003 is additive and operational only: no achievement table, no trigger changes, applies after 0002
+ok 20 - migration 0003 is additive and operational only: no achievement table, no trigger changes, applies after 0002
+  ---
+  duration_ms: 0.33202
+  type: 'test'
+  ...
+# Subtest: USDA food search validates queries and keeps its API key server-side
+ok 21 - USDA food search validates queries and keeps its API key server-side
+  ---
+  duration_ms: 33.053777
+  type: 'test'
+  ...
+# Subtest: food search rejects unsupported methods and does not accept uncontrolled upstream URLs
+ok 22 - food search rejects unsupported methods and does not accept uncontrolled upstream URLs
+  ---
+  duration_ms: 0.759079
+  type: 'test'
+  ...
+# Subtest: AI estimate contract validates requests and never fabricates or stores an estimate without a provider
+ok 23 - AI estimate contract validates requests and never fabricates or stores an estimate without a provider
+  ---
+  duration_ms: 2.001616
+  type: 'test'
+  ...
+# Subtest: nutrition AI descriptions are bounded and never written to logs or storage
+ok 24 - nutrition AI descriptions are bounded and never written to logs or storage
+  ---
+  duration_ms: 0.822488
+  type: 'test'
+  ...
+# Subtest: USDA search failures name the upstream cause, log diagnostics, and never leak the key
+ok 25 - USDA search failures name the upstream cause, log diagnostics, and never leak the key
+  ---
+  duration_ms: 706.712249
+  type: 'test'
+  ...
+# Subtest: dom-harness: the app bundles for the DOM
+ok 26 - dom-harness: the app bundles for the DOM # SKIP requires npm ci and npm --prefix apps/mobile ci (the harness bundles the real app)
+  ---
+  duration_ms: 1.013436
+  type: 'test'
+  ...
+# Subtest: journey: onboarding → log a set → reload keeps it → honest debrief → progress → honest sync
+ok 27 - journey: onboarding → log a set → reload keeps it → honest debrief → progress → honest sync # SKIP requires npm ci and npm --prefix apps/mobile ci (the harness bundles the real app)
+  ---
+  duration_ms: 0.267639
+  type: 'test'
+  ...
+# Subtest: honesty: rep ranges are classified at the documented boundaries
+ok 28 - honesty: rep ranges are classified at the documented boundaries
+  ---
+  duration_ms: 1.345027
+  type: 'test'
+  ...
+# Subtest: honesty: Epley estimate matches the published formula and caps reps at 30
+ok 29 - honesty: Epley estimate matches the published formula and caps reps at 30
+  ---
+  duration_ms: 0.181343
+  type: 'test'
+  ...
+# Subtest: honesty: unusable input returns null rather than a fabricated number
+ok 30 - honesty: unusable input returns null rather than a fabricated number
+  ---
+  duration_ms: 0.161235
+  type: 'test'
+  ...
+# Subtest: honesty: every class has plain-language copy, and high reps warn about drift
+ok 31 - honesty: every class has plain-language copy, and high reps warn about drift
+  ---
+  duration_ms: 0.349493
+  type: 'test'
+  ...
+# Subtest: honesty: the module performs no rank comparison or threshold lookup
+ok 32 - honesty: the module performs no rank comparison or threshold lookup
+  ---
+  duration_ms: 0.330754
+  type: 'test'
+  ...
+# Subtest: baseline: rank-honesty is hash-pinned like other protected sources
+ok 33 - baseline: rank-honesty is hash-pinned like other protected sources
+  ---
+  duration_ms: 0.62767
+  type: 'test'
+  ...
+# Subtest: meal edits preserve identity and time, discard stale provider claims and validate
+ok 34 - meal edits preserve identity and time, discard stale provider claims and validate
+  ---
+  duration_ms: 1.149651
+  type: 'test'
+  ...
+# Subtest: water edits and removals retain date and reject invalid or missing records
+ok 35 - water edits and removals retain date and reject invalid or missing records
+  ---
+  duration_ms: 0.87989
+  type: 'test'
+  ...
+# Subtest: workout edits preserve identity and timestamp, allow zero-set movements but require a valid set
+ok 36 - workout edits preserve identity and timestamp, allow zero-set movements but require a valid set
+  ---
+  duration_ms: 1.64188
+  type: 'test'
+  ...
+# Subtest: edit keeps id, validates inputs and does not mutate source
+ok 37 - edit keeps id, validates inputs and does not mutate source
+  ---
+  duration_ms: 1.633963
+  type: 'test'
+  ...
+# Subtest: delete targets only a custom routine, preserves starters and refuses stale ids
+ok 38 - delete targets only a custom routine, preserves starters and refuses stale ids
+  ---
+  duration_ms: 0.255792
+  type: 'test'
+  ...
+# Subtest: public Supabase config accepts only a bare HTTPS project URL and publishable key
+ok 39 - public Supabase config accepts only a bare HTTPS project URL and publishable key
+  ---
+  duration_ms: 1.713328
+  type: 'test'
+  ...
+# Subtest: the config endpoint returns only public values and never spills server secrets
+ok 40 - the config endpoint returns only public values and never spills server secrets
+  ---
+  duration_ms: 25.807827
+  type: 'test'
+  ...
+# Subtest: unconfigured or unsafe settings produce an honest inert response
+ok 41 - unconfigured or unsafe settings produce an honest inert response
+  ---
+  duration_ms: 0.969429
+  type: 'test'
+  ...
+# Subtest: the config endpoint accepts GET and HEAD only
+ok 42 - the config endpoint accepts GET and HEAD only
+  ---
+  duration_ms: 0.889057
+  type: 'test'
+  ...
+# Subtest: production Pages uses its public project even with missing or stale bindings
+ok 43 - production Pages uses its public project even with missing or stale bindings
+  ---
+  duration_ms: 1.231678
+  type: 'test'
+  ...
+# Subtest: mutation migration maintains ownership, compare-and-swap and anti-resurrection guards
+ok 44 - mutation migration maintains ownership, compare-and-swap and anti-resurrection guards
+  ---
+  duration_ms: 0.999627
+  type: 'test'
+  ...
+# Subtest: sync: queueing is idempotent and ordered
+ok 45 - sync: queueing is idempotent and ordered
+  ---
+  duration_ms: 1.64618
+  type: 'test'
+  ...
+# Subtest: sync: every pending workout uploads once and is marked done
+ok 46 - sync: every pending workout uploads once and is marked done
+  ---
+  duration_ms: 0.622927
+  type: 'test'
+  ...
+# Subtest: sync: an already-saved retry is success, not a duplicate (server idempotency)
+ok 47 - sync: an already-saved retry is success, not a duplicate (server idempotency)
+  ---
+  duration_ms: 0.202344
+  type: 'test'
+  ...
+# Subtest: sync: a network failure keeps the item pending and stops draining (no queue burn)
+ok 48 - sync: a network failure keeps the item pending and stops draining (no queue burn)
+  ---
+  duration_ms: 0.274604
+  type: 'test'
+  ...
+# Subtest: sync: auth failures park the item as blocked; bad payloads are rejected, never dropped silently
+ok 49 - sync: auth failures park the item as blocked; bad payloads are rejected, never dropped silently
+  ---
+  duration_ms: 0.385245
+  type: 'test'
+  ...
+# Subtest: sync: a retry after reconnect completes the remaining items exactly once
+ok 50 - sync: a retry after reconnect completes the remaining items exactly once
+  ---
+  duration_ms: 0.333016
+  type: 'test'
+  ...
+# Subtest: sync: failure classification is explicit
+ok 51 - sync: failure classification is explicit
+  ---
+  duration_ms: 0.197891
+  type: 'test'
+  ...
+# Subtest: sync: invalid ids are refused and pruning bounds growth
+ok 52 - sync: invalid ids are refused and pruning bounds growth
+  ---
+  duration_ms: 0.552924
+  type: 'test'
+  ...
+# Subtest: baseline: sync-queue is hash-pinned like other shared contracts
+ok 53 - baseline: sync-queue is hash-pinned like other shared contracts
+  ---
+  duration_ms: 1.220267
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 23485.007802
