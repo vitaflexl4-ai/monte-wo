@@ -1,11 +1,12 @@
 import {chromium} from '@playwright/test';
 import {browserOptions} from '../../tests/browser-config.mjs';
 import assert from 'node:assert/strict';
+const origin=process.env.TEST_ORIGIN||'http://localhost:8090';
 const browser=await chromium.launch(browserOptions);
 try{for(const width of [390,768,1440]){
  const p=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'}),errors=[],outbound=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.method()!=='GET')outbound.push(r.url());});
- await p.goto('http://localhost:8090/divisions/digital-solutions-innovation/');
+ await p.goto(origin+'/divisions/digital-solutions-innovation/');
  const trigger=p.getByRole('link',{name:'Get in touch'});await trigger.click();
  const dialog=p.getByRole('dialog');await dialog.waitFor();assert.ok(await p.getByRole('radio',{name:'Digital Solutions',exact:true}).isChecked());
  await p.getByRole('button',{name:'Continue',exact:true}).click();await p.getByRole('button',{name:'Review enquiry'}).click();assert.ok(await p.locator('#contact-error').textContent());

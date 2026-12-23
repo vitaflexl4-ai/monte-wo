@@ -17,7 +17,7 @@
     "test:phase2": "node tests/phase2.mjs",
     "test:ranks": "node tests/ranks.mjs",
     "test:portable": "node tests/portable.mjs",
-    "build": "python3 scripts/build_tools.py && python3 scripts/build_library.py && python3 scripts/build_strength.py && python3 scripts/build_lab.py && python3 scripts/build_website.py && python3 scripts/build_dashboard.py",
+    "build": "python3 scripts/build_tools.py && python3 scripts/build_library.py && python3 scripts/build_strength.py && python3 scripts/build_lab.py && python3 scripts/build_website.py && python3 scripts/build_dashboard.py && node scripts/build_corporate_reposition.mjs",
     "test:library": "node tests/library.mjs",
     "test:strength": "node --test tests/strength*.test.js",
     "test:strength-browser": "node tests/strength-browser.mjs",
