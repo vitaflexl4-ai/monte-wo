@@ -49,3 +49,60 @@ main :is(a,button,input,textarea,[tabindex]){scroll-margin-top:120px}
  html{scroll-padding-top:84px}
  main :is(a,button,input,textarea,[tabindex]){scroll-margin-top:84px}
 }
+
+/* Contact atelier — a distinct image, editorial composition, restrained motion. */
+.contact-dialog{width:min(1200px,calc(100% - 48px));height:min(790px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);overflow:hidden;background:#0c0e0c}
+.contact-shell{grid-template-columns:minmax(245px,30%) minmax(0,1fr);height:100%;min-height:0}
+.contact-aside{position:relative;isolation:isolate;overflow:hidden;padding:36px 30px;background:#141711}
+.contact-atmosphere{position:absolute;inset:0;z-index:-2;background:#10120f url('/contact-atmosphere.jpg') center 60%/cover no-repeat}
+.contact-aside:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#080c0870,#080c0890 45%,#080c08f0)}
+.contact-identity{margin-bottom:40px}.contact-identity img{width:74px;height:74px}
+.contact-art-caption{position:absolute;top:64px;right:28px;writing-mode:vertical-rl;letter-spacing:.25em;font-size:8px;color:#d7c6a3;opacity:.7}
+.contact-aside>.eyebrow{font-size:8px;max-width:210px;line-height:1.8;margin-bottom:15px}
+.contact-statement{font-size:clamp(25px,2.5vw,34px);text-shadow:0 2px 24px #000}.contact-statement em{font-size:1.1em;color:#dfc99d}
+.contact-progress{margin:auto 0 24px;padding-top:36px}.contact-progress li{color:#a2a692;border-color:#d9c59b25;transition:color .25s,border-color .25s}.contact-progress li.current{color:#f0dfbb;border-color:#d9c59b99}
+.contact-footnote{margin:0;color:#b0b39e;font-size:9px}
+.contact-workspace{padding:66px 42px 20px;max-height:none;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.contact-close{top:12px;right:22px}.contact-close:hover{color:#ead4a9}
+.contact-content{max-width:720px;width:100%;margin:0 auto;min-height:0;flex:1;display:flex;flex-direction:column}
+.contact-content>.eyebrow{font-size:9px;letter-spacing:.24em;margin:0 0 12px}
+.contact-content h2{font-size:clamp(30px,3.2vw,46px);margin-bottom:18px;line-height:1.1}
+#contact-form{min-height:0;flex:1;display:flex;flex-direction:column}
+#contact-form>[data-contact-step]{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8a7753 #11160f;padding:0 5px 0 1px;scroll-padding-block:16px}
+#contact-form>[data-contact-step="0"]{display:flex;flex-direction:column;overflow:hidden}
+.contact-intro{margin:0 0 15px;color:#9fa493;font-size:12px}
+.contact-topics{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:auto;min-height:0;flex:1;align-content:start;margin:0;padding:4px 5px 7px 1px;scrollbar-width:thin}
+.contact-topics label{margin:0}.contact-topics label:last-child{grid-column:1/-1}
+.contact-topics label>span{position:relative;overflow:hidden;min-height:102px;height:100%;padding:17px;gap:12px;align-items:flex-start;background:linear-gradient(135deg,#1b21176b,#101410);border-color:#c9b58e30;transition:background .25s,border-color .25s,transform .25s,box-shadow .25s}
+.topic-index{font-size:9px;color:#9c8c6a;letter-spacing:.12em;padding-top:2px}
+.topic-copy{flex:1;line-height:1.4;font-size:13px}.topic-copy small{display:block;font-size:10px;line-height:1.6;color:#919987;margin-top:8px;max-width:220px}
+.contact-topics b{transition:transform .25s,color .25s}
+.contact-topics input:checked+span{border-color:#ddc99f;background:linear-gradient(120deg,#c6a76b22,#1c2215);box-shadow:inset 3px 0 #d5bd8d,0 0 24px #b8954d0a}
+.contact-topics input:checked+span .topic-index,.contact-topics input:checked+span b{color:#f1d8a4}
+.contact-actions{position:sticky;bottom:0;z-index:2;background:#0c0e0cf5;border-top:1px solid #c9b58e24;padding:14px 0 2px;margin-top:14px;flex-shrink:0;gap:12px}
+.contact-actions .button{min-height:46px;padding:12px 20px;transition:background .2s,box-shadow .2s}.contact-actions .button:hover{box-shadow:0 0 26px #c9b58e20}
+.contact-error{flex-shrink:0;min-height:0;margin:8px 0 0}.contact-error:empty{display:none}
+.contact-field{margin-bottom:17px}.contact-field textarea{min-height:100px}.contact-field>label{font-size:12px}
+#contact-review{margin:10px 0 22px}#contact-review dd{font-size:13px}
+@media(hover:hover){.contact-topics label:hover>span{border-color:#c9b58e90;transform:translateY(-2px);background:#20271b}.contact-topics label:hover b{transform:translate(2px,-2px);color:#ead4a9}}
+@media(prefers-reduced-motion:no-preference){
+ .contact-dialog[open] .contact-content{animation:none}
+ .contact-dialog[open] .contact-atmosphere{animation:contact-image-reveal 1s ease-out both}
+ .contact-dialog [data-contact-step]:not([hidden]){animation:contact-step-in .32s ease-out both}
+ .contact-dialog[data-direction="back"] [data-contact-step]:not([hidden]){animation-name:contact-step-back}
+ @keyframes contact-image-reveal{from{opacity:0;transform:scale(1.04)}to{opacity:1;transform:scale(1)}}
+ @keyframes contact-step-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes contact-step-back{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+}
+@media(max-width:1000px){.contact-shell{grid-template-columns:245px minmax(0,1fr)}.contact-aside{padding:30px 24px}.contact-workspace{padding-inline:25px}.contact-topics label>span{padding:13px;gap:9px}.topic-copy{font-size:12px}.topic-copy small{font-size:10px}}
+@media(max-width:800px){
+ .contact-dialog{width:100%;height:100dvh;max-height:100dvh;margin:0;border:0}
+ .contact-shell{display:block;height:100%}.contact-aside{display:none}
+ .contact-workspace{height:100%;min-height:0;padding:78px 23px max(20px,env(safe-area-inset-bottom));background:linear-gradient(#0b100be8,#0c0e0c 260px),url('/contact-atmosphere.jpg') center top/cover no-repeat}
+ .contact-close{top:max(14px,env(safe-area-inset-top));right:20px}
+ .contact-content h2{font-size:34px;margin-bottom:18px}.contact-topics{grid-template-columns:1fr;gap:9px}
+ .contact-topics label:last-child{grid-column:auto}.contact-topics label>span{min-height:82px;padding:14px}
+ .topic-copy{font-size:14px}.topic-copy small{font-size:11px;max-width:none;margin-top:4px}.contact-actions{padding-top:12px;margin-top:10px}
+ .contact-fields{gap:0}.contact-field input,.contact-field textarea{font-size:16px}
+}
+@media(max-height:620px) and (min-width:801px){.contact-identity{margin-bottom:18px}.contact-identity img{width:56px;height:56px}.contact-statement{font-size:25px}.contact-progress{padding-top:12px;margin-bottom:12px}.contact-progress li{padding-block:10px}.contact-workspace{padding-top:58px}.contact-content h2{font-size:30px}.contact-topics label>span{min-height:80px}.topic-copy small{margin-top:3px}}
