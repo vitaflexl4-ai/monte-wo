@@ -5,6 +5,7 @@ const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).laun
 try{for(const width of [390,768,1024,1180,1440])for(const route of ['/','/ventures/','/divisions/']){
  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
  await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+route);
+ if(await page.locator('.holiday-dialog[open]').count())await page.getByRole('button',{name:'Close holiday greeting'}).click();
  await page.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
  await page.waitForFunction(()=>document.body.classList.contains('header-scrolled')===(window.scrollY>80));
  const compact=await page.evaluate(()=>window.scrollY>80);

@@ -7,7 +7,7 @@ const routes=['/','/about-the-group/','/divisions/','/divisions/business-financi
 const titles=['Business Growth, Development & Technology','About the Group','Services','Business & Financial Consulting','Digital Solutions & Innovation','Technology & Cybersecurity','Ventures','Insights','Contact'];
 let shell=readFileSync(src+'index.html','utf8').replace('<meta name="robots" content="noindex,nofollow">','');
 // Content-version assets so returning browsers cannot reuse an earlier masthead.
-for(const asset of ['preview.css','preview.js','contact.js']){
+for(const asset of ['preview.css','preview.js','contact.js','holiday.js']){
  const version=createHash('sha256').update(readFileSync(src+asset)).digest('hex').slice(0,12);
  shell=shell.replaceAll('/'+asset+'"','/'+asset+'?v='+version+'"');
 }
@@ -20,7 +20,7 @@ for(let i=0;i<routes.length;i++){
  html=html.replace('</head>','<meta name="description" content="'+(i===0?'We help businesses grow through strategic consulting, financial analysis, digital innovation and technology solutions.':titles[i]+'. VitaFlex Business Group.')+'"><link rel="canonical" href="https://vitaflexbusinessgroup.com'+route+'"><meta property="og:title" content="'+titles[i]+' | VitaFlex Business Group"><meta property="og:url" content="https://vitaflexbusinessgroup.com'+route+'"><meta property="og:image" content="https://vitaflexbusinessgroup.com/vitaflex-logo.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"></head>');
  const dir=out+route.slice(1);mkdirSync(dir,{recursive:true});writeFileSync(dir+'index.html',html);
 }
-for(const name of ['preview.css','preview.js','contact.js','vitaflex-logo.png','business-hero.jpg','business-loop.mp4','contact-atmosphere.jpg'])copyFileSync(src+name,out+name);
+for(const name of ['preview.css','preview.js','contact.js','holiday.js','vitaflex-logo.png','business-hero.jpg','business-loop.mp4','contact-atmosphere.jpg'])copyFileSync(src+name,out+name);
 // Existing biography remains untouched except the approved explicit corporate return paths.
 const p=out+'sony/index.html';writeFileSync(p,readFileSync(p,'utf8').replaceAll('href="/#ventures">Back to Ventures','href="/">Back to VitaFlex Business Group'));
 let sitemap=readFileSync(out+'sitemap.xml','utf8');for(const route of routes){const loc='https://vitaflexbusinessgroup.com'+route;if(!sitemap.includes('<loc>'+loc+'</loc>'))sitemap=sitemap.replace('</urlset>','<url><loc>'+loc+'</loc></url></urlset>');}writeFileSync(out+'sitemap.xml',sitemap);

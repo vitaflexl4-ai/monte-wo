@@ -7,7 +7,7 @@ class Handler(SimpleHTTPRequestHandler):
  def __init__(self,*a,**kw):super().__init__(*a,directory=str(ROOT/'public'),**kw)
  def do_GET(self):
   path=self.path.split('?')[0]
-  if path in ['/preview.css','/preview.js','/contact.js','/vitaflex-logo.png','/business-hero.jpg','/business-loop.mp4','/contact-atmosphere.jpg']:
+  if path in ['/preview.css','/preview.js','/contact.js','/holiday.js','/vitaflex-logo.png','/business-hero.jpg','/business-loop.mp4','/contact-atmosphere.jpg']:
    self.send_file(PREVIEW/path[1:]);return
   if path in ['/sony/','/sony']:
    data=(ROOT/'public/sony/index.html').read_text().replace('href="/#ventures">Back to Ventures','href="/">Back to VitaFlex Business Group').encode()
