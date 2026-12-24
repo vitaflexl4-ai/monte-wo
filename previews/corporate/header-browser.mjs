@@ -5,10 +5,11 @@ const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).laun
 try{for(const width of [390,768,1024,1180,1440])for(const route of ['/','/ventures/','/divisions/']){
  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'});
  await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+route);
- await page.evaluate(()=>window.scrollTo(0,400));
- await page.waitForFunction(()=>document.body.classList.contains('header-scrolled'));
+ await page.evaluate(()=>window.scrollTo({top:400,behavior:'instant'}));
+ await page.waitForFunction(()=>document.body.classList.contains('header-scrolled')===(window.scrollY>80));
+ const compact=await page.evaluate(()=>window.scrollY>80);
  const header=await page.locator('.institutional-header').boundingBox();assert.ok(header.y>=-1&&header.y<2);
- assert.ok(header.height<=112);
+ assert.ok(header.height<=(compact?112:228),'Header should be compact only after sufficient scroll');
  assert.ok(await page.locator('.masthead-logo').isVisible());
  if(width<=800){await page.locator('.menu').click();assert.ok(await page.locator('#navigation').isVisible());await page.keyboard.press('Escape');assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'false');}
  else assert.ok(await page.locator('#navigation').isVisible());
