@@ -6,7 +6,7 @@ const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).laun
 try{for(let i=0;i<recipients.length;i++){
  const page=await browser.newPage({viewport:{width:1180,height:700},reducedMotion:'reduce'});
  await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+'/business-contact/');
- assert.equal(await page.locator('.contact-directory a').count(),5);
+ assert.equal(await page.locator('main a[href^="mailto:"]').count(),0,'Department addresses should not be listed on the contact landing page');
  await page.getByRole('link',{name:'Get in touch'}).click();await page.locator('.contact-topics label').nth(i).click();
  await page.getByRole('button',{name:'Continue',exact:true}).click();
  await page.getByLabel('What would you like to explore?').fill('Synthetic enquiry: café & growth? <no HTML>');
