@@ -1,0 +1,47 @@
+name: Diagnose live header in WebKit
+on:
+  push:
+    branches: [arena/84ebf52d-monte-wo]
+    paths: [.github/workflows/diagnose-corporate-header.yml]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Inspect live assets and private-route status without response contents
+        run: |
+          node --input-type=module <<'JS'
+          for(const origin of ['https://vitaflexbusinessgroup.com','https://vitaflex.pages.dev']){
+            const home=await fetch(origin+'/');const html=await home.text();
+            console.log('::notice title=Live HTML::'+origin+' status='+home.status+' scripts='+JSON.stringify(html.match(/(?:src|href)="[^"]*preview\.(?:js|css)[^"]*"/g)));
+            const css=await fetch(origin+'/preview.css');console.log('::notice title=Live header CSS::'+origin+' fixed rules present='+(await css.text()).includes('position:fixed;top:0;left:50%'));
+            for(const path of ['/api/notebook/admin/status','/sony/open-notebook/admin/']){const r=await fetch(origin+path,{redirect:'manual'});console.log('::notice title=Private route status::'+origin+path+' '+r.status);}
+          }
+          JS
+      - name: Inspect latest preview health without changing infrastructure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const config=JSON.parse(fs.readFileSync('deploy.config.json','utf8'));
+          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+config.account_id+'/pages/projects/vitaflex/deployments',{headers:{Authorization:'Bearer '+process.env.CLOUDFLARE_API_TOKEN}});
+          const data=await r.json();if(!data.success)throw Error('Could not read deployments');
+          for(const d of data.result.slice(0,3)){
+            for(const path of ['/','/api/notebook/admin/status','/sony/open-notebook/admin/']){
+              const res=await fetch(d.url+path,{redirect:'manual'});
+              console.log('::notice title=Deployment health::'+d.environment+' '+d.url+path+' '+res.status);
+            }
+          }
+          JS
+      - name: Test actual custom domain with Safari engine
+        run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/header-browser.mjs
+      - name: Test production alias with Safari engine
+        if: always()
+        run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflex.pages.dev node previews/corporate/header-browser.mjs

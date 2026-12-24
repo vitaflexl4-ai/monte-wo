@@ -69,7 +69,7 @@ routes.extend(build_experiences(page))
 # Keep product home links and fragments connected to the product, not the parent.
 for file in P.rglob('index.html'):
  if file.relative_to(P).as_posix().startswith('app/web/'): continue
- if file==P/'index.html' or set(file.relative_to(P).parts)&{'ventures','founder','sony','business-contact','dashboard','account','native'}: continue
+ if file==P/'index.html' or set(file.relative_to(P).parts)&{'ventures','founder','sony','business-contact','about-the-group','divisions','insights','dashboard','account','native'}: continue
  doc=file.read_text().replace('href="/#', 'href="/monte-wo/#')
  doc=doc.replace('href="/" aria-label="Monte Wo home"','href="/monte-wo/" aria-label="Monte Wo home"')
  file.write_text(doc)
