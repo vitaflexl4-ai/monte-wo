@@ -1,3 +1,4 @@
+process.on('uncaughtException',error=>{console.log('::error title=Holiday greeting verification::'+error.message.replaceAll('\n',' '));process.exit(1);});
 import {chromium,webkit} from '@playwright/test';
 import {browserOptions} from '../../tests/browser-config.mjs';
 import assert from 'node:assert/strict';
