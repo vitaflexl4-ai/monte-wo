@@ -15,8 +15,8 @@ try{for(const width of [390,768,1440]){
  await p.getByRole('button',{name:'Edit details'}).click();assert.match(await p.getByLabel('What would you like to explore?').inputValue(),/Synthetic test/);
  await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await trigger.evaluate(e=>document.activeElement===e));
  await trigger.click();assert.match(await p.getByLabel('What would you like to explore?').inputValue(),/Synthetic test/);
- await p.getByRole('button',{name:'Review enquiry'}).click();await p.getByRole('button',{name:'Finish preview'}).click();assert.match(await dialog.textContent(),/not been sent/);
+ await p.getByRole('button',{name:'Review enquiry'}).click();const compose=p.getByRole('link',{name:'Open email app'});const emailUrl=new URL(await compose.getAttribute('href'));assert.equal(emailUrl.pathname,'digital@vitaflexbusinessgroup.com');assert.match(emailUrl.searchParams.get('body'),/Synthetic test/);assert.ok(!/demo|preview only|not been sent/i.test(await dialog.textContent()));
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);assert.deepEqual(outbound,[]);
- await p.getByRole('button',{name:'Back to the site'}).click();await p.reload();await trigger.click();await p.getByRole('button',{name:'Continue',exact:true}).click();assert.equal(await p.getByLabel('Your name',{exact:true}).inputValue(),'');
- console.log('PASS contact '+width+'px: contextual topic, validation, safe review, back, Escape/focus, draft reopen, honest finish, no POST, reload clears data, no overflow/errors.');await p.close();
+ await p.getByRole('button',{name:'Close contact panel'}).click();await p.reload();await trigger.click();await p.getByRole('button',{name:'Continue',exact:true}).click();assert.equal(await p.getByLabel('Your name',{exact:true}).inputValue(),'');
+ console.log('PASS contact '+width+'px: contextual topic, validation, safe review, back, Escape/focus, draft reopen, department email composition, no POST, reload clears data, no overflow/errors.');await p.close();
 }}finally{await browser.close();}

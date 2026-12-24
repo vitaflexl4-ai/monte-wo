@@ -106,3 +106,5 @@ main :is(a,button,input,textarea,[tabindex]){scroll-margin-top:120px}
  .contact-fields{gap:0}.contact-field input,.contact-field textarea{font-size:16px}
 }
 @media(max-height:620px) and (min-width:801px){.contact-identity{margin-bottom:18px}.contact-identity img{width:56px;height:56px}.contact-statement{font-size:25px}.contact-progress{padding-top:12px;margin-bottom:12px}.contact-progress li{padding-block:10px}.contact-workspace{padding-top:58px}.contact-content h2{font-size:30px}.contact-topics label>span{min-height:80px}.topic-copy small{margin-top:3px}}
+
+.contact-footnote a{overflow-wrap:anywhere;letter-spacing:0}.contact-preview-note a{color:#dfc99d;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}.contact-directory{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;margin-top:40px}.contact-directory>a{padding:22px 0;border-top:1px solid #c9b58e30;font-size:16px}.contact-directory span{display:block;font-size:12px;color:#c9b58e;margin-top:6px;overflow-wrap:anywhere}@media(max-width:800px){.contact-directory{grid-template-columns:1fr}}
