@@ -4,6 +4,19 @@ import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const src='previews/corporate/',out='public/';
 const routes=['/','/about-the-group/','/divisions/','/divisions/business-financial-consulting/','/divisions/digital-solutions-innovation/','/divisions/technology-cybersecurity/','/ventures/','/insights/','/business-contact/'];
+const origin='https://vitaflexbusinessgroup.com';
+const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('\"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const descriptions=[
+ 'Business growth through strategic consulting, financial analysis, digital innovation and technology solutions.',
+ 'Meet VitaFlex Business Group and explore its connected business, digital and technology capabilities.',
+ 'Explore business consulting, digital solutions and technology advisory services from VitaFlex Business Group.',
+ 'Business strategy, feasibility analysis, financial projections and funding readiness support, with scope agreed before engagement.',
+ 'Website and application development, personal websites, AI solutions, automation and digital infrastructure.',
+ 'Cybersecurity consulting, digital risk assessment, security strategy and technology infrastructure support.',
+ 'Explore venture opportunities and collaborations with VitaFlex Business Group.',
+ 'Business and technology perspectives, with a link to Sony Alexis’s personal Open Notebook.',
+ 'Start an enquiry with VitaFlex Business Group and choose the department that matches your needs.'
+];
 const titles=['Business Growth, Development & Technology','About the Group','Services','Business & Financial Consulting','Digital Solutions & Innovation','Technology & Cybersecurity','Ventures','Insights','Contact'];
 let shell=readFileSync(src+'index.html','utf8').replace('<meta name="robots" content="noindex,nofollow">','');
 // Content-version assets so returning browsers cannot reuse an earlier masthead.
@@ -16,8 +29,18 @@ for(let i=0;i<routes.length;i++){
  const route=routes[i],context={location:{pathname:route}};vm.createContext(context);vm.runInContext(render+';globalThis.result={content,active};',context);
  const {content,active}=context.result;
  let html=shell.replace('<main id="main" tabindex="-1"></main>','<main id="main" tabindex="-1">'+content+'</main>').replace('<body>','<body'+(active==='home'?' class="is-home"':'')+'>').replace(/<title>.*?<\/title>/,'<title>'+titles[i]+' | VitaFlex Business Group</title>');
- if(i===0)html=html.replace('</head>','<script type="application/ld+json">'+JSON.stringify({'@context':'https://schema.org','@type':'Organization','@id':'https://vitaflexbusinessgroup.com/#organization',name:'VitaFlex Business Group',url:'https://vitaflexbusinessgroup.com/',description:'A business growth, development and technology group.',logo:'https://vitaflexbusinessgroup.com/vitaflex-logo.png'})+'</script></head>');
- html=html.replace('</head>','<meta name="description" content="'+(i===0?'We help businesses grow through strategic consulting, financial analysis, digital innovation and technology solutions.':titles[i]+'. VitaFlex Business Group.')+'"><link rel="canonical" href="https://vitaflexbusinessgroup.com'+route+'"><meta property="og:title" content="'+titles[i]+' | VitaFlex Business Group"><meta property="og:url" content="https://vitaflexbusinessgroup.com'+route+'"><meta property="og:image" content="https://vitaflexbusinessgroup.com/vitaflex-logo.png"><meta property="og:type" content="website"><meta name="twitter:card" content="summary"></head>');
+ const title=titles[i]+' | VitaFlex Business Group',url=origin+route,image=origin+'/vitaflex-logo.png',description=descriptions[i];
+ html=html.replace(/<title>.*?<\/title>/,'<title>'+escape(title)+'</title>');
+ const org={'@type':'Organization','@id':origin+'/#organization',name:'VitaFlex Business Group',url:origin+'/',description:'A business growth, development and technology group.',logo:origin+'/vitaflex-logo.png'};
+ const graph={'@context':'https://schema.org','@graph':[
+  org,{'@type':'WebSite','@id':origin+'/#website',name:org.name,url:origin+'/',publisher:{'@id':org['@id']}},
+  {'@type':'WebPage','@id':url+'#webpage',url,name:title,description,isPartOf:{'@id':origin+'/#website'},breadcrumb:{'@id':url+'#breadcrumb'}},
+  {'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:(i===0?[[org.name,origin+'/']]:[[org.name,origin+'/'],[titles[i],url]]).map(([name,item],index)=>({'@type':'ListItem',position:index+1,name,item}))}
+ ]};
+ const metadata=[['name','description',description],['name','robots','index, follow'],['property','og:title',title],['property','og:description',description],['property','og:url',url],['property','og:image',image],['property','og:image:alt',org.name],['property','og:site_name',org.name],['property','og:type','website'],['name','twitter:card','summary'],['name','twitter:title',title],['name','twitter:description',description],['name','twitter:image',image]];
+ html=html.replace('</head>',metadata.map(([attribute,key,value])=>'<meta '+attribute+'="'+key+'" content="'+escape(value)+'">').join('')+'<link rel="canonical" href="'+url+'"><script type="application/ld+json">'+JSON.stringify(graph).replaceAll('<','\\u003c')+'</script></head>');
+ // Keep current-page navigation usable even if JavaScript is unavailable.
+ html=html.replace('data-page="'+active+'"','data-page="'+active+'" class="active" aria-current="page"');
  const dir=out+route.slice(1);mkdirSync(dir,{recursive:true});writeFileSync(dir+'index.html',html);
 }
 for(const name of ['preview.css','preview.js','contact.js','holiday.js','vitaflex-logo.png','business-hero.jpg','business-loop.mp4','contact-atmosphere.jpg'])copyFileSync(src+name,out+name);

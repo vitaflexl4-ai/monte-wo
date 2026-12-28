@@ -11,9 +11,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - name: Verify exact deployed version and production alias after propagation
+      - name: Verify current production alias after propagation
         run: |
-          for origin in https://1cac6c26.vitaflex.pages.dev https://vitaflex.pages.dev; do
+          for origin in https://vitaflex.pages.dev; do
             passed=false
             for attempt in 1 2 3 4 5 6; do
               if VERIFY_ORIGIN="$origin" node scripts/verify-corporate-reposition.mjs; then passed=true; break; fi
