@@ -44,7 +44,7 @@ jobs:
             sleep 10
           done
           exit 1
-      - name: Verify live Christmas greeting and session dismissal
+      - name: Verify seasonal greeting has been removed
         run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/holiday-browser.mjs
       - name: Verify live department email routing
         run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/contact-routing-browser.mjs

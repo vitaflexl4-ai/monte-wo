@@ -7,7 +7,7 @@ const routes=['/','/about-the-group/','/divisions/','/divisions/business-financi
 const titles=['Business Growth, Development & Technology','About the Group','Services','Business & Financial Consulting','Digital Solutions & Innovation','Technology & Cybersecurity','Ventures','Insights','Contact'];
 let shell=readFileSync(src+'index.html','utf8').replace('<meta name="robots" content="noindex,nofollow">','');
 // Content-version assets so returning browsers cannot reuse an earlier masthead.
-for(const asset of ['preview.css','preview.js','contact.js','holiday.js']){
+for(const asset of ['preview.css','preview.js','contact.js']){
  const version=createHash('sha256').update(readFileSync(src+asset)).digest('hex').slice(0,12);
  shell=shell.replaceAll('/'+asset+'"','/'+asset+'?v='+version+'"');
 }
