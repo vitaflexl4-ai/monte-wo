@@ -1,4 +1,4 @@
-name: Verify live holiday greeting
+name: Verify seasonal popup removal
 on:
   push:
     branches: [arena/84ebf52d-monte-wo]
@@ -15,9 +15,9 @@ jobs:
         with: {node-version: 22}
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - name: Verify deployed greeting after edge propagation
+      - name: Verify retired greeting stays absent after propagation
         run: |
-          for origin in https://9954e009.vitaflex.pages.dev https://vitaflexbusinessgroup.com; do
+          for origin in https://6d214a75.vitaflex.pages.dev https://vitaflexbusinessgroup.com; do
             passed=false
             for attempt in 1 2 3; do
               if BROWSER_ENGINE=webkit TEST_ORIGIN="$origin" node previews/corporate/holiday-browser.mjs; then passed=true; break; fi
