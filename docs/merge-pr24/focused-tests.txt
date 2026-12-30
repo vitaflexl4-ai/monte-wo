@@ -1,0 +1,360 @@
+TAP version 13
+# Subtest: Dashboard: application shell has the nine navigation items, nine views and one heading per view
+ok 1 - Dashboard: application shell has the nine navigation items, nine views and one heading per view
+  ---
+  duration_ms: 2.927778
+  type: 'test'
+  ...
+# Subtest: Dashboard: installable as a standalone app with its own manifest and home-screen metadata
+ok 2 - Dashboard: installable as a standalone app with its own manifest and home-screen metadata
+  ---
+  duration_ms: 0.579774
+  type: 'test'
+  ...
+# Subtest: Dashboard: four independent discipline cards from the real sources, with no rank awarded
+ok 3 - Dashboard: four independent discipline cards from the real sources, with no rank awarded
+  ---
+  duration_ms: 0.960252
+  type: 'test'
+  ...
+# Subtest: Dashboard: muscle character view exposes four accessible regions with not-connected status
+ok 4 - Dashboard: muscle character view exposes four accessible regions with not-connected status
+  ---
+  duration_ms: 0.737893
+  type: 'test'
+  ...
+# Subtest: Dashboard: food scan & macro logger is a labelled demo without fabricated nutrition values
+ok 5 - Dashboard: food scan & macro logger is a labelled demo without fabricated nutrition values
+  ---
+  duration_ms: 1.24932
+  type: 'test'
+  ...
+# Subtest: Dashboard: client module keeps everything local (no fetch, storage, cookies or camera)
+ok 6 - Dashboard: client module keeps everything local (no fetch, storage, cookies or camera)
+  ---
+  duration_ms: 1.316225
+  type: 'test'
+  ...
+# Subtest: Dashboard: internal links, fragments and assets resolve; offline shell registered
+ok 7 - Dashboard: internal links, fragments and assets resolve; offline shell registered
+  ---
+  duration_ms: 2.683128
+  type: 'test'
+  ...
+# Subtest: Dashboard: public website routes, navigation and route count stay unchanged; /app/ links to the preview
+ok 8 - Dashboard: public website routes, navigation and route count stay unchanged; /app/ links to the preview
+  ---
+  duration_ms: 0.57677
+  type: 'test'
+  ...
+# Subtest: Dashboard: generator is deterministic (re-running changes nothing)
+ok 9 - Dashboard: generator is deterministic (re-running changes nothing)
+  ---
+  duration_ms: 34.920809
+  type: 'test'
+  ...
+# Subtest: Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
+ok 10 - Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
+  ---
+  duration_ms: 6.657613
+  type: 'test'
+  ...
+# Subtest: Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
+ok 11 - Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
+  ---
+  duration_ms: 0.435371
+  type: 'test'
+  ...
+# Subtest: Identity SEO: approved visible bodies, including the owner-approved portrait refresh, remain stable
+ok 12 - Identity SEO: approved visible bodies, including the owner-approved portrait refresh, remain stable
+  ---
+  duration_ms: 0.940831
+  type: 'test'
+  ...
+# Subtest: Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
+ok 13 - Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
+  ---
+  duration_ms: 0.83691
+  type: 'test'
+  ...
+# Subtest: Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
+ok 14 - Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
+  ---
+  duration_ms: 4.448269
+  type: 'test'
+  ...
+# Subtest: Portrait approval: supplied likeness preserved, optimized responsive images and social metadata consistently updated
+ok 15 - Portrait approval: supplied likeness preserved, optimized responsive images and social metadata consistently updated
+  ---
+  duration_ms: 3.460706
+  type: 'test'
+  ...
+# Subtest: initial assessment is accessible from rank profile and uses existing device-only store
+ok 16 - initial assessment is accessible from rank profile and uses existing device-only store
+  ---
+  duration_ms: 1.07866
+  type: 'test'
+  ...
+# Subtest: assessment retains actual-versus-estimate distinction and requires the existing form checks
+ok 17 - assessment retains actual-versus-estimate distinction and requires the existing form checks
+  ---
+  duration_ms: 0.237981
+  type: 'test'
+  ...
+# Subtest: Notebook admin fails closed before HTML or private data when not configured
+ok 18 - Notebook admin fails closed before HTML or private data when not configured
+  ---
+  duration_ms: 28.862875
+  type: 'test'
+  ...
+# Subtest: No localhost/development authentication bypass for Notebook
+ok 19 - No localhost/development authentication bypass for Notebook
+  ---
+  duration_ms: 0.720747
+  type: 'test'
+  ...
+# Subtest: Editor state machine requires review and explicit approval; public publication is not an editor transition
+ok 20 - Editor state machine requires review and explicit approval; public publication is not an editor transition
+  ---
+  duration_ms: 0.713133
+  type: 'test'
+  ...
+# Subtest: Article validation rejects unsafe assets, invalid sources and missing research attribution
+ok 21 - Article validation rejects unsafe assets, invalid sources and missing research attribution
+  ---
+  duration_ms: 0.575473
+  type: 'test'
+  ...
+# Subtest: Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
+ok 22 - Authorized editor HTML is server-only, no-store, noindex and analytics honestly unavailable
+  ---
+  duration_ms: 1.517838
+  type: 'test'
+  ...
+# Subtest: Cross-origin writes rejected before database mutation
+ok 23 - Cross-origin writes rejected before database mutation
+  ---
+  duration_ms: 0.860818
+  type: 'test'
+  ...
+# Subtest: Private saved preview escapes article content
+ok 24 - Private saved preview escapes article content
+  ---
+  duration_ms: 1.008689
+  type: 'test'
+  ...
+# Subtest: Real RS256 Access signature, owner identity and Notebook role are all required
+ok 25 - Real RS256 Access signature, owner identity and Notebook role are all required
+  ---
+  duration_ms: 66.44502
+  type: 'test'
+  ...
+# Subtest: Editor category registry matches public renderer and migration contains no seed content
+ok 26 - Editor category registry matches public renderer and migration contains no seed content
+  ---
+  duration_ms: 1.907286
+  type: 'test'
+  ...
+# Subtest: Sitemap explicitly uses ASSETS fallback and includes only published Notebook query results
+ok 27 - Sitemap explicitly uses ASSETS fallback and includes only published Notebook query results
+  ---
+  duration_ms: 1.814342
+  type: 'test'
+  ...
+# Subtest: Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
+ok 28 - Real local D1 editorial lifecycle, publication surface and analytics integrity (synthetic only)
+  ---
+  duration_ms: 1402.160823
+  type: 'test'
+  ...
+# Subtest: Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
+ok 29 - Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
+  ---
+  duration_ms: 2.826686
+  type: 'test'
+  ...
+# Subtest: Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
+ok 30 - Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
+  ---
+  duration_ms: 0.728109
+  type: 'test'
+  ...
+# Subtest: Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
+ok 31 - Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
+  ---
+  duration_ms: 56.402888
+  type: 'test'
+  ...
+# Subtest: Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+ok 32 - Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+  ---
+  duration_ms: 8.769568
+  type: 'test'
+  ...
+# Subtest: Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+ok 33 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+  ---
+  duration_ms: 1.586664
+  type: 'test'
+  ...
+# Subtest: Quiet presence: main homepage link is personal and holding message is patient
+ok 34 - Quiet presence: main homepage link is personal and holding message is patient
+  ---
+  duration_ms: 0.264213
+  type: 'test'
+  ...
+# Subtest: Quiet presence: exact family paragraph and conclusion remain intact
+ok 35 - Quiet presence: exact family paragraph and conclusion remain intact
+  ---
+  duration_ms: 0.299653
+  type: 'test'
+  ...
+# Subtest: Quiet presence: book retains three practices, encouragement, navigation and original engine
+ok 36 - Quiet presence: book retains three practices, encouragement, navigation and original engine
+  ---
+  duration_ms: 1.018559
+  type: 'test'
+  ...
+# Subtest: meal edits preserve identity and time, discard stale provider claims and validate
+ok 37 - meal edits preserve identity and time, discard stale provider claims and validate
+  ---
+  duration_ms: 1.141914
+  type: 'test'
+  ...
+# Subtest: water edits and removals retain date and reject invalid or missing records
+ok 38 - water edits and removals retain date and reject invalid or missing records
+  ---
+  duration_ms: 0.813673
+  type: 'test'
+  ...
+# Subtest: workout edits preserve identity and timestamp, allow zero-set movements but require a valid set
+ok 39 - workout edits preserve identity and timestamp, allow zero-set movements but require a valid set
+  ---
+  duration_ms: 1.480534
+  type: 'test'
+  ...
+# Subtest: edit keeps id, validates inputs and does not mutate source
+ok 40 - edit keeps id, validates inputs and does not mutate source
+  ---
+  duration_ms: 2.702657
+  type: 'test'
+  ...
+# Subtest: delete targets only a custom routine, preserves starters and refuses stale ids
+ok 41 - delete targets only a custom routine, preserves starters and refuses stale ids
+  ---
+  duration_ms: 0.398924
+  type: 'test'
+  ...
+# Subtest: Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+ok 42 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+  ---
+  duration_ms: 1.73145
+  type: 'test'
+  ...
+# Subtest: Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
+ok 43 - Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
+  ---
+  duration_ms: 0.842421
+  type: 'test'
+  ...
+# Subtest: Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+ok 44 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+  ---
+  duration_ms: 1.196398
+  type: 'test'
+  ...
+# Subtest: Sony simple: original biography wording preserved alongside separately approved education subsection
+ok 45 - Sony simple: original biography wording preserved alongside separately approved education subsection
+  ---
+  duration_ms: 0.749007
+  type: 'test'
+  ...
+# Subtest: Sony simple: no AI-detector integration, third-party script or new tracking
+ok 46 - Sony simple: no AI-detector integration, third-party script or new tracking
+  ---
+  duration_ms: 0.983782
+  type: 'test'
+  ...
+# Subtest: mutation migration maintains ownership, compare-and-swap and anti-resurrection guards
+ok 47 - mutation migration maintains ownership, compare-and-swap and anti-resurrection guards
+  ---
+  duration_ms: 1.096326
+  type: 'test'
+  ...
+# Subtest: Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+ok 48 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+  ---
+  duration_ms: 1.573758
+  type: 'test'
+  ...
+# Subtest: Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+ok 49 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+  ---
+  duration_ms: 15.015069
+  type: 'test'
+  ...
+# Subtest: Quiet homepage: no promotional hero, slogans or discovery prompt
+ok 50 - Quiet homepage: no promotional hero, slogans or discovery prompt
+  ---
+  duration_ms: 0.397848
+  type: 'test'
+  ...
+# Static internal references checked: 2168
+# Protected existing files checked: 46
+# Subtest: Website: same real navigation and identifiable page metadata on all 50 routes
+ok 51 - Website: same real navigation and identifiable page metadata on all 50 routes
+  ---
+  duration_ms: 8.785598
+  type: 'test'
+  ...
+# Subtest: Website: static internal links, fragments, scripts and assets resolve
+ok 52 - Website: static internal links, fragments, scripts and assets resolve
+  ---
+  duration_ms: 33.696285
+  type: 'test'
+  ...
+# Subtest: Website: no manufactured athlete results in homepage or app concept
+ok 53 - Website: no manufactured athlete results in homepage or app concept
+  ---
+  duration_ms: 1.054525
+  type: 'test'
+  ...
+# Subtest: Website: protected originals and explicitly pinned mobile API binding changes
+ok 54 - Website: protected originals and explicitly pinned mobile API binding changes
+  ---
+  duration_ms: 8.077389
+  type: 'test'
+  ...
+# Subtest: Website: draft variations quote source standards and link to correct variations
+ok 55 - Website: draft variations quote source standards and link to correct variations
+  ---
+  duration_ms: 0.556949
+  type: 'test'
+  ...
+# Subtest: Website: nine ranks stay ordered and pilot stays closed
+ok 56 - Website: nine ranks stay ordered and pilot stays closed
+  ---
+  duration_ms: 0.430366
+  type: 'test'
+  ...
+# Subtest: Website: locale overlays share keys and disclose English-first non-home pages
+ok 57 - Website: locale overlays share keys and disclose English-first non-home pages
+  ---
+  duration_ms: 0.36319
+  type: 'test'
+  ...
+# Subtest: Website: honest 404, private noindex and no fabricated canonical origin
+ok 58 - Website: honest 404, private noindex and no fabricated canonical origin
+  ---
+  duration_ms: 0.312615
+  type: 'test'
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 58
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2930.221485

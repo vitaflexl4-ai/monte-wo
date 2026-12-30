@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+ok 1 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+  ---
+  duration_ms: 1.390381
+  type: 'test'
+  ...
+# Subtest: Quiet presence: main homepage link is personal and holding message is patient
+ok 2 - Quiet presence: main homepage link is personal and holding message is patient
+  ---
+  duration_ms: 0.253961
+  type: 'test'
+  ...
+# Subtest: Quiet presence: exact family paragraph and conclusion remain intact
+ok 3 - Quiet presence: exact family paragraph and conclusion remain intact
+  ---
+  duration_ms: 0.291753
+  type: 'test'
+  ...
+# Subtest: Quiet presence: book retains three practices, encouragement, navigation and original engine
+ok 4 - Quiet presence: book retains three practices, encouragement, navigation and original engine
+  ---
+  duration_ms: 0.997485
+  type: 'test'
+  ...
+# Subtest: Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+ok 5 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+  ---
+  duration_ms: 1.616899
+  type: 'test'
+  ...
+# Subtest: Sony refinement: only biography paragraphs change; layout, metadata, links and functionality remain identical
+ok 6 - Sony refinement: only biography paragraphs change; layout, metadata, links and functionality remain identical
+  ---
+  duration_ms: 0.752505
+  type: 'test'
+  ...
+# Subtest: Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+ok 7 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+  ---
+  duration_ms: 1.119103
+  type: 'test'
+  ...
+# Subtest: Sony simple: all biography wording, family gratitude, metadata fields and conclusion preserved
+ok 8 - Sony simple: all biography wording, family gratitude, metadata fields and conclusion preserved
+  ---
+  duration_ms: 0.65102
+  type: 'test'
+  ...
+# Subtest: Sony simple: no AI-detector integration, third-party script or new tracking
+ok 9 - Sony simple: no AI-detector integration, third-party script or new tracking
+  ---
+  duration_ms: 0.895803
+  type: 'test'
+  ...
+# Subtest: Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+ok 10 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+  ---
+  duration_ms: 1.508982
+  type: 'test'
+  ...
+# Subtest: Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+ok 11 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+  ---
+  duration_ms: 14.813107
+  type: 'test'
+  ...
+# Subtest: Quiet homepage: no promotional hero, slogans or discovery prompt
+ok 12 - Quiet homepage: no promotional hero, slogans or discovery prompt
+  ---
+  duration_ms: 0.293147
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 250.482981

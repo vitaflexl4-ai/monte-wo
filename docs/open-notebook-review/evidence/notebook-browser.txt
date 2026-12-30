@@ -1,0 +1,1 @@
+PASS: Open Notebook archive and in-memory article template at eight layouts; WCAG checks when configured; keyboard skip, source anchors, article navigation, Sony links and no-JS; no invented public article.

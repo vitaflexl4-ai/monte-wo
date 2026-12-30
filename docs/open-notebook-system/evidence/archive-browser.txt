@@ -1,0 +1,1 @@
+PASS synthetic-only archive: latest ordering, 12-card load more, category, search, clear, empty results, desktop/mobile overflow and complete no-JS archive. No fixture published.

@@ -1,0 +1,136 @@
+TAP version 13
+# Subtest: Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
+ok 1 - Identity SEO: factual linked graphs, canonical/social metadata, private alternate name and placeholder noindex
+  ---
+  duration_ms: 6.658931
+  type: 'test'
+  ...
+# Subtest: Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
+ok 2 - Identity SEO: approved sitemap has exactly 53 preferred URLs including Notebook and excluding four placeholders
+  ---
+  duration_ms: 0.465113
+  type: 'test'
+  ...
+# Subtest: Identity SEO: every changed HTML body is byte-for-byte identical to pre-SEO release
+ok 3 - Identity SEO: every changed HTML body is byte-for-byte identical to pre-SEO release
+  ---
+  duration_ms: 0.896582
+  type: 'test'
+  ...
+# Subtest: Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
+ok 4 - Identity SEO: no content published, credentials/photos altered, or crawler/security rules changed
+  ---
+  duration_ms: 1.038115
+  type: 'test'
+  ...
+# Subtest: Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
+ok 5 - Identity SEO: validator rejects loss of alias, inappropriate placeholder indexing or missing sitemap entries
+  ---
+  duration_ms: 3.706046
+  type: 'test'
+  ...
+# Subtest: Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
+ok 6 - Open Notebook: exact owner-provided education paragraph is a distinct non-academic subsection
+  ---
+  duration_ms: 2.756497
+  type: 'test'
+  ...
+# Subtest: Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
+ok 7 - Open Notebook: empty archive, personal editorial philosophy and all topics, no fabricated issues or dates
+  ---
+  duration_ms: 0.606414
+  type: 'test'
+  ...
+# Subtest: Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
+ok 8 - Open Notebook: Python renderer, approval, citations, date, draft, navigation and safe-output tests
+  ---
+  duration_ms: 56.32237
+  type: 'test'
+  ...
+# Subtest: Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+ok 9 - Open Notebook: hosted preservation checker includes exact approved education text and rejects omissions
+  ---
+  duration_ms: 8.639212
+  type: 'test'
+  ...
+# Subtest: Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+ok 10 - Quiet presence: public corporate and personal pages omit project names, launch promises and signup
+  ---
+  duration_ms: 1.456284
+  type: 'test'
+  ...
+# Subtest: Quiet presence: main homepage link is personal and holding message is patient
+ok 11 - Quiet presence: main homepage link is personal and holding message is patient
+  ---
+  duration_ms: 0.317978
+  type: 'test'
+  ...
+# Subtest: Quiet presence: exact family paragraph and conclusion remain intact
+ok 12 - Quiet presence: exact family paragraph and conclusion remain intact
+  ---
+  duration_ms: 0.297373
+  type: 'test'
+  ...
+# Subtest: Quiet presence: book retains three practices, encouragement, navigation and original engine
+ok 13 - Quiet presence: book retains three practices, encouragement, navigation and original engine
+  ---
+  duration_ms: 1.013257
+  type: 'test'
+  ...
+# Subtest: Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+ok 14 - Sony refinement: approved personal copy, accurate credentials and patient entrepreneurial vision
+  ---
+  duration_ms: 2.693363
+  type: 'test'
+  ...
+# Subtest: Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
+ok 15 - Sony refinement: approved Sony layout including education subsection and notebook introduction remains stable
+  ---
+  duration_ms: 1.160511
+  type: 'test'
+  ...
+# Subtest: Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+ok 16 - Sony simple: Meet Sony replaces grand heading; no repeated discovery instructions or decorative intro copy
+  ---
+  duration_ms: 1.267157
+  type: 'test'
+  ...
+# Subtest: Sony simple: original biography wording preserved alongside separately approved education subsection
+ok 17 - Sony simple: original biography wording preserved alongside separately approved education subsection
+  ---
+  duration_ms: 0.728422
+  type: 'test'
+  ...
+# Subtest: Sony simple: no AI-detector integration, third-party script or new tracking
+ok 18 - Sony simple: no AI-detector integration, third-party script or new tracking
+  ---
+  duration_ms: 0.953208
+  type: 'test'
+  ...
+# Subtest: Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+ok 19 - Launch hold: homepage and every venture route contain no venture identity, details, signup or email
+  ---
+  duration_ms: 1.548318
+  type: 'test'
+  ...
+# Subtest: Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+ok 20 - Launch hold: all other public files including Sony, book, products and infrastructure remain exact
+  ---
+  duration_ms: 15.659309
+  type: 'test'
+  ...
+# Subtest: Quiet homepage: no promotional hero, slogans or discovery prompt
+ok 21 - Quiet homepage: no promotional hero, slogans or discovery prompt
+  ---
+  duration_ms: 0.383963
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 475.427429

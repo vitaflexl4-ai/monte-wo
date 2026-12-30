@@ -1,0 +1,258 @@
+{
+  "upstream": "96eaccf",
+  "reason": "Reconcile current main product navigation, dashboard offline cache, Android test-build metadata and APIs with the existing corporate layer; no personal profile or Notebook article changes.",
+  "files": {
+    "public/404.html": {
+      "before": "1db9d7a71c9e7a4804c738d0a6e0f6f3da7428d947f96b85b05c2a45dbcca0fd",
+      "after": "de9a0d9a756b3eb59e7a8bc9586e3bf9fd0956518951efb18373568a2e13590c"
+    },
+    "public/_headers": {
+      "before": "5910c116f083fae1230256cdbd886512fe7270c82aaffc4c5bda8cf1645683ab",
+      "after": "617d3b35d511c60ff8588b5216ddf3575028e6a9a83c9a63bc1f9ae964029b24"
+    },
+    "public/_redirects": {
+      "before": "14d600571326fb245aa7b21131aec9e6e74c51016c261f7cb57d2b4e135de35a",
+      "after": "415c9cbbf88fa4265ab7cd2f66d18ffdcc3f620534618438533bf0c51de9124a"
+    },
+    "public/about/index.html": {
+      "before": "b74ba1f131a7b081ce8ab4fa3c3aecb5143c4fbef3233e0aaff8968ced904e13",
+      "after": "2e0cac0377d58b532cf7ab64853e94d64ce64da2eddb9e15fff34f4235cccd22"
+    },
+    "public/app.js": {
+      "before": "2602405fd3d7246a305e2b290904f2998a0ffc91f886bd6d66211352d561d37e",
+      "after": "b5ef5e2a599332bd0eaa74c4fef8e9b190496416f802a77baefe0baf523e0e93"
+    },
+    "public/app/index.html": {
+      "before": "b155d80b33e143b229fdcca3364cd6443d74147e157b6501aa97fafeddb58092",
+      "after": "92b2a27469ca335bbc667be5de2a4af49fb70f6961fc5c7b96a7ce99ef62782f"
+    },
+    "public/cockpit.css": {
+      "before": "cc3fe68416c4d179417704766aa9421b94f55af0421c12749a0411e06b369358",
+      "after": "79521cf78ddca606c01d4d08f5dc5c4bd4fa8a100deeb716a6db58b61c96fe3b"
+    },
+    "public/contact/index.html": {
+      "before": "f3cf507de4c4d0484161707f2ed81508cb70f02aa878f798334b700d6e1ceca6",
+      "after": "d747ac69d67db7a742a05f2b9754e447534c2a5c1c0bfbdc09a6f44170031f21"
+    },
+    "public/delete-account/index.html": {
+      "before": "c8108e19a17ca2c83322e67be9808e0c31c064d45afdfca9c3e1a704248573a9",
+      "after": "0e65c4f4dda11444bb2ef7eacf4ece94d010ceacece91f2ed55880ad3100ca2e"
+    },
+    "public/downloads/index.html": {
+      "before": "f6d2aa8e5d66177a494b0b9f06751ccae844d3fc1f26e99cf400ff018da806ad",
+      "after": "340eb1d85441dc5d41bc4db68afeb614f5b1d31afbc211633e7fcfb45b45d7b4"
+    },
+    "public/exercises/back-squat/index.html": {
+      "before": "774fe0007fb6a3d60201379a5b674ca7ec089a6b5975ede021c528c9634e9475",
+      "after": "9e155a6bb101dc35586b22491ced4588488a111f13dbb3da5eb6eb90648ed945"
+    },
+    "public/exercises/bench-press/index.html": {
+      "before": "d3ea5f61457011760e75a983ec2aa62ef83dff34d795537ff78d92e019249ccf",
+      "after": "e7c830d73e84b8f9fda257e83b7004716968eb774a8b1c4dfecdd3667a8a7848"
+    },
+    "public/exercises/brisk-walk/index.html": {
+      "before": "701b754f985eff36c676e9d7fc5e388a500a6853f638e599f9234500c79431d2",
+      "after": "ea4240b5bec5ac3c2cf63182a7f167a04cda208b953833874c7ea7d4e47684b0"
+    },
+    "public/exercises/dead-bug/index.html": {
+      "before": "8362b20a6467cc06028143bd2342a67f204a8765eb7671173ebc5ec376866159",
+      "after": "b9c0d5ff27ee92b12240f9c5d3c123dbccd46bbfc2c1b3622effb17fa776098d"
+    },
+    "public/exercises/dumbbell-curl/index.html": {
+      "before": "c24c9b96ccdb61afb7c02fc552aac8e0a9f22ac3272bbfcdeea288208c2dc7fa",
+      "after": "5ddae8af05bd3b98baa34dc3922b52d38f0907d0a714d38a9ed512718e2cdbe6"
+    },
+    "public/exercises/forearm-plank/index.html": {
+      "before": "4d18008ded261bb769cd5dfa6df3de57f78f003132bc0a1c6188861f62f6c2eb",
+      "after": "096a39ceb635ed73a9ee0d48d77ee84131dd8936292b3aca14364de7684e041c"
+    },
+    "public/exercises/index.html": {
+      "before": "d2dda3418984235c79457281ede106675004378072d613fedeaba7fa5e31ac0c",
+      "after": "d7df71f2ea306bc20b7ce7c8eb7ee4de1efd1d5e5f9433661340751f273ee764"
+    },
+    "public/exercises/lat-pulldown/index.html": {
+      "before": "9af85a20112053064304eba2730f7d51f952b7026d5a86002630b3a6a0db4d4b",
+      "after": "bbbc9089e0b786d0cd2c11eccb9b17014e683307c83915e80b470997ad4c8e84"
+    },
+    "public/exercises/lateral-raise/index.html": {
+      "before": "38876d6d540ae2d7451610345f7a1639b2485382e49b7ec55db2fd80f3a8f098",
+      "after": "69a7fe0f013bcba3232f792eeabfb755707cf09cd06e7e64fc4f72cd385b244d"
+    },
+    "public/exercises/muscle/arms/index.html": {
+      "before": "22b153444259426da7a4fafaaf374e3ff07a7ada79986734422b635cbafe6412",
+      "after": "480aed9af173c46b88503952ccc97c52f20af7d728ff5ef71612538d1d25c9d5"
+    },
+    "public/exercises/muscle/back/index.html": {
+      "before": "f8538677decbadd4200a61e6ef256a679c8ffca0204145dd99d81e02b4eae3b3",
+      "after": "21ed82ea8f6028b89deae8a026ca5a4cbdff6c4c9b4eaf0f87350dfc8d856b27"
+    },
+    "public/exercises/muscle/cardio/index.html": {
+      "before": "f859006921749b5053553468dd5825994bff1e416fac037ab27a180c8aaf364c",
+      "after": "1a3043652eda58c54c10779069df60b83e86be5f014c53ad499ae2d57b1450b4"
+    },
+    "public/exercises/muscle/chest/index.html": {
+      "before": "b971e1d78a5ba1373c7479a6a6bb58d5c570a858d2981f0257c9d2385c11f940",
+      "after": "9df6ef407143c3e8f1c7b6c9b5ce29e9740c445f8a80690781783880edc22c84"
+    },
+    "public/exercises/muscle/core/index.html": {
+      "before": "3a34d7861b2a0ab338c3ca73bee3fc85457aaf0602226ff18a7cd3521c423665",
+      "after": "2320e110882ccec61aaa406fc0b0be3955303df3992301355b6899c17dc79353"
+    },
+    "public/exercises/muscle/legs/index.html": {
+      "before": "e0aae47361ff32c28fcc1e8540850d450883ae86c3308b2127560c4b7c9db7c7",
+      "after": "8c8e9c54f1649f9cfd3d83284b10b2265ba0cfbe1b084b237690f4f52b95dcf0"
+    },
+    "public/exercises/muscle/shoulders/index.html": {
+      "before": "6ec5a0083ebf827230e1182168bf1863ca5813c7d64ed9afc66928d5b2b34b86",
+      "after": "d1ffbfcd35a0784c3d959eee83bce4885a4bfb0926c3a50dfaac4c73dd6a8d0a"
+    },
+    "public/exercises/one-arm-dumbbell-row/index.html": {
+      "before": "ecd24b55597053cca851fef57f46377a806ce505205faa42db80c69def248631",
+      "after": "e15c963716ed5d55da89f01dcf50c09b269a58ad43e450e8ab13f32c8bbaf4ce"
+    },
+    "public/exercises/overhead-press/index.html": {
+      "before": "64813b0bfe1d532315b42b71683eb8c28cf8906487c33bdc28bcdb32f4c80fa7",
+      "after": "287376941058a4108044f16138829bb6e06415c848135af7d421a78337363308"
+    },
+    "public/exercises/push-up/index.html": {
+      "before": "08ef53466b26b05789cc05153f347019354b6b62ee87903d7e0b0b161e9c5ff1",
+      "after": "6fb7d2621f39b512bb3818ee4825bd5f5eae8545c0fa66f9defc45425966b749"
+    },
+    "public/exercises/romanian-deadlift/index.html": {
+      "before": "3fec5cc6b99882c15a2212accd13f9342805fc4139935aa813039478e7b3693a",
+      "after": "33908490043ab3e4927bb2b27ba18004f64207360de1ef78840a295477fdce1e"
+    },
+    "public/exercises/standards/index.html": {
+      "before": "07299dc7698a7cc1ec4946e2103efe8e29338d9ed9860b72a120c6f375258dab",
+      "after": "c364824b82a4059d7ffb3da5b29ca4df614e6d88d2d5a32e645338b45a324f02"
+    },
+    "public/exercises/stationary-bike/index.html": {
+      "before": "0ad5f8329dfe4234415555a0f5010e6e2887fdec797bb3b55773b04d74308017",
+      "after": "a02855dfa214c8a4ffd217f50f91d141ae753669b474a7cb6cfb5e1e14b4e4be"
+    },
+    "public/exercises/triceps-pushdown/index.html": {
+      "before": "c394a863d2372125cc5e830d2110c7d4f2519f20098edaca9ae1c92e5bbfb95e",
+      "after": "8069f19794d341bcecff20381430dd29b678288addd8ff3dff1a0b901b815489"
+    },
+    "public/faq/index.html": {
+      "before": "8bbb5453fa0635348a8bbd04c79fad48ab52a9de3f2fd2f6cc22286dcee465ae",
+      "after": "a1b1523e089c96462593aa246292cf02d3ce76ff981dd27d7fc57a6084b942f3"
+    },
+    "public/intelligence/competitors.json": {
+      "before": "dcfa49e225673e02edfab700eaf25a5ca85b853207f07a3dd63820c9aeaecdb6",
+      "after": "7e8a8eaf664469216ade6184f10ab2764540eb052baea39ef1eaf8996a8ed663"
+    },
+    "public/methodology/index.html": {
+      "before": "28eb677af8a20b8a26c4d00da5156053e36a818d6657c349dfbf8f7b8ab9e1af",
+      "after": "5a94833bf00dd96b75ea01d3e1ae8c9044a20cef53f41c51b417ad46d53f0edb"
+    },
+    "public/mobile-release.json": {
+      "before": "624e110caec915457077f779bc0a8a9a735ddcb2581b2d0cfb3139029a3e6b68",
+      "after": "da0461e1e650ebc106db2446d1509437834e0765f0ccba25f00b0472e351a6fd"
+    },
+    "public/monte-wo/index.html": {
+      "before": "65a339c207b7edf9784f8f98b9dfd81911f28433772816cd13cd8c361fc02ee3",
+      "after": "e2df56d2273fd53fbf2a507b86df32775a480288f5de59f4fa2772a7c78c02a6"
+    },
+    "public/privacy/index.html": {
+      "before": "5ad88f6a2e5100afb503ecd176960cb1d7106b5d29f44176f9e1146709369afa",
+      "after": "4e845b5fbde521a94dfab740a5a06a4101fd63805d0ff3f0c7b1300adb6897e5"
+    },
+    "public/site.js": {
+      "before": "b0beda7942be70c42abc16ab3c0eef9980133bbfc13032b66fb0d6a4b902d160",
+      "after": "68e3445e4d5a6fe410f1ef749a36918a9efc9bf43612bbc3b7d4c141235742b3"
+    },
+    "public/strength-lab/converter/index.html": {
+      "before": "981cc1d618fcb3db2b64c61bc7744e875e31a6de456f0bd5c968f6b14f106a89",
+      "after": "51dbaaa5e4bda6aef3cb8e76721f1928b8d2f22737afe61b7fa212cafc931e8f"
+    },
+    "public/strength-lab/index.html": {
+      "before": "a40b03013f6a9eaf1e9ce47497d022c56147c8e099bff0f2cb9f26f21830d616",
+      "after": "f825bfa7ef41173a4424ad18149e48da77c7c139177faceae8d74fa2445456aa"
+    },
+    "public/strength-lab/one-rep-max/index.html": {
+      "before": "1b74d566045eee59b5c2196b170449e608720cdc4bbe1ec3dec00c5607b80daa",
+      "after": "1db36fd0e6f2699d169c45ed876b5249a53b71d01504f7ac8762ae7ab4de8f15"
+    },
+    "public/strength-lab/percentages/index.html": {
+      "before": "7174dcb3b89df0ac68e06fd1e3745b371161b1ac746783b9bf2f3f70e4080cd1",
+      "after": "8e0bf108d5010f8753970f407b1607550023f4d453e24386adee05683e6afae1"
+    },
+    "public/strength-lab/plates/index.html": {
+      "before": "e87d77be913aaf36b38843db318519697e953bb94c3a121432437d987aa5fcf5",
+      "after": "03aa8c7387a687676d9d9f43bbf1207901d5d3a2b08efec49b013b5a9fce14c1"
+    },
+    "public/strength-lab/warm-up/index.html": {
+      "before": "f233d2ce2f25a7e02022396c116c45b76ecc767fd5a9733e46f39d31b2ce2e66",
+      "after": "3855dd90070ddec0c44d766eb79dac02f2ef144bbfc462e7ef18debae0a1723b"
+    },
+    "public/strength-ranks/index.html": {
+      "before": "059f84262fc79aae139f83afa491e39ba592de9d6377a6dce9a1d6ca406c4c4a",
+      "after": "522eee2929cc3f234ce976a97f636693be8e93de427c0bdff16d4e365977f578"
+    },
+    "public/strength.js": {
+      "before": "22e70f81008ff7997e28cf0dd098b7c2588cb6081256a20be2c20b5d317299f0",
+      "after": "d469a7a69f2d9110af799d7174559b0dc3c84341db4e05fed716db1b68d75aa3"
+    },
+    "public/strength/admin/index.html": {
+      "before": "63d9efcc42cfa408f5687781994104ccf9fa48d7b93ef8d304693c9350003829",
+      "after": "e966b73c9182b9c3b4b52bc6f5ed1e5a933b63c9b00996de8ef8947e96abff74"
+    },
+    "public/strength/index.html": {
+      "before": "549da0d5f81dbee7a42853d90d62c97fade47c9245ee0ce6e9d29df8b40ae696",
+      "after": "538ea1dd3cdabd5d5a7be62991cac8a0d6bc1a07ce535fc3b292de3546f0c58b"
+    },
+    "public/sw.js": {
+      "before": "bebe2dcf2605b9aa2766d3f02c48d3e12a1b55be0471e1f4fd6e8db06908d1ff",
+      "after": "0a6aacb175c8fcfbbda928971d96ee965c6f9d4ed8119e86842a6b7e48a4353c"
+    },
+    "public/terms/index.html": {
+      "before": "b06d7c84bfe5a745cb4e88f3c4ea80fccc7f914b7f78ff80bd33964aecfaf0c9",
+      "after": "3c3e314a42dd7f01b17d9aef1825933dbe7de59915e8ec019f86333360a13964"
+    },
+    "public/tools/body-fat/index.html": {
+      "before": "f189a4d14b532ed27c308e4ec2963b4ae92d14fb30c81772e0795e2963e71761",
+      "after": "a2c8a0f98422aae0895efbac081bc16ed9ca7e295175c3aa4eb86226e93e0f64"
+    },
+    "public/tools/index.html": {
+      "before": "6a8a1c0d4c61b715ac0ab38331cf258c99f4ae5c7ad2886676fea7ca56547122",
+      "after": "fdd9f5b9353d0cda1b28512c00c9fe715101f327e16375c716f640ad8df884a6"
+    },
+    "public/tools/macros/index.html": {
+      "before": "2ae4c41003d78db4c703ae4c661464684dd649e2cb0774180506a506e13d2d8b",
+      "after": "ec53d85bc8bb32169da51379777f0e2442737f78dd292d2a53d1ff12f5506381"
+    },
+    "public/tools/one-rep-max/index.html": {
+      "before": "1fcd88921df359ebb24bab3454e2a04718271337fb616952d17ef1918b39ca31",
+      "after": "1b3d8ae5a2c6d36ab1c14ce1e167ea843c73977aa26c44deea4f08324d770574"
+    },
+    "public/tools/plates/index.html": {
+      "before": "d35ab2bfc7bda8f6810be3e25c5388079f436de6aa79b1772d546f1d17da1cf0",
+      "after": "7757191fb4c3e07016da8d9fe254b00f1c40abac4722d8fcfaa0848000711882"
+    },
+    "public/tools/protein/index.html": {
+      "before": "23622c3f18df5f49eb38695fea05a7e4166c4dc460e02500b190868cf41eb184",
+      "after": "ef1a42ae9e4ff179dca01fb6741127eaa37da2b9072094e0592ca1c2dd870782"
+    },
+    "public/tools/tdee/index.html": {
+      "before": "4ebe6cfd1c5b911ce1e658134a499a7fd8534c131d213a4fca10dbed9e410c74",
+      "after": "d12b8e43ef1375b061d5e4467337bc86a97c6d0613461ab6b8f4d7bb013267ff"
+    },
+    "public/waitlist/index.html": {
+      "before": "9605b117ff18b20b21f4a1ef590ee864781d0eb1f1a341624a8fe7142fecc5c2",
+      "after": "e794bfa6c31f1e5b7517392b1b7a7fbfc07f464499f0bf35b34314fd34b0941e"
+    },
+    "public/website-copy.js": {
+      "before": "120aecb2b821838ac7db997cde67e7ffc7759ca624b5543ad456bde6b609ba87",
+      "after": "47581364d27fdf598981c97928af50c5a685d7d4364122137509ff2ff23a419c"
+    },
+    "public/website-routes.json": {
+      "before": "b2621de9bd43c89137fc1f834784969db2cc9b8df2c7a6957e83401408664a0b",
+      "after": "35d5c3fc4eef353af4c7501ff2bf4c7979ae5512c648caee7234cf2c33761aa3"
+    },
+    "public/website.css": {
+      "before": "51208bf985b5ccb8746a8039bc479e3f38affcb86cf77e54ef7f5da495436044",
+      "after": "abedafbb7616b5ac56b18aae1f96708f9c4d95af583c3d352b25c85b7830beea"
+    }
+  }
+}

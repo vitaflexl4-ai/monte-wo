@@ -1,0 +1,1 @@
+PASS consent browser: no identifier/request before consent or after decline; opt-in records once; withdrawal requests deletion and clears local identity. Synthetic routed page only.
