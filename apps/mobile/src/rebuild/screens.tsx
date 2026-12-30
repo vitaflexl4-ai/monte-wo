@@ -7,7 +7,8 @@ import { bestLoggedEstimate, calendarGrid, localDateKey, summarizeExerciseProgre
 import { normalizeD1RankProfile, type D1RankProfile } from "./rank-profile.js";
 import { RankDiagram } from "./RankDiagram";
 import { InitialAssessment } from "./InitialAssessment";
-import { localReferences, type StrengthState } from "../strength-local";
+import { localAssessmentResult, localReferences, type StrengthState } from "../strength-local";
+import { singleRepDisplay } from "./single-rep-display.js";
 import { estimateOneRepMax, isNetworkError, MovementPrescription, Routine, SetLog, STARTER_ROUTINES, thisWeekCount, useAppData, webOffline } from "./state";
 import { workoutPosters } from "../workout-posters";
 import { onboardingStore } from "../session-store";
@@ -402,6 +403,22 @@ export function RanksScreen() {
       </Panel>
       <RankDiagram profile={rankProfile} ranks={rankCatalog as { id: string; name: string }[]} references={references} onChoose={(id) => { setAssessmentSelection((previous) => ({ id, request: (previous?.request || 0) + 1 })); rankScroll.current?.scrollTo({ y: Math.max(0, assessmentY.current - 15), animated: true }); }} />
       <View onLayout={(event) => { assessmentY.current = event.nativeEvent.layout.y; }}><InitialAssessment defaultUnit={data.workoutWeightUnit} selection={assessmentSelection} onChange={setLocalStrength} /></View>
+      <Panel style={{ gap: 12 }}>
+        <Heading size={17}>Single-repetition results</Heading>
+        <Copy>Separate records: your best logged training single and latest saved single-rep assessment for each discipline. They may be different attempts. Training exercise names are only used to find training sets, never to qualify a lift.</Copy>
+        {DISCIPLINES.map((discipline) => {
+          const { training, assessment } = singleRepDisplay(data.sessions, localStrength?.performances || [], discipline.id, discipline.exercises);
+          const rating = assessment ? localAssessmentResult(assessment) : null;
+          const result = rating?.status === "ranked" ? `Self-reported rating: ${rankName(rating.rankId) || rating.rankId}${rating.verificationRequired ? " · higher rating requires review" : ""}` : rating?.status === "below-first" ? "Below Debitan · no rating" : "Rating unavailable";
+          return <View key={discipline.id} style={{ gap: 5, paddingVertical: 6 }}>
+            <Heading size={16}>{discipline.name}</Heading>
+            <Text style={{ color: R.text, fontWeight: "800" }}>Training Estimate</Text>
+            <Copy>{training ? `${formatWeight(training.estimateKg, data.workoutWeightUnit)} estimated 1RM · ${training.exercise}, ${formatWeight(training.loadKg, data.workoutWeightUnit)} × 1 · ${formatTrainingDate(training.completedAt)}. Training only; not a qualifying performance.` : "No single-rep training set recorded."}</Copy>
+            <Text style={{ color: R.text, fontWeight: "800" }}>Assessment Result</Text>
+            <Copy>{!localStrength ? "Assessments are loading or unavailable. Open assessments for details." : assessment ? `${assessment.data.load} ${assessment.data.unit} × 1 · ${assessment.data.performedOn} · ${result}. Self-reported, not verified.` : "No single-rep assessment saved."}</Copy>
+          </View>;
+        })}
+      </Panel>
       <Panel style={{ gap: 10 }}>
         <Heading size={17}>Your starting point</Heading>
         <Copy>Your best logged training estimates for each discipline stay on this device. They are not an initial rank or a qualifying submission; official starting ranks require published standards and an eligible assessment.</Copy>
