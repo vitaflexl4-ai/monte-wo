@@ -1,0 +1,27 @@
+name: Verify deployed navigation
+on:
+  push:
+    branches: [arena/84ebf52d-monte-wo]
+    paths: [.github/workflows/verify-navigation-live.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - name: Verify exact deployed navigation
+        run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://1d0a9526.vitaflex.pages.dev node previews/corporate/navigation-browser.mjs
+      - name: Verify custom domain after propagation
+        if: always()
+        run: |
+          for attempt in 1 2 3; do
+            if BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/navigation-browser.mjs; then exit 0; fi
+            sleep 15
+          done
+          exit 1
