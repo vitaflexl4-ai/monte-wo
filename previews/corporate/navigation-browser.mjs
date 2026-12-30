@@ -1,10 +1,11 @@
+process.on('uncaughtException',error=>{console.log('::error title=Navigation verification::'+error.message.replaceAll('\n',' '));process.exit(1);});
 import {chromium,webkit} from '@playwright/test';
 import {browserOptions} from '../../tests/browser-config.mjs';
 import assert from 'node:assert/strict';
 const browser=await (process.env.BROWSER_ENGINE==='webkit'?webkit:chromium).launch(process.env.BROWSER_ENGINE==='webkit'?{headless:true}:browserOptions);
 try{for(const width of [390,768,1180,1440]){
  const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+'/');
+ const response=await page.goto((process.env.TEST_ORIGIN||'http://localhost:8091')+'/');assert.equal(response.status(),200,'Homepage HTTP status');
  const menu=page.locator('.menu'),drawer=page.locator('#site-drawer');await menu.click();await drawer.waitFor({state:'visible'});
  assert.equal(await menu.getAttribute('aria-expanded'),'true');assert.ok(await page.getByRole('button',{name:'Close menu',exact:true}).evaluate(e=>e===document.activeElement));
  assert.equal(await drawer.evaluate(e=>getComputedStyle(e).animationName),'none');
