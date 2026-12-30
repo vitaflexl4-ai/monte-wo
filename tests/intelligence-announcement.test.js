@@ -1,5 +1,24 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import{execFileSync}from'node:child_process';import{assertIntelligenceAnnouncement,announcementPath}from'../scripts/intelligence-preservation.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 const read=p=>readFileSync(p,'utf8');
-test('Announcement: exact owner copy, equation removed and remaining content preserved',()=>{assertIntelligenceAnnouncement(read(announcementPath));const css=read('public/sony/intelligence-announcement.css');assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/term-arrival/);assert.match(css,/equation-converge/);assert.doesNotMatch(css,/\.equation-permanent\s*\{[^}]*animation:/);assert.match(css,/quiet-lustre/)});
-test('Announcement: all unrelated existing public files preserved byte for byte',()=>{const allowed=new Set(['public/sony/index.html','public/index.html','public/ventures/monte-wo/index.html','public/sw.js','public/sitemap.xml','public/group-routes.json','public/sony/intelligence-announcement.css','public/sony/book.css','public/sony/three-daily-wins/index.html',announcementPath]);for(const path of execFileSync('git',['ls-tree','-r','--name-only','HEAD','public'],{encoding:'utf8'}).trim().split('\n'))if(!allowed.has(path))assert.deepEqual(readFileSync(path),execFileSync('git',['show','HEAD:'+path]),path);});
-test('Book mystery: exact chapter order, development status, readable names and no cancellation claims',()=>{const book=read('public/sony/three-daily-wins/index.html');for(const marker of ['Bible Verse','MONTE WO','VITAFLEX INTELLIGENCE','UNDER DEVELOPMENT','NOT YET REVEALED.'])assert.ok(book.includes(marker));assert.doesNotMatch(book,/cancelled|discontinued|permanently unavailable|launch date/i);const css=read('public/sony/book.css');assert.match(css,/filter:blur\(1.5px\)/);assert.doesNotMatch(css,/\.project-name\s*\{[^}]*filter:blur/)});
+const announcementPath='public/ventures/vitaflex-intelligence-corp/index.html';
+test('Intelligence: current holding page is noindex and does not publish the former announcement',()=>{
+ const doc=read(announcementPath);
+ assert.match(doc,/<h1 id="launch-title">In development<\/h1>/);
+ assert.match(doc,/name="robots" content="noindex, follow"/);
+ assert.doesNotMatch(doc,/The most consequential changes often begin|mailto:|<form\b/);
+ assert.match(doc,/rel="canonical" href="https:\/\/vitaflexbusinessgroup.com\/ventures\/vitaflex-intelligence-corp\/"/);
+});
+test('Announcement: unrelated tracked public files are unchanged in the working tree',()=>{
+ const allowed=new Set(['public/sony/index.html','public/index.html','public/ventures/monte-wo/index.html','public/sw.js','public/sitemap.xml','public/group-routes.json','public/sony/intelligence-announcement.css','public/sony/book.css','public/sony/three-daily-wins/index.html',announcementPath]);
+ for(const path of execFileSync('git',['ls-tree','-r','--name-only','HEAD','public'],{encoding:'utf8',maxBuffer:16_000_000}).trim().split('\n'))
+  if(!allowed.has(path))assert.deepEqual(readFileSync(path),execFileSync('git',['show','HEAD:'+path],{maxBuffer:16_000_000}),path);
+});
+test('Book: current edition omits project promotion and unsupported cancellation claims',()=>{
+ const book=read('public/sony/three-daily-wins/index.html');
+ for(const marker of ['SPIRITUAL','PHYSICAL','INTELLECTUAL'])assert.ok(book.includes(marker));
+ assert.doesNotMatch(book,/Bible Verse Memory App|MONTE WO|VITAFLEX INTELLIGENCE|UNDER DEVELOPMENT|NOT YET REVEALED|cancelled|discontinued|permanently unavailable|launch date/i);
+ assert.match(read('public/sony/book.css'),/prefers-reduced-motion:reduce/);
+});

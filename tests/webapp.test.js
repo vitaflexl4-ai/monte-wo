@@ -103,8 +103,8 @@ test('Web app: apps/mobile sources are wired for the site base path and the web 
 test('Web app: linked from the whole website, excluded from website routes, native bundle and sitemap',()=>{
  assert.deepEqual(site.webApp,{path:'/app/web/',label:'Open the App',key:'openApp'});
  assert.equal(routes.length,50);assert.ok(!routes.some(r=>r.startsWith('/app/web')),'the app is not a website route');
- for(const route of routes){const doc=page(route);const nav=doc.match(/<nav aria-label="Main navigation" id="main-nav">(.*?)<\/nav>/s)?.[1];assert.ok(nav,route);assert.ok(nav.includes('href="/app/web/"'),route+' header links to the web app');}
- assert.match(page('/'),/<a class="button button-app" href="\/app\/web\/"><span data-i18n="openApp">Open the App<\/span>/,'home hero button');
+ for(const route of routes.filter(route=>route!=='/')){const doc=page(route);const nav=doc.match(/<nav aria-label="Main navigation" id="main-nav">(.*?)<\/nav>/s)?.[1];assert.ok(nav,route);assert.ok(nav.includes('href="/app/web/"'),route+' header links to the web app');}
+ assert.match(page('/'),/<h1 id="launch-title">In development<\/h1>/,'corporate holding page remains separate');
  const app=page('/app/');
  assert.match(app,/AVAILABLE NOW · WEB APP/);assert.match(app,/id="web-app"/);assert.match(app,/<a class="button" href="\/app\/web\/" data-i18n="openApp">Open the App ↗<\/a>/);
  assert.equal([...app.matchAll(/<article class="foundation-tool-card"><span class="eyebrow">(ANDROID|IPHONE &amp; IPAD|DESKTOP)<\/span>/g)].length,3,'install steps for Android, iPhone/iPad and desktop');

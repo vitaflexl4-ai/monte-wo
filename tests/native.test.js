@@ -71,7 +71,7 @@ test('.env.example documents every variable the code reads, with placeholders on
  const example=read('.env.example');
  const used=new Set();
  for(const dir of ['functions','server']){for(const f of walk(path.join(root,dir)))for(const m of fs.readFileSync(f,'utf8').matchAll(/env\.([A-Z_]{3,})/g))used.add(m[1])}
- for(const name of used){if(['DB','APP_DB','INTEL_DB','AGENT_DB','WORKOUT_GIFS_BUCKET','RANKING_EVIDENCE'].includes(name))assert.ok(example.includes(name+' '),name+' binding documented');else assert.match(example,new RegExp('^'+name+'=','m'),name)}
+ for(const name of used){if(['DB','APP_DB','INTEL_DB','AGENT_DB','WORKOUT_GIFS_BUCKET','RANKING_EVIDENCE','ASSETS','NOTEBOOK_DB'].includes(name))assert.ok(example.includes(name+' '),name+' binding documented');else assert.match(example,new RegExp('^'+name+'=','m'),name)}
  for(const line of example.split('\n')){const m=line.match(/^([A-Z_]+)=([^#]*)/);if(!m)continue;const value=m[2].trim();
   const ok=value===''||/PLACEHOLDER|YOUR-TEAM|PASTE_/.test(value)||['false','true','1','upload'].includes(value)||/^\d+\.\d+\.\d+$/.test(value)||/^https:\/\/YOUR-TEAM/.test(value)||value.startsWith('/absolute/path/');
   assert.ok(ok,`suspicious non-placeholder value for ${m[1]}: ${value}`)}
@@ -97,7 +97,7 @@ test('native bundle is deterministic, opens in the app shell and keeps all pages
  }
  assert.ok(fs.readFileSync(path.join(bundle,'site.js'),'utf8').includes("location.href='/delete-account/index.html#clear-device'"));
  const marker='<head><script>window.__MW_NATIVE={"apiOrigin":"","appId":"'+config.appId+'","platform":"capacitor","scheme":"'+config.appId+'"}</script>';
- for(const f of html)assert.ok(fs.readFileSync(f,'utf8').startsWith('<!doctype html>')&&fs.readFileSync(f,'utf8').includes(marker),path.relative(bundle,f)+' must carry the native marker first in <head>');
+ for(const f of html)assert.ok(/^<!doctype html>/i.test(fs.readFileSync(f,'utf8'))&&fs.readFileSync(f,'utf8').includes(marker),path.relative(bundle,f)+' must carry the native marker first in <head>');
  assert.equal(manifest.apiOrigin,null,'default build has no API origin (honest offline shell)');
  for(const js of ['dashboard.js','app.js','site.js'])assert.ok(/'serviceWorker' in navigator&&!window\.__MW_NATIVE/.test(fs.readFileSync(path.join(bundle,js),'utf8')),js+' must skip service-worker registration natively');
  assert.ok(!read('public/index.html').includes('__MW_NATIVE')&&!read('public/dashboard/index.html').includes('__MW_NATIVE'),'web pages stay untouched');
