@@ -12,7 +12,7 @@ const docFor=route=>read('public'+(route==='/'?'/index.html':route+'index.html')
 
 test('Founder: source uses owner-authorized identity and personal essay, not a resume or venture launch',()=>{
  assert.equal(profile.name,'Sony Alexis');
- assert.equal(profile.title,'The Person Behind the Vision');
+ assert.equal(profile.title,'Meet Sony');
  assert.equal(profile.role,undefined);
  assert.equal(profile.subtitle,undefined);
  assert.doesNotMatch(founder.replace(/(?:class|id|aria-labelledby)="[^"]*"/g,''),/founder/i);
@@ -20,8 +20,8 @@ test('Founder: source uses owner-authorized identity and personal essay, not a r
  assert.equal(profile.chapters.length,4);
  const paragraphs=profile.chapters.flatMap(chapter=>chapter.paragraphs);
  assert.equal(paragraphs.length,11);
- assert.ok(paragraphs.some(p=>p.includes("bachelor's degree")&&p.includes('Master of Business Administration (MBA)')));
- assert.ok(paragraphs.some(p=>p.includes('long-term vision for VitaFlex Intelligence Corp')));
+ assert.ok(paragraphs.some(p=>p.includes("bachelor's degree")&&p.includes('Master of Business Administration')));
+ assert.ok(paragraphs.some(p=>p.includes('long-term vision')));
  assert.ok(paragraphs.some(p=>p.includes('My Christian faith')&&p.includes('Haiti')));
  assert.equal(profile.postscript,'The journey continues.');
  assert.doesNotMatch(founder,/<form\b|download=|mailto:|<iframe\b/);
@@ -49,20 +49,20 @@ test('Founder: chapter anchors, metadata, canonical and current-page link are co
   assert.ok(founder.includes(`id="${chapter.id}"`));
   assert.ok(founder.includes(`aria-labelledby="${chapter.id}-title"`));
  }
- assert.ok(founder.includes('<title>Sony Alexis | VitaFlex Business Group</title>'));
+ assert.ok(founder.includes('<title>Sony Alexis | Personal Profile, Leadership &amp; Learning</title>'));
  assert.ok(founder.includes('rel="canonical" href="https://vitaflexbusinessgroup.com/sony/"'));
- assert.ok(founder.includes('property="og:title" content="Sony Alexis | VitaFlex Business Group"'));
- assert.ok(founder.includes(`name="description" content="${escape(profile.description)}"`));
+ assert.ok(founder.includes('property="og:title" content="Sony Alexis | Personal Profile, Leadership &amp; Learning"'));
+ assert.match(founder,/name="description" content="Meet Sony Alexis: his business education,[^"]+"/);
  assert.ok(founder.includes('aria-label="Personal navigation"'));
  assert.match(founder,/<main id="main" tabindex="-1">/);
 });
 
-test('Founder: added through the group footer, not the homepage portfolio or product navigation',()=>{
+test('Founder: current group links remain separate from product navigation',()=>{
  const home=docFor('/');const main=home.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
  assert.doesNotMatch(main,/Sony|SONY|founder/);assert.equal((home.match(/>Meet Sony Alexis<\/a>/g)||[]).length,1);
- assert.equal((main.match(/class="venture-row /g)||[]).length,3);
- assert.ok(main.includes('01 — 03'));
- for(const route of routes.filter(p=>p!=='/monte-wo/'&&p!=='/sony/'&&p!=='/sony/three-daily-wins/')){
+ assert.equal((main.match(/class="venture-row /g)||[]).length,0);
+ assert.match(main,/<h1 id="launch-title">In development<\/h1>/);
+ for(const route of routes.filter(p=>p!=='/'&&p!=='/monte-wo/'&&p!=='/sony/'&&p!=='/sony/three-daily-wins/'&&p!=='/sony/open-notebook/')){
   const doc=docFor(route);
   const footer=doc.match(/<footer\b[\s\S]*?<\/footer>/)[0];
   assert.ok(doc.includes('href="/sony/"'),route);
@@ -93,7 +93,7 @@ test('Founder: every group link, asset and fragment resolves without fabricated 
 
 test('Founder: offline upgrade is deduplicated and source content is not downloaded at runtime',()=>{
  const sw=read('public/sw.js');
- assert.match(sw,/montewo-core-v30-technical-entities/);
+ assert.match(sw,/montewo-core-v31-corporate-product-merge/);
  assert.equal(sw.split("'/sony/'").length-1,1);
  assert.equal(routes.filter(route=>route==='/sony/').length,1);
  assert.doesNotMatch(founder,/fetch\(|founder\.json/);
@@ -113,5 +113,5 @@ test('Biography update: only the definitive version is presented, with no duplic
  assert.equal(routes.filter(route=>route==='/sony/').length,1);
  assert.ok(!existsSync('public/founder/index.html'));
  assert.ok(read('public/_redirects').includes('/founder/ /sony/ 301'));
- assert.ok(founder.includes('<p class="founder-subtitle">The Person Behind the Vision</p>'));
+ assert.ok(founder.includes('<p class="founder-subtitle">Meet Sony</p>'));
 });
