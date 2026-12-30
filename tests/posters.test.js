@@ -43,7 +43,8 @@ test('Posters: library posters never masquerade as technique demonstrations',()=
 });
 test('Posters: contained artwork and offline assets remain explicit',()=>{
  assert.ok(read('public/website.css').includes('object-fit:contain'));
- const sw=read('public/sw.js');assert.ok(sw.includes('montewo-core-v30-technical-entities'));
+ const sw=read('public/sw.js');assert.match(sw, /const CORE='montewo-core-v31-corporate-product-merge'/);
+ assert.match(sw, /caches\.open\(CORE\).*cache\.addAll\(ASSETS\)/);
  assert.ok(sw.includes('/workout-posters.js'));
  for(const p of Object.values(workoutPosters))assert.ok(sw.includes(p.src));
 });
