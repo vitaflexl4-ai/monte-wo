@@ -9,10 +9,10 @@ try{for(const width of [390,768,1024,1180,1440])for(const route of ['/','/ventur
  await page.waitForFunction(()=>document.body.classList.contains('header-scrolled')===(window.scrollY>80));
  const compact=await page.evaluate(()=>window.scrollY>80);
  const header=await page.locator('.institutional-header').boundingBox();assert.ok(header.y>=-1&&header.y<2);
- assert.ok(header.height<=(compact?112:228),'Header should be compact only after sufficient scroll');
+ assert.ok(header.height<=(compact?(width<=800?120:112):228),'Header should be compact only after sufficient scroll');
  assert.ok(await page.locator('.masthead-logo').isVisible());
- if(width<=800){await page.locator('.menu').click();assert.ok(await page.locator('#navigation').isVisible());await page.keyboard.press('Escape');assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'false');}
- else assert.ok(await page.locator('#navigation').isVisible());
+ assert.ok(await page.locator('#navigation').isVisible());
+ await page.locator('.menu').click();assert.ok(await page.locator('#site-drawer').isVisible());await page.keyboard.press('Escape');await page.locator('#site-drawer').waitFor({state:'hidden'});assert.equal(await page.locator('.menu').getAttribute('aria-expanded'),'false');
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.evaluate(()=>window.scrollTo(0,0));await page.waitForFunction(()=>!document.body.classList.contains('header-scrolled'));
  console.log(`PASS persistent header ${width}px ${route}`);await page.close();

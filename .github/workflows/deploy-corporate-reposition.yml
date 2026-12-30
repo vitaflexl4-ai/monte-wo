@@ -26,6 +26,7 @@ jobs:
         run: |
           python3 -m http.server 8091 --bind 0.0.0.0 --directory public > /tmp/corporate-http.log 2>&1 &
           BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/holiday-browser.mjs
+          BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/navigation-browser.mjs
           TEST_ORIGIN=http://localhost:8091 node previews/corporate/contact-browser.mjs
           BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/contact-routing-browser.mjs
           BROWSER_ENGINE=webkit TEST_ORIGIN=http://localhost:8091 node previews/corporate/contact-layout-browser.mjs
@@ -46,6 +47,8 @@ jobs:
           exit 1
       - name: Verify seasonal greeting has been removed
         run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/holiday-browser.mjs
+      - name: Verify live drawer and local search
+        run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/navigation-browser.mjs
       - name: Verify live department email routing
         run: BROWSER_ENGINE=webkit TEST_ORIGIN=https://vitaflexbusinessgroup.com node previews/corporate/contact-routing-browser.mjs
       - name: Verify live contact artwork and animated layout
